@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+<title>자석과 코일 실험</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: lab bench — wide apparatus card (magnet, coil, galvanometer), live explanation, option chips, then a current trace. */
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:640px;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#magnet{cursor:grab}
+#magnet.drag{cursor:grabbing}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:70px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.seg{display:inline-flex;align-items:center;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+.seg span{font-size:13px;color:var(--muted);font-weight:700;padding:0 8px 0 10px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--paper);color:#1B222C;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.scope{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.scope .lab{font-size:12px;color:#5B6675;font-weight:700;display:flex;justify-content:space-between}
+.scope canvas{display:block;width:100%;height:110px}
+.hint{font-size:12px;color:var(--muted)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="eyebrow">통합과학 2-2-2 · 전자기 유도</div>
+    <h1>자석과 코일 실험</h1>
+  </div>
+
+  <div class="stage">
+    <svg id="svg" viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+      <defs>
+        <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E5E7EB"/><stop offset=".5" stop-color="#F9FAFB"/><stop offset="1" stop-color="#D1D5DB"/>
+        </linearGradient>
+        <marker id="fa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#fff"/>
+      <g id="fieldWrap" opacity="0"><g id="field"></g></g>
+      <g id="coilBack"></g>
+      <g id="magnet"></g>
+      <g id="coilFront"></g>
+      <g id="circuit"></g>
+      <g id="poles"></g>
+      <g id="galv"></g>
+      <text id="dragHint" x="160" y="140" font-size="18" font-weight="700" fill="#9AA3AE" text-anchor="middle">← 자석을 끌어서 움직여 보세요 →</text>
+    </svg>
+  </div>
+
+  <div class="explain" aria-live="polite">
+    <div class="dot" id="dot">0</div>
+    <div class="txt"><div class="where" id="where">자석이 멈춰 있음</div><div class="what" id="what">자석을 끌어 코일에 넣었다 빼 보세요.</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="flip" type="button">자석 뒤집기 (N ⇄ S)</button>
+    <div class="seg" role="group" aria-label="코일 감은 수"><span>감은 수</span>
+      <button type="button" data-n="5" aria-pressed="false">5회</button>
+      <button type="button" data-n="10" aria-pressed="true">10회</button>
+      <button type="button" data-n="20" aria-pressed="false">20회</button>
+    </div>
+    <button class="btn" id="fieldBtn" type="button" aria-pressed="false">자기력선 보기</button>
+    <button class="btn" id="auto" type="button" aria-pressed="false">▶ 자동 왕복</button>
+    <button class="btn" id="reset" type="button">처음 위치</button>
+  </div>
+
+  <div class="scope">
+    <div class="lab"><span>검류계 전류 – 시간 그래프</span><span>위: A → Ⓖ → B &nbsp;/&nbsp; 아래: B → Ⓖ → A</span></div>
+    <canvas id="scope" width="1100" height="110"></canvas>
+  </div>
+  <div class="hint">자석을 빠르게 움직일수록, 감은 수가 많을수록 바늘이 크게 움직입니다. 자석을 멈추면 바늘은 0으로 돌아옵니다.</div>
+</div>
+
+<script>
+(function(){
+  const NS='http://www.w3.org/2000/svg';
+  const $=id=>document.getElementById(id);
+  const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+  const RED='#E5484D', BLUE='#2F6FED', INK='#1F2937', COPPER='#D9822B', COPPER_D='#A65A12', ORANGE='#F59E0B', PURPLE='#7C3AED';
+
+  // ---------- geometry ----------
+  const AY=220;                 // coil axis
+  const CX0=540, CX1=800;       // coil ends
+  const CR=72, CRX=16;          // coil radius (drawn as ellipse)
+  const ML=220, MH=56;          // magnet size
+  const XMIN=130, XMAX=900;
+  let mx=180;                   // magnet centre x
+  let nRight=true;              // N pole on the right end (facing the coil)
+  let turns=10;
+
+  // ---------- coil drawing ----------
+  let loops=[];
+  function drawCoil(){
+    $('coilBack').innerHTML=''; $('coilFront').innerHTML='';
+    const back=$('coilBack'), front=$('coilFront');
+    // tube
+    el('rect',{x:CX0,y:AY-CR+8,width:CX1-CX0,height:2*CR-16,fill:'url(#tube)',opacity:.55},back);
+    el('ellipse',{cx:CX0,cy:AY,rx:CRX,ry:CR-8,fill:'#F3F4F6',stroke:'#C9CED6','stroke-width':2},back);
+    loops=[]; window.frontArrows=[];
+    const p=(CX1-CX0)/turns;
+    for(let i=0;i<turns;i++){
+      const x=CX0+i*p, xm=x+p/2, xn=x+p;
+      loops.push(x+p/2);
+      // helix starts and ends at the BOTTOM so the leads reach the galvanometer without crossing the magnet's path
+      // back strand: bottom → top (hidden behind)
+      el('path',{d:`M ${x},${AY+CR} C ${x-CRX},${AY+CR*0.6} ${xm-CRX},${AY-CR*0.6} ${xm},${AY-CR}`,fill:'none',stroke:COPPER_D,'stroke-width':turns>12?3:4,opacity:.55},back);
+      // front strand: top → bottom (current flowing left→right along the helix goes DOWN here)
+      el('path',{d:`M ${xm},${AY-CR} C ${xm+CRX},${AY-CR*0.6} ${xn+CRX},${AY+CR*0.6} ${xn},${AY+CR}`,fill:'none',stroke:COPPER,'stroke-width':turns>12?4:5.5,'stroke-linecap':'round'},front);
+    }
+    // current arrows on a few front strands
+    const idxs=turns>=10?[1,Math.floor(turns/2),turns-2]:[1,3];
+    idxs.forEach(i=>{const x=CX0+i*p+p*0.75+CRX*0.5;
+      const g=el('g',{transform:`translate(${x},${AY})`,opacity:0},front);
+      el('polygon',{points:'0,10 -7,-4 7,-4',fill:ORANGE,stroke:'#fff','stroke-width':1.5},g);
+      window.frontArrows.push(g);});
+    el('ellipse',{cx:CX1,cy:AY,rx:CRX,ry:CR-8,fill:'none',stroke:'#C9CED6','stroke-width':2},front);
+  }
+
+  // ---------- circuit & galvanometer ----------
+  const GX=670, GY=470;
+  const circ=$('circuit');
+  el('polyline',{points:`${CX0},${AY+CR} ${CX0},${GY+20} ${GX-150},${GY+20}`,fill:'none',stroke:COPPER,'stroke-width':5},circ);
+  el('polyline',{points:`${CX1},${AY+CR} ${CX1},${GY+20} ${GX+150},${GY+20}`,fill:'none',stroke:COPPER,'stroke-width':5},circ);
+  const wireArrows=[];
+  for(const x of [CX0,CX1]){const g=el('g',{transform:`translate(${x},${AY+CR+70})`,opacity:0},circ);
+    el('polygon',{points:'0,-11 -8,5 8,5',fill:ORANGE,stroke:'#fff','stroke-width':1.5},g); wireArrows.push(g);}
+  const gv=$('galv');
+  el('rect',{x:GX-150,y:GY-92,width:300,height:132,rx:18,fill:'#F8FAFC',stroke:INK,'stroke-width':3},gv);
+  // scale
+  const R=96, PY=GY+24;
+  for(let k=-5;k<=5;k++){const a=(k*9-90)*Math.PI/180, r1=k%5===0?R-18:R-10;
+    el('line',{x1:GX+r1*Math.cos(a),y1:PY+r1*Math.sin(a),x2:GX+R*Math.cos(a),y2:PY+R*Math.sin(a),stroke:INK,'stroke-width':k===0?3:2},gv);}
+  el('path',{d:`M ${GX+R*Math.cos(-135*Math.PI/180)},${PY+R*Math.sin(-135*Math.PI/180)} A ${R},${R} 0 0 1 ${GX+R*Math.cos(-45*Math.PI/180)},${PY+R*Math.sin(-45*Math.PI/180)}`,fill:'none',stroke:INK,'stroke-width':2},gv);
+  let t=el('text',{x:GX+62,y:GY+32,'font-size':26,'font-weight':900,fill:INK,'text-anchor':'middle'},gv);t.textContent='G';
+  t=el('text',{x:GX-120,y:GY+2,'font-size':16,'font-weight':700,fill:'#5B6675'},gv);t.textContent='검류계';
+  const needle=el('g',{transform:`translate(${GX},${PY}) rotate(0)`},gv);
+  el('line',{x1:0,y1:0,x2:0,y2:-(R-6),stroke:RED,'stroke-width':4,'stroke-linecap':'round'},needle);
+  el('circle',{r:7,fill:INK},gv).setAttribute('cx',GX); gv.lastChild.setAttribute('cy',PY);
+  for(const [x,l] of [[GX-150,'A'],[GX+150,'B']]){
+    el('circle',{cx:x,cy:GY+20,r:7,fill:INK},gv);
+    t=el('text',{x:x+(l==='A'?-26:14),y:GY+28,'font-size':24,'font-weight':900,fill:INK},gv);t.textContent=l;}
+
+  // induced pole labels at coil ends
+  const pl=$('poles');
+  const poleL=el('text',{x:CX0-34,y:AY-CR-10,'font-size':34,'font-weight':900,'text-anchor':'middle',opacity:0},pl);
+  const poleR=el('text',{x:CX1+34,y:AY-CR-10,'font-size':34,'font-weight':900,'text-anchor':'middle',opacity:0},pl);
+  t=el('text',{x:(CX0+CX1)/2,y:AY-CR-16,'font-size':15,'font-weight':700,fill:'#9AA3AE','text-anchor':'middle'},pl);t.textContent='코일';
+
+  // ---------- magnet ----------
+  const mg=$('magnet');
+  const mBody=el('g',{},mg);
+  function drawMagnet(){
+    mBody.innerHTML='';
+    const lc=nRight?BLUE:RED, rc=nRight?RED:BLUE;
+    el('rect',{x:-ML/2,y:-MH/2,width:ML/2,height:MH,fill:lc},mBody);
+    el('rect',{x:0,y:-MH/2,width:ML/2,height:MH,fill:rc},mBody);
+    el('rect',{x:-ML/2,y:-MH/2,width:ML,height:MH,fill:'none',stroke:INK,'stroke-width':1.5,rx:2},mBody);
+    let a=el('text',{x:-ML/2+20,y:12,'font-size':32,'font-weight':900,fill:'#fff'},mBody);a.textContent=nRight?'S':'N';
+    a=el('text',{x:ML/2-44,y:12,'font-size':32,'font-weight':900,fill:'#fff'},mBody);a.textContent=nRight?'N':'S';
+    el('rect',{x:-ML/2-10,y:-MH/2-14,width:ML+20,height:MH+28,fill:'transparent'},mBody); // bigger grab area
+    $('field').setAttribute('transform',nRight?'':'scale(-1,1)');
+  }
+
+  // ---------- magnet field lines (precomputed, move with magnet) ----------
+  (function(){
+    const f=$('field'), P=ML/2-14;
+    const B=(x,y)=>{let bx=0,by=0;for(const [px,q] of [[P,1],[-P,-1]]){const dx=x-px,dy=y,r3=Math.pow(dx*dx+dy*dy,1.5)||1e-9;bx+=q*dx/r3;by+=q*dy/r3;}return [bx,by];};
+    for(let k=0;k<14;k++){const a=(36+k*(288/13))*Math.PI/180; if(Math.abs(Math.sin(a))<0.05)continue;
+      let x=P+4*Math.cos(a), y=4*Math.sin(a); const pts=[[x,y]];
+      for(let i=0;i<2500;i++){let [bx,by]=B(x,y),m=Math.hypot(bx,by);x+=2.5*bx/m;y+=2.5*by/m;pts.push([x,y]);
+        if(Math.hypot(x+P,y)<5||Math.abs(x)>1400||Math.abs(y)>900)break;}
+      el('path',{d:'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L'),fill:'none',stroke:PURPLE,'stroke-width':1.8,opacity:.75},f);
+      const j=Math.floor(pts.length*0.32), q=pts[j], r=pts[j+3]||q;
+      if(q) el('polygon',{points:'6,0 -5,-5 -5,5',fill:PURPLE,transform:`translate(${q[0].toFixed(1)},${q[1].toFixed(1)}) rotate(${(Math.atan2(r[1]-q[1],r[0]-q[0])*180/Math.PI).toFixed(1)})`},f);
+    }
+    for(const s of [-1,1]){ // axial lines leaving N / entering S
+      el('line',{x1:s*(ML/2),y1:0,x2:s*(ML/2+240),y2:0,stroke:PURPLE,'stroke-width':1.8,opacity:.75},f);
+      el('polygon',{points:'6,0 -5,-5 -5,5',fill:PURPLE,transform:`translate(${s*(ML/2+120)},0) rotate(${s>0?0:0})`},f);
+    }
+  })();
+
+  // ---------- physics: flux through the coil ----------
+  // magnet = two magnetic poles; inside the magnet the lines run S→N, which keeps the flux continuous.
+  function flux(x){
+    const P=ML/2-14, s=nRight?1:-1, xN=x+s*P, xS=x-s*P, a=CR-8;
+    let F=0;
+    for(const xl of loops){
+      for(const [xp,q] of [[xN,1],[xS,-1]]){const d=xl-xp; F+=q*0.5*Math.sign(d)*(1-Math.abs(d)/Math.hypot(d,a));}
+      if(xl>Math.min(xN,xS)&&xl<Math.max(xN,xS)) F+=s; // internal field S→N
+    }
+    return F; // + means field through coil points to the right
+  }
+  let maxSlope10=1;
+  function calibrate(){const keep=turns;turns=10;drawCoil();let m=0,prev=flux(XMIN);
+    for(let x=XMIN+1;x<=XMAX;x++){const f=flux(x);m=Math.max(m,Math.abs(f-prev));prev=f;} maxSlope10=m;turns=keep;drawCoil();}
+
+  // ---------- drag ----------
+  let dragging=false, grabDx=0;
+  const svg=$('svg');
+  const sp=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
+  mg.addEventListener('pointerdown',e=>{dragging=true;stopAuto();mg.classList.add('drag');mg.setPointerCapture(e.pointerId);grabDx=sp(e).x-mx;$('dragHint').setAttribute('opacity',0);});
+  mg.addEventListener('pointermove',e=>{if(!dragging)return;mx=Math.max(XMIN,Math.min(XMAX,sp(e).x-grabDx));});
+  const end=()=>{dragging=false;mg.classList.remove('drag');};
+  mg.addEventListener('pointerup',end); mg.addEventListener('pointercancel',end);
+
+  // ---------- controls ----------
+  $('flip').onclick=()=>{nRight=!nRight;drawMagnet();lastF=flux(mx);};
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+    turns=+b.dataset.n;document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));drawCoil();lastF=flux(mx);});
+  $('fieldBtn').onclick=()=>{const on=$('fieldBtn').getAttribute('aria-pressed')!=='true';$('fieldBtn').setAttribute('aria-pressed',on);$('fieldWrap').setAttribute('opacity',on?1:0);};
+  let auto=false, autoT=0;
+  function stopAuto(){auto=false;$('auto').setAttribute('aria-pressed',false);$('auto').textContent='▶ 자동 왕복';}
+  $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent=auto?'■ 멈춤':'▶ 자동 왕복';
+    if(auto){autoT=Math.acos(Math.max(-1,Math.min(1,(mx-420)/260)));$('dragHint').setAttribute('opacity',0);}};
+  $('reset').onclick=()=>{stopAuto();mx=180;lastF=flux(mx);};
+
+  // ---------- scope ----------
+  const cv=$('scope'), cx=cv.getContext('2d'), hist=new Array(360).fill(0);
+  function drawScope(){
+    const W=cv.width,H=cv.height; cx.clearRect(0,0,W,H);
+    cx.strokeStyle='#E5E7EB';cx.lineWidth=1;for(let k=1;k<4;k++){cx.beginPath();cx.moveTo(0,H*k/4);cx.lineTo(W,H*k/4);cx.stroke();}
+    cx.strokeStyle='#9AA3AE';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
+    cx.strokeStyle=RED;cx.lineWidth=2.5;cx.beginPath();
+    hist.forEach((v,i)=>{const x=i/(hist.length-1)*W, y=H/2-Math.max(-1.2,Math.min(1.2,v))*H*0.4; i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();
+  }
+
+  // ---------- loop ----------
+  let lastF=0, lastT=performance.now(), dF=0, th=0, om=0, prevMx=mx;
+  function frame(now){
+    const dt=Math.min(0.05,(now-lastT)/1000)||0.016; lastT=now;
+    if(auto){autoT+=dt*1.6; mx=420+260*Math.cos(autoT);}
+    mg.setAttribute('transform',`translate(${mx},${AY})`);
+    $('fieldWrap').firstChild.parentNode.setAttribute('transform',`translate(${mx},${AY})`);
+    const F=flux(mx), raw=(F-lastF)/dt; lastF=F;
+    dF+= (raw-dF)*0.35;                                  // smoothed dΦ/dt
+    const I=-dF/(maxSlope10*350);                          // induced current (+ : field of coil points right)
+    // needle: damped spring toward the current (A→G→B is to the right, i.e. -I)
+    const target=Math.max(-1.15,Math.min(1.15,-I));
+    om+= (180*(target-th) - 16*om)*dt; th+=om*dt;
+    needle.setAttribute('transform',`translate(${GX},${PY}) rotate(${(th*45).toFixed(2)})`);
+    // induced current visuals
+    const a=Math.min(1,Math.abs(I)*2.2), dir=I>=0?1:-1;
+    window.frontArrows.forEach(g=>{const tr=g.getAttribute('transform').split(' rotate')[0];g.setAttribute('transform',tr+` rotate(${dir>0?0:180})`);g.setAttribute('opacity',a);});
+    wireArrows[0].setAttribute('transform',`translate(${CX0},${AY+CR+70}) rotate(${dir>0?0:180})`); // left wire: up when I>0
+    wireArrows[1].setAttribute('transform',`translate(${CX1},${AY+CR+70}) rotate(${dir>0?180:0})`);
+    wireArrows.forEach(g=>g.setAttribute('opacity',a));
+    const pa=Math.min(1,Math.abs(I)*3);
+    poleR.textContent=I>=0?'N':'S'; poleR.setAttribute('fill',I>=0?RED:BLUE);
+    poleL.textContent=I>=0?'S':'N'; poleL.setAttribute('fill',I>=0?BLUE:RED);
+    poleL.setAttribute('opacity',pa>0.12?pa:0); poleR.setAttribute('opacity',pa>0.12?pa:0);
+    hist.push(-I); hist.shift(); drawScope();
+    explain(I, F*dF>0); prevMx=mx;
+    requestAnimationFrame(frame);
+  }
+
+  let lastMsg='', hold=0;
+  function explain(I,growing){
+    let where,what,dot;
+    const left=mx<(CX0+CX1)/2, face=left?(nRight?'N':'S'):(nRight?'S':'N');
+    if(Math.abs(I)<0.04){
+      hold++; if(hold<12) return;
+      dot='0'; where='코일 속 자기장이 변하지 않음';
+      what='자석이 멈춰 있으면 코일을 지나는 자기장이 <b>변하지 않아</b> 전류가 흐르지 않는다.';
+    }else{
+      hold=0;
+      const toward = growing; // |flux| grows while the magnet comes toward the coil centre
+      const moving = toward?'가까이 하는':'멀리 하는';
+      const inc = toward?'증가':'감소';
+      const coilFace = left?(I>=0?'S':'N'):(I>=0?'N':'S');
+      const force = coilFace===face?'척력(밀어냄)':'인력(당김)';
+      dot=I>0?'←':'→';
+      where=`${face}극을 코일에 ${moving} 중 · 자기장 ${inc}`;
+      what=`코일 속 자기장이 <b>${inc}</b>하므로 이를 방해하는 방향으로 유도 전류가 흐른다. 자석 쪽 코일 끝은 <b>${coilFace}극</b> → <b>${force}</b> · 전류 <b>${I>0?'B → Ⓖ → A':'A → Ⓖ → B'}</b>`;
+    }
+    const msg=where+what;
+    if(msg!==lastMsg){lastMsg=msg;$('where').textContent=where;$('what').innerHTML=what;$('dot').textContent=dot;}
+  }
+
+  drawCoil(); calibrate(); drawMagnet(); lastF=flux(mx);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

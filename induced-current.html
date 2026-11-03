@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+<title>유도 전류의 방향</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: one presenter stage — header, wide diagram on a paper card, a big explanation line, then step controls. */
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl:rgba(196,111,30,.10); --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl:rgba(229,148,65,.14); --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl:rgba(229,148,65,.14); --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--paper);color:#1B222C;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.stage{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow-x:auto;cursor:pointer}
+.stage svg{display:block;width:100%;min-width:760px;height:auto}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-fg);
+  display:grid;place-items:center;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.num.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(18px,2.4vw,24px);font-weight:700;line-height:1.45}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);padding-inline:22px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.stage:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.prog{flex:1 1 220px;display:flex;gap:3px;min-width:0}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--chip)}
+.prog i.on{background:var(--accent)}
+.prog i.gap{margin-left:6px}
+.hint{font-size:12px;color:var(--muted)}
+/* step reveal */
+.st{opacity:0;transition:opacity .35s ease}
+.st.on{opacity:1}
+.st .draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .9s ease}
+.st.on .draw{stroke-dashoffset:0}
+.mv{transform:translateY(var(--y0,0px));transition:transform 1.4s cubic-bezier(.45,0,.25,1)}
+.st.mv{transition:opacity .35s ease,transform 1.4s cubic-bezier(.45,0,.25,1)}
+.mv.moved{transform:translateY(var(--y1,0px))}
+.hlbox{fill:var(--hl);stroke:var(--hl-line);stroke-width:2;opacity:0;transition:opacity .3s}
+.hlbox.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.st,.st .draw,.hlbox,.mv,.st.mv{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">통합과학 2-2-2 · 전자기 유도</div>
+      <h1>유도 전류의 방향</h1>
+    </div>
+    <div class="seg" role="group" aria-label="진행 방식">
+      <button id="modePanel" type="button" aria-pressed="true">한 칸씩</button>
+      <button id="modeAll" type="button" aria-pressed="false">네 칸 함께</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" tabindex="0" aria-label="그림을 누르면 다음 단계로 넘어갑니다">
+    <svg xmlns="http://www.w3.org/2000/svg" width="1680" height="500" viewBox="0 0 1680 500">
+<defs>
+<linearGradient id="cyl" x1="0" x2="1">
+ <stop offset="0" stop-color="#9CA3AF"/><stop offset="0.35" stop-color="#F3F4F6"/>
+ <stop offset="0.7" stop-color="#D1D5DB"/><stop offset="1" stop-color="#6B7280"/>
+</linearGradient>
+<marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+</defs>
+<rect width="1680" height="500" fill="#fff"/>
+<g transform="translate(0,0)">
+<g class="mv" data-p="0">
+<polygon points="208,40 224,28 224,118 208,130" fill="#B4262B"/>
+<polygon points="112,40 128,28 224,28 208,40" fill="#E5484D" opacity="0.75"/>
+<rect x="112" y="40" width="96" height="90" fill="#E5484D"/>
+<text x="160.0" y="100.0" font-size="44" font-weight="900" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+</g>
+<g class="st" data-p="0" data-s="2">
+<line x1="256" y1="38" x2="256" y2="112" stroke="#1F2937" stroke-width="7"/>
+<polygon points="242,108 270,108 256,132" fill="#1F2937"/>
+<text x="274" y="78" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">가까이</text>
+<text x="274" y="116" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">한다.</text>
+</g>
+<g>
+<path d="M 232,222 C 232,201 88,220.0 88,241.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,260 C 232,239 88,258.0 88,279.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,298 C 232,277 88,296.0 88,317.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,336 C 232,315 88,334.0 88,355.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<rect x="108" y="200" width="104" height="170" fill="url(#cyl)"/>
+<ellipse cx="160" cy="370" rx="52" ry="12" fill="#9CA3AF"/>
+<ellipse cx="160" cy="200" rx="52" ry="12" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/>
+</g>
+<g class="st mv" data-p="0" data-s="1">
+<path d="M 133,130 C 133,240 127.6,340 114,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 160,130 C 160,240 160.0,340 160,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 187,130 C 187,240 192.4,340 206,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 114,130 C 114,205 102,238 48,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 123,130 C 123,270 116,330 70,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 206,130 C 206,205 218,238 272,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 197,130 C 197,270 204,330 250,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+</g>
+<g class="st" data-p="0" data-s="4">
+<path d="M 120,208 L 120,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 120,204 Q 120,176 84.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 84.0,422 Q 120,396 120,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 146,208 L 146,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 146,204 Q 146,176 133.4,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 133.4,422 Q 146,396 146,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 174,208 L 174,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 174,204 Q 174,176 186.6,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 186.6,422 Q 174,396 174,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 200,208 L 200,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 200,204 Q 200,176 236.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 236.0,422 Q 200,396 200,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+</g>
+<g>
+<path d="M 88,241.0 C 88,262.0 232,281 232,260" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,279.0 C 88,300.0 232,319 232,298" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,317.0 C 88,338.0 232,357 232,336" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,355.0 C 88,376.0 232,395 232,374" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<polyline points="232,222 340,222 340,274.0" fill="none" stroke="#D9822B" stroke-width="6"/>
+<polyline points="340,322.0 340,374 232,374" fill="none" stroke="#D9822B" stroke-width="6"/>
+<circle cx="340" cy="298.0" r="24" fill="#fff" stroke="#1F2937" stroke-width="3"/>
+<text x="340" y="309.0" font-size="30" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">G</text>
+<circle cx="340" cy="236" r="5" fill="#1F2937"/>
+<text x="352" y="248" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">A</text>
+<circle cx="340" cy="362" r="5" fill="#1F2937"/>
+<text x="352" y="374" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">B</text>
+</g>
+<g class="st" data-p="0" data-s="6">
+<line x1="386" y1="326.0" x2="386" y2="284.0" stroke="#F59E0B" stroke-width="5"/>
+<polygon points="376,286.0 396,286.0 386,268.0" fill="#F59E0B"/>
+<text x="398" y="308.0" font-size="28" font-style="italic" font-weight="700" fill="#F59E0B" font-family="serif">I</text>
+<line x1="328" y1="206" x2="290" y2="206" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="290,198 290,214 278,206" fill="#F59E0B"/>
+<line x1="278" y1="390" x2="316" y2="390" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="316,382 316,398 328,390" fill="#F59E0B"/>
+</g>
+<g class="st" data-p="0" data-s="4">
+<text x="32" y="186" font-size="36" font-weight="900" fill="#E5484D" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+<text x="18" y="428" font-size="36" font-weight="900" fill="#2F6FED" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+</g>
+<g class="st" data-p="0" data-s="5">
+<rect x="14" y="44" width="66" height="34" rx="17" fill="#DC2626"/>
+<text x="47" y="68" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">척력</text>
+</g>
+<g class="st" data-p="0" data-s="3">
+<rect x="20" y="438" width="380" height="46" rx="12" fill="#F3F4F6"/>
+<text x="210.0" y="471" font-size="28" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">아래쪽으로 증가</text>
+</g>
+</g>
+<g transform="translate(420,0)">
+<g class="mv" data-p="1">
+<polygon points="208,40 224,28 224,118 208,130" fill="#B4262B"/>
+<polygon points="112,40 128,28 224,28 208,40" fill="#E5484D" opacity="0.75"/>
+<rect x="112" y="40" width="96" height="90" fill="#E5484D"/>
+<text x="160.0" y="100.0" font-size="44" font-weight="900" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+</g>
+<g class="st" data-p="1" data-s="2">
+<line x1="256" y1="132" x2="256" y2="58" stroke="#1F2937" stroke-width="7"/>
+<polygon points="242,62 270,62 256,38" fill="#1F2937"/>
+<text x="274" y="78" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">멀리</text>
+<text x="274" y="116" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">한다.</text>
+</g>
+<g>
+<path d="M 232,222 C 232,201 88,220.0 88,241.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,260 C 232,239 88,258.0 88,279.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,298 C 232,277 88,296.0 88,317.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,336 C 232,315 88,334.0 88,355.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<rect x="108" y="200" width="104" height="170" fill="url(#cyl)"/>
+<ellipse cx="160" cy="370" rx="52" ry="12" fill="#9CA3AF"/>
+<ellipse cx="160" cy="200" rx="52" ry="12" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/>
+</g>
+<g class="st mv" data-p="1" data-s="1">
+<path d="M 133,130 C 133,240 127.6,340 114,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 160,130 C 160,240 160.0,340 160,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 187,130 C 187,240 192.4,340 206,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 114,130 C 114,205 102,238 48,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 123,130 C 123,270 116,330 70,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 206,130 C 206,205 218,238 272,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+<path d="M 197,130 C 197,270 204,330 250,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-end="url(#ap)"/>
+</g>
+<g class="st" data-p="1" data-s="4">
+<path d="M 120,208 L 120,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 120,204 Q 120,176 84.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 84.0,422 Q 120,396 120,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 146,208 L 146,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 146,204 Q 146,176 133.4,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 133.4,422 Q 146,396 146,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 174,208 L 174,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 174,204 Q 174,176 186.6,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 186.6,422 Q 174,396 174,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 200,208 L 200,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 200,204 Q 200,176 236.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 236.0,422 Q 200,396 200,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+</g>
+<g>
+<path d="M 88,241.0 C 88,262.0 232,281 232,260" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,279.0 C 88,300.0 232,319 232,298" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,317.0 C 88,338.0 232,357 232,336" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,355.0 C 88,376.0 232,395 232,374" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<polyline points="232,222 340,222 340,274.0" fill="none" stroke="#D9822B" stroke-width="6"/>
+<polyline points="340,322.0 340,374 232,374" fill="none" stroke="#D9822B" stroke-width="6"/>
+<circle cx="340" cy="298.0" r="24" fill="#fff" stroke="#1F2937" stroke-width="3"/>
+<text x="340" y="309.0" font-size="30" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">G</text>
+<circle cx="340" cy="236" r="5" fill="#1F2937"/>
+<text x="352" y="248" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">A</text>
+<circle cx="340" cy="362" r="5" fill="#1F2937"/>
+<text x="352" y="374" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">B</text>
+</g>
+<g class="st" data-p="1" data-s="6">
+<line x1="386" y1="270.0" x2="386" y2="312.0" stroke="#F59E0B" stroke-width="5"/>
+<polygon points="376,310.0 396,310.0 386,328.0" fill="#F59E0B"/>
+<text x="398" y="308.0" font-size="28" font-style="italic" font-weight="700" fill="#F59E0B" font-family="serif">I</text>
+<line x1="278" y1="206" x2="316" y2="206" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="316,198 316,214 328,206" fill="#F59E0B"/>
+<line x1="328" y1="390" x2="290" y2="390" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="290,382 290,398 278,390" fill="#F59E0B"/>
+</g>
+<g class="st" data-p="1" data-s="4">
+<text x="32" y="186" font-size="36" font-weight="900" fill="#2F6FED" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+<text x="18" y="428" font-size="36" font-weight="900" fill="#E5484D" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+</g>
+<g class="st" data-p="1" data-s="5">
+<rect x="14" y="44" width="66" height="34" rx="17" fill="#2563EB"/>
+<text x="47" y="68" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">인력</text>
+</g>
+<g class="st" data-p="1" data-s="3">
+<rect x="20" y="438" width="380" height="46" rx="12" fill="#F3F4F6"/>
+<text x="210.0" y="471" font-size="28" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">아래쪽으로 감소</text>
+</g>
+</g>
+<line x1="420" y1="10" x2="420" y2="490" stroke="#D1D5DB" stroke-width="2"/>
+<g transform="translate(840,0)">
+<g class="mv" data-p="2">
+<polygon points="208,40 224,28 224,118 208,130" fill="#1D4FB8"/>
+<polygon points="112,40 128,28 224,28 208,40" fill="#2F6FED" opacity="0.75"/>
+<rect x="112" y="40" width="96" height="90" fill="#2F6FED"/>
+<text x="160.0" y="100.0" font-size="44" font-weight="900" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+</g>
+<g class="st" data-p="2" data-s="2">
+<line x1="256" y1="38" x2="256" y2="112" stroke="#1F2937" stroke-width="7"/>
+<polygon points="242,108 270,108 256,132" fill="#1F2937"/>
+<text x="274" y="78" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">가까이</text>
+<text x="274" y="116" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">한다.</text>
+</g>
+<g>
+<path d="M 232,222 C 232,201 88,220.0 88,241.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,260 C 232,239 88,258.0 88,279.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,298 C 232,277 88,296.0 88,317.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,336 C 232,315 88,334.0 88,355.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<rect x="108" y="200" width="104" height="170" fill="url(#cyl)"/>
+<ellipse cx="160" cy="370" rx="52" ry="12" fill="#9CA3AF"/>
+<ellipse cx="160" cy="200" rx="52" ry="12" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/>
+</g>
+<g class="st mv" data-p="2" data-s="1">
+<path d="M 133,130 C 133,240 127.6,340 114,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 160,130 C 160,240 160.0,340 160,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 187,130 C 187,240 192.4,340 206,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 114,130 C 114,205 102,238 48,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 123,130 C 123,270 116,330 70,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 206,130 C 206,205 218,238 272,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 197,130 C 197,270 204,330 250,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+</g>
+<g class="st" data-p="2" data-s="4">
+<path d="M 120,208 L 120,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 120,204 Q 120,176 84.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 84.0,422 Q 120,396 120,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 146,208 L 146,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 146,204 Q 146,176 133.4,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 133.4,422 Q 146,396 146,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 174,208 L 174,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 174,204 Q 174,176 186.6,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 186.6,422 Q 174,396 174,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 200,208 L 200,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 200,204 Q 200,176 236.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+<path d="M 236.0,422 Q 200,396 200,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-start="url(#ag)"/>
+</g>
+<g>
+<path d="M 88,241.0 C 88,262.0 232,281 232,260" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,279.0 C 88,300.0 232,319 232,298" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,317.0 C 88,338.0 232,357 232,336" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,355.0 C 88,376.0 232,395 232,374" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<polyline points="232,222 340,222 340,274.0" fill="none" stroke="#D9822B" stroke-width="6"/>
+<polyline points="340,322.0 340,374 232,374" fill="none" stroke="#D9822B" stroke-width="6"/>
+<circle cx="340" cy="298.0" r="24" fill="#fff" stroke="#1F2937" stroke-width="3"/>
+<text x="340" y="309.0" font-size="30" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">G</text>
+<circle cx="340" cy="236" r="5" fill="#1F2937"/>
+<text x="352" y="248" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">A</text>
+<circle cx="340" cy="362" r="5" fill="#1F2937"/>
+<text x="352" y="374" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">B</text>
+</g>
+<g class="st" data-p="2" data-s="6">
+<line x1="386" y1="270.0" x2="386" y2="312.0" stroke="#F59E0B" stroke-width="5"/>
+<polygon points="376,310.0 396,310.0 386,328.0" fill="#F59E0B"/>
+<text x="398" y="308.0" font-size="28" font-style="italic" font-weight="700" fill="#F59E0B" font-family="serif">I</text>
+<line x1="278" y1="206" x2="316" y2="206" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="316,198 316,214 328,206" fill="#F59E0B"/>
+<line x1="328" y1="390" x2="290" y2="390" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="290,382 290,398 278,390" fill="#F59E0B"/>
+</g>
+<g class="st" data-p="2" data-s="4">
+<text x="32" y="186" font-size="36" font-weight="900" fill="#2F6FED" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+<text x="18" y="428" font-size="36" font-weight="900" fill="#E5484D" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+</g>
+<g class="st" data-p="2" data-s="5">
+<rect x="14" y="44" width="66" height="34" rx="17" fill="#DC2626"/>
+<text x="47" y="68" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">척력</text>
+</g>
+<g class="st" data-p="2" data-s="3">
+<rect x="20" y="438" width="380" height="46" rx="12" fill="#F3F4F6"/>
+<text x="210.0" y="471" font-size="28" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">위쪽으로 증가</text>
+</g>
+</g>
+<line x1="840" y1="10" x2="840" y2="490" stroke="#D1D5DB" stroke-width="2"/>
+<g transform="translate(1260,0)">
+<g class="mv" data-p="3">
+<polygon points="208,40 224,28 224,118 208,130" fill="#1D4FB8"/>
+<polygon points="112,40 128,28 224,28 208,40" fill="#2F6FED" opacity="0.75"/>
+<rect x="112" y="40" width="96" height="90" fill="#2F6FED"/>
+<text x="160.0" y="100.0" font-size="44" font-weight="900" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+</g>
+<g class="st" data-p="3" data-s="2">
+<line x1="256" y1="132" x2="256" y2="58" stroke="#1F2937" stroke-width="7"/>
+<polygon points="242,62 270,62 256,38" fill="#1F2937"/>
+<text x="274" y="78" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">멀리</text>
+<text x="274" y="116" font-size="30" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-weight="500">한다.</text>
+</g>
+<g>
+<path d="M 232,222 C 232,201 88,220.0 88,241.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,260 C 232,239 88,258.0 88,279.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,298 C 232,277 88,296.0 88,317.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<path d="M 232,336 C 232,315 88,334.0 88,355.0" fill="none" stroke="#A65A12" stroke-width="7" stroke-linecap="round"/>
+<rect x="108" y="200" width="104" height="170" fill="url(#cyl)"/>
+<ellipse cx="160" cy="370" rx="52" ry="12" fill="#9CA3AF"/>
+<ellipse cx="160" cy="200" rx="52" ry="12" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/>
+</g>
+<g class="st mv" data-p="3" data-s="1">
+<path d="M 133,130 C 133,240 127.6,340 114,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 160,130 C 160,240 160.0,340 160,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 187,130 C 187,240 192.4,340 206,426" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 114,130 C 114,205 102,238 48,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 123,130 C 123,270 116,330 70,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 206,130 C 206,205 218,238 272,254" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+<path d="M 197,130 C 197,270 204,330 250,400" fill="none" stroke="#7C3AED" stroke-width="2.6" pathLength="1" class="draw" marker-start="url(#ap)"/>
+</g>
+<g class="st" data-p="3" data-s="4">
+<path d="M 120,208 L 120,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 120,204 Q 120,176 84.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 84.0,422 Q 120,396 120,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 146,208 L 146,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 146,204 Q 146,176 133.4,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 133.4,422 Q 146,396 146,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 174,208 L 174,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 174,204 Q 174,176 186.6,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 186.6,422 Q 174,396 174,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 200,208 L 200,362" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5"/>
+<path d="M 200,204 Q 200,176 236.0,154" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+<path d="M 236.0,422 Q 200,396 200,366" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#ag)"/>
+</g>
+<g>
+<path d="M 88,241.0 C 88,262.0 232,281 232,260" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,279.0 C 88,300.0 232,319 232,298" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,317.0 C 88,338.0 232,357 232,336" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<path d="M 88,355.0 C 88,376.0 232,395 232,374" fill="none" stroke="#D9822B" stroke-width="8" stroke-linecap="round"/>
+<polyline points="232,222 340,222 340,274.0" fill="none" stroke="#D9822B" stroke-width="6"/>
+<polyline points="340,322.0 340,374 232,374" fill="none" stroke="#D9822B" stroke-width="6"/>
+<circle cx="340" cy="298.0" r="24" fill="#fff" stroke="#1F2937" stroke-width="3"/>
+<text x="340" y="309.0" font-size="30" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">G</text>
+<circle cx="340" cy="236" r="5" fill="#1F2937"/>
+<text x="352" y="248" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">A</text>
+<circle cx="340" cy="362" r="5" fill="#1F2937"/>
+<text x="352" y="374" font-size="28" font-weight="700" fill="#1F2937" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">B</text>
+</g>
+<g class="st" data-p="3" data-s="6">
+<line x1="386" y1="326.0" x2="386" y2="284.0" stroke="#F59E0B" stroke-width="5"/>
+<polygon points="376,286.0 396,286.0 386,268.0" fill="#F59E0B"/>
+<text x="398" y="308.0" font-size="28" font-style="italic" font-weight="700" fill="#F59E0B" font-family="serif">I</text>
+<line x1="328" y1="206" x2="290" y2="206" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="290,198 290,214 278,206" fill="#F59E0B"/>
+<line x1="278" y1="390" x2="316" y2="390" stroke="#F59E0B" stroke-width="4"/>
+<polygon points="316,382 316,398 328,390" fill="#F59E0B"/>
+</g>
+<g class="st" data-p="3" data-s="4">
+<text x="32" y="186" font-size="36" font-weight="900" fill="#E5484D" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">N</text>
+<text x="18" y="428" font-size="36" font-weight="900" fill="#2F6FED" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">S</text>
+</g>
+<g class="st" data-p="3" data-s="5">
+<rect x="14" y="44" width="66" height="34" rx="17" fill="#2563EB"/>
+<text x="47" y="68" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">인력</text>
+</g>
+<g class="st" data-p="3" data-s="3">
+<rect x="20" y="438" width="380" height="46" rx="12" fill="#F3F4F6"/>
+<text x="210.0" y="471" font-size="28" font-weight="700" fill="#1F2937" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">위쪽으로 감소</text>
+</g>
+</g>
+<line x1="1260" y1="10" x2="1260" y2="490" stroke="#D1D5DB" stroke-width="2"/>
+</svg>
+  </div>
+
+  <div class="explain" aria-live="polite">
+    <div class="num idle" id="num">0</div>
+    <div class="txt"><div class="where" id="where">시작</div><div class="what" id="what">다음을 누르면 화살표가 설명 순서대로 하나씩 나타납니다.</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="first" type="button">처음</button>
+    <button class="btn" id="prev" type="button">◀ 이전</button>
+    <button class="btn primary" id="next" type="button">다음 ▶</button>
+    <button class="btn" id="all" type="button">모두 보기</button>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+  </div>
+  <div class="hint">그림 클릭 · Space · → 키: 다음 &nbsp;|&nbsp; ← 키: 이전 &nbsp;|&nbsp; Home: 처음 &nbsp;|&nbsp; End: 모두 보기</div>
+</div>
+
+<script>
+(function(){
+  const P = [
+    {name:'① N극을 가까이', move:'가까이', mag:'N', change:'아래쪽으로 증가', top:'N', force:'척력', cur:'B → Ⓖ → A'},
+    {name:'② N극을 멀리',   move:'멀리',   mag:'N', change:'아래쪽으로 감소', top:'S', force:'인력', cur:'A → Ⓖ → B'},
+    {name:'③ S극을 가까이', move:'가까이', mag:'S', change:'위쪽으로 증가',   top:'S', force:'척력', cur:'A → Ⓖ → B'},
+    {name:'④ S극을 멀리',   move:'멀리',   mag:'S', change:'위쪽으로 감소',   top:'N', force:'인력', cur:'B → Ⓖ → A'}
+  ];
+  const TITLES = ['자석의 자기력선','자석의 운동','코일 내부 자기장의 변화','변화를 방해하는 코일의 자기장','자석과 코일 사이의 힘','유도 전류의 방향'];
+  function line(p,s){
+    const d=P[p];
+    switch(s){
+      case 1: return `자석 주위에는 자기장이 있다. 자기력선(보라 실선)은 ${d.mag==='N'?'N극에서 <b>나와</b> 코일을 지나간다.':'코일을 지나 S극으로 <b>들어간다</b>.'}`;
+      case 2: return `자석을 코일에 <b>${d.move}</b> 한다 → 코일을 지나는 자기력선이 ${d.move==='가까이'?'<b>많아진다</b>':'<b>적어진다</b>'}.`;
+      case 3: return `코일 내부의 자기장이 <b>${d.change}</b>한다.`;
+      case 4: return `코일은 이 변화를 방해하는 자기장(초록 점선)을 만든다 → 코일 위쪽이 <b>${d.top}극</b>`;
+      case 5: return `코일 위쪽 ${d.top}극과 자석 ${d.mag}극 사이에 <b>${d.force}</b>이 작용한다.`;
+      case 6: return `유도 전류가 <b>${d.cur}</b> 방향으로 흐른다.`;
+    }
+  }
+  const svg=document.querySelector('#stage svg');
+  const groups=[...svg.querySelectorAll('.st')];
+  const movers=[...svg.querySelectorAll('.mv')];
+  // near: magnet starts higher and comes down; far: starts close and goes up
+  movers.forEach(g=>{const near=['가까이'][0]===P[+g.dataset.p].move;
+    g.style.setProperty('--y0',near?'-26px':'14px'); g.style.setProperty('--y1',near?'14px':'-26px');});
+  // highlight boxes behind each panel
+  const NS='http://www.w3.org/2000/svg', PW=420, PH=500;
+  const hls=P.map((_,i)=>{const r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',i*PW+6);r.setAttribute('y',6);r.setAttribute('width',PW-12);r.setAttribute('height',PH-12);
+    r.setAttribute('rx',12);r.setAttribute('class','hlbox');svg.insertBefore(r,svg.children[2]);return r;});
+
+  let mode='panel', idx=0;
+  const total=()=>mode==='panel'?24:6;
+  const prog=document.getElementById('prog');
+  function buildProg(){
+    prog.innerHTML='';
+    for(let k=0;k<total();k++){const i=document.createElement('i'); if(mode==='panel'&&k>0&&k%6===0)i.className='gap'; prog.appendChild(i);}
+  }
+  function render(){
+    groups.forEach(g=>{
+      const p=+g.dataset.p, s=+g.dataset.s;
+      const show = mode==='panel' ? (p*6+s)<=idx : s<=idx;
+      g.classList.toggle('on',show);
+    });
+    movers.forEach(g=>{const p=+g.dataset.p;
+      g.classList.toggle('moved', mode==='panel' ? (p*6+2)<=idx : 2<=idx);});
+    const curP = mode==='panel'&&idx>0 ? Math.floor((idx-1)/6) : -1;
+    hls.forEach((r,i)=>r.classList.toggle('on',i===curP && idx<total()));
+    [...prog.children].forEach((el,k)=>el.classList.toggle('on',k<idx));
+    const num=document.getElementById('num'), where=document.getElementById('where'), what=document.getElementById('what');
+    if(idx===0){num.textContent='0';num.classList.add('idle');where.textContent='시작';
+      what.textContent='다음을 누르면 화살표가 설명 순서대로 하나씩 나타납니다.';}
+    else if(mode==='panel'){const p=Math.floor((idx-1)/6), s=(idx-1)%6+1;
+      num.textContent=s;num.classList.remove('idle');where.textContent=`${P[p].name} · ${TITLES[s-1]}`;what.innerHTML=line(p,s);}
+    else{num.textContent=idx;num.classList.remove('idle');where.textContent='네 칸 함께';
+      what.innerHTML=`<b>${TITLES[idx-1]}</b> — 네 경우를 비교해 보자.`;}
+    document.getElementById('prev').disabled=idx===0;
+    document.getElementById('first').disabled=idx===0;
+    document.getElementById('next').disabled=idx===total();
+  }
+  const go=n=>{idx=Math.max(0,Math.min(total(),n));render();};
+  document.getElementById('next').onclick=()=>go(idx+1);
+  document.getElementById('prev').onclick=()=>go(idx-1);
+  document.getElementById('first').onclick=()=>go(0);
+  document.getElementById('all').onclick=()=>go(total());
+  document.getElementById('stage').onclick=()=>go(idx+1);
+  function setMode(m){mode=m;
+    document.getElementById('modePanel').setAttribute('aria-pressed',m==='panel');
+    document.getElementById('modeAll').setAttribute('aria-pressed',m==='all');
+    buildProg();go(0);}
+  document.getElementById('modePanel').onclick=()=>setMode('panel');
+  document.getElementById('modeAll').onclick=()=>setMode('all');
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+    if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();go(idx+1);}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(idx-1);}
+    else if(e.key==='Home'){e.preventDefault();go(0);}
+    else if(e.key==='End'){e.preventDefault();go(total());}
+  });
+  buildProg();render();
+})();
+</script>
+
+</body>
+</html>

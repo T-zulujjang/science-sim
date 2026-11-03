@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>발전기의 원리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: same presenter stage as the other 2-2-2 pages — header, wide apparatus card with an end-view panel, explanation line, controls, then a flux/current trace. */
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow-x:auto;cursor:pointer;touch-action:manipulation}
+.stage svg{display:block;width:100%;min-width:680px;height:auto;user-select:none;-webkit-user-select:none}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-fg);
+  display:grid;place-items:center;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.num.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(18px,2.4vw,24px);font-weight:700;line-height:1.45}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);padding-inline:22px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.stage:focus-visible,.seg button:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.seg{display:inline-flex;align-items:center;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+.seg span{font-size:13px;color:var(--muted);font-weight:700;padding:0 8px 0 10px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--paper);color:#1B222C;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.prog{flex:1 1 160px;display:flex;gap:4px;min-width:0}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--chip)}
+.prog i.on{background:var(--accent)}
+.scope{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.scope .lab{font-size:12px;color:#5B6675;font-weight:700;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+.scope .lab i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.scope canvas{display:block;width:100%;height:120px}
+.hint{font-size:12px;color:var(--muted)}
+.ly{opacity:0;transition:opacity .5s ease;pointer-events:none}
+.ly.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.ly{transition:none}}
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">통합과학 2-2-2 · 발전기에서 전기 에너지의 생성</div>
+    <h1>발전기의 원리</h1>
+  </div>
+
+  <div class="stage" id="stage" tabindex="0" aria-label="그림을 누르면 다음 단계로 넘어갑니다">
+    <svg id="svg" viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+      <defs>
+        <radialGradient id="glow"><stop offset="0" stop-color="#FDE68A" stop-opacity="1"/><stop offset=".55" stop-color="#FBBF24" stop-opacity=".55"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient>
+        <marker id="fa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+        <marker id="ra" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+      </defs>
+      <rect width="1000" height="560" fill="#fff"/>
+      <g id="magN"></g>
+      <g id="L-field" class="ly"></g>
+      <g id="magS"></g>
+      <g id="back"></g>
+      <g id="coil"></g>
+      <g id="front"></g>
+      <g id="circuit"></g>
+      <g id="L-labels" class="ly"></g>
+      <g id="L-panel" class="ly"></g>
+    </svg>
+  </div>
+
+  <div class="explain" aria-live="polite">
+    <div class="num idle" id="num">0</div>
+    <div class="txt"><div class="where" id="where">시작</div><div class="what" id="what">다음을 누르면 발전기에서 전류가 만들어지는 과정이 한 단계씩 진행됩니다.</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="first" type="button">처음</button>
+    <button class="btn" id="prev" type="button">◀ 이전</button>
+    <button class="btn primary" id="next" type="button">다음 ▶</button>
+    <button class="btn" id="all" type="button">▶ 계속 돌리기</button>
+    <div class="seg" role="group" aria-label="회전 속도"><span>속도</span>
+      <button type="button" data-rps="0.2" aria-pressed="false">느리게</button>
+      <button type="button" data-rps="0.4" aria-pressed="true">보통</button>
+      <button type="button" data-rps="0.8" aria-pressed="false">빠르게</button>
+    </div>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+  </div>
+
+  <div class="scope">
+    <div class="lab"><span><i style="background:#7C3AED"></i>코일을 통과하는 자기장 &nbsp; <i style="background:#E5484D"></i>유도 전류</span><span>시간 →</span></div>
+    <canvas id="scope" width="1100" height="120"></canvas>
+  </div>
+  <div class="hint">그림 클릭 · Space · → 키: 다음 &nbsp;|&nbsp; ← 키: 이전 &nbsp;|&nbsp; '계속 돌리기'에서 속도를 바꾸면 전구 밝기와 전류의 세기가 달라집니다.</div>
+</div>
+
+<script>
+(function(){
+  const NS='http://www.w3.org/2000/svg';
+  const $=id=>document.getElementById(id);
+  const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+  const RED='#E5484D', BLUE='#2F6FED', PURPLE='#7C3AED', INK='#1F2937', COPPER='#D9822B', COPPER_D='#A65A12', ORANGE='#F59E0B';
+
+  // ---------- oblique projection: x → right, y → up, z → into the page (up-right on screen) ----------
+  const CX=330, CY=255, KX=0.42, KY=-0.30;
+  const P=(x,y,z)=>[CX+x+z*KX, CY-y+z*KY];
+  const pts=a=>a.map(p=>P(...p).map(v=>v.toFixed(1)).join(',')).join(' ');
+  const A=92, L=112;                                    // coil half-width, half-length
+
+  // ---------- magnets ----------
+  function box(g,x0,x1,col,dark,top,letter){
+    const y0=-100,y1=100,z0=-100,z1=100;
+    el('polygon',{points:pts([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]),fill:top},g);
+    el('polygon',{points:pts([[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]),fill:dark},g);
+    el('polygon',{points:pts([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]]),fill:col},g);
+    const [tx,ty]=P((x0+x1)/2,0,z0); const t=el('text',{x:tx,y:ty+16,'font-size':46,'font-weight':900,fill:'#fff','text-anchor':'middle'},g); t.textContent=letter;
+  }
+  box($('magN'),-282,-172,RED,'#B4262B','#F08A8D','N');
+  box($('magS'),172,282,BLUE,'#1D4FB8','#7FA6F5','S');
+
+  // ---------- magnetic field N → S ----------
+  const fg=$('L-field');
+  for(const z of [-60,0,60]) for(const y of [-66,-22,22,66]){
+    const [x0,y0]=P(-172,y,z), [x1,y1]=P(172,y,z), [xm,ym]=P(10,y,z);
+    el('line',{x1:x0,y1:y0,x2:x1,y2:y1,stroke:PURPLE,'stroke-width':1.8,opacity:.55},fg);
+    el('line',{x1:x0,y1:y0,x2:xm,y2:ym,stroke:'transparent','marker-end':'url(#fa)'},fg);
+  }
+
+  // ---------- static front parts: shaft, rings, brushes, circuit, bulb ----------
+  const ZR1=-L-38, ZR2=-L-72, RR=15;
+  const back=$('back'), front=$('front'), circ=$('circuit');
+  const [sbx,sby]=P(0,0,L), [sbx2,sby2]=P(0,0,L+62);
+  el('line',{x1:sbx,y1:sby,x2:sbx2,y2:sby2,stroke:'#6B7280','stroke-width':7,'stroke-linecap':'round'},back);
+  // rotation arrow around the back of the shaft (counter-clockwise as seen from the front)
+  const [rx,ry]=P(0,0,L+62);
+  el('path',{d:`M ${rx+30},${ry} A 30,30 0 1 0 ${rx},${ry+30}`,fill:'none',stroke:INK,'stroke-width':3.5,'marker-end':'url(#ra)'},back);
+  const [f0x,f0y]=P(0,0,-L), [f1x,f1y]=P(0,0,ZR2-14);
+  el('line',{x1:f0x,y1:f0y,x2:f1x,y2:f1y,stroke:'#6B7280','stroke-width':7,'stroke-linecap':'round'},front);
+  const ring=[];
+  for(const z of [ZR1,ZR2]){const [x,y]=P(0,0,z); ring.push([x,y]);
+    el('ellipse',{cx:x,cy:y,rx:RR*0.55,ry:RR,fill:'#E5E7EB',stroke:'#9CA3AF','stroke-width':2.5},front);}
+  const leads=el('g',{},front);
+  // brushes + wires to the bulb
+  const BX=150, BYB=478;
+  const wires=[];
+  ring.forEach(([x,y],i)=>{
+    el('rect',{x:x-5,y:y+RR-2,width:10,height:26,rx:2,fill:'#4B5563'},circ);
+    const yb=y+RR+24, yw=i?520:500, xb=i?BX-12:BX+12;
+    const d=`M ${x},${yb} L ${x},${yw} L ${xb},${yw} L ${xb},${BYB+18}`;
+    el('path',{d,fill:'none',stroke:INK,'stroke-width':3,'stroke-linejoin':'round'},circ);
+    wires.push({x,yb,yw,xb});
+  });
+  const glow=el('circle',{cx:BX,cy:BYB-14,r:70,fill:'url(#glow)',opacity:0},circ);
+  el('circle',{cx:BX,cy:BYB-14,r:22,fill:'#FFFBEB',stroke:'#9CA3AF','stroke-width':2},circ);
+  const fil=el('path',{d:`M ${BX-8},${BYB-6} L ${BX-4},${BYB-22} L ${BX},${BYB-10} L ${BX+4},${BYB-22} L ${BX+8},${BYB-6}`,fill:'none',stroke:'#9CA3AF','stroke-width':2},circ);
+  el('rect',{x:BX-13,y:BYB+6,width:26,height:14,rx:3,fill:'#9CA3AF'},circ);
+  const wireArr=wires.map(w=>{const g=el('g',{opacity:0},circ);el('polygon',{points:'9,0 -6,-7 -6,7',fill:ORANGE,stroke:'#fff','stroke-width':1.5},g);return g;});
+
+  // ---------- coil (redrawn every frame) ----------
+  const coilG=$('coil');
+  // ---------- labels (step 1) ----------
+  const lb=$('L-labels');
+  function label(x,y,txt,lx,ly){el('line',{x1:lx,y1:ly,x2:x,y2:y,stroke:'#6B7280','stroke-width':1.5},lb);
+    const t=el('text',{x:lx,y:ly-6,'font-size':20,'font-weight':900,fill:INK,'text-anchor':'middle'},lb);t.textContent=txt;}
+  label(...P(-230,-100,-100),'자석',60,430);
+  label(...P(60,0,-60),'코일',470,450);
+  label(BX+24,BYB-18,'전구',250,470);
+  label(rx+20,ry-26,'회전 방향',600,70);
+  label(ring[1][0]-8,ring[1][1]+6,'고리와 브러시',330,520);
+
+  // ---------- end-view panel ----------
+  const pn=$('L-panel');
+  const PX=850, PY=150, PR=78;
+  el('rect',{x:705,y:16,width:280,height:528,rx:14,fill:'#F8FAFC',stroke:'#E2E8F0','stroke-width':1.5},pn);
+  let t=el('text',{x:PX,y:44,'font-size':16,'font-weight':700,fill:'#5B6675','text-anchor':'middle'},pn);t.textContent='앞에서 본 모습';
+  el('rect',{x:PX-PR-34,y:PY-PR,width:22,height:2*PR,rx:3,fill:RED},pn);
+  el('rect',{x:PX+PR+12,y:PY-PR,width:22,height:2*PR,rx:3,fill:BLUE},pn);
+  t=el('text',{x:PX-PR-23,y:PY+7,'font-size':16,'font-weight':900,fill:'#fff','text-anchor':'middle'},pn);t.textContent='N';
+  t=el('text',{x:PX+PR+23,y:PY+7,'font-size':16,'font-weight':900,fill:'#fff','text-anchor':'middle'},pn);t.textContent='S';
+  for(const dy of [-50,-18,18,50]) el('line',{x1:PX-PR+2,y1:PY+dy,x2:PX+PR-4,y2:PY+dy,stroke:PURPLE,'stroke-width':1.6,opacity:.5,'marker-end':'url(#fa)'},pn);
+  const endCoil=el('g',{},pn);
+  const angTxt=el('text',{x:PX,y:PY+PR+40,'font-size':30,'font-weight':900,fill:INK,'text-anchor':'middle'},pn);
+  // flux bar
+  t=el('text',{x:722,y:330,'font-size':15,'font-weight':700,fill:'#5B6675'},pn);t.textContent='코일을 통과하는 자기장';
+  el('rect',{x:722,y:340,width:246,height:20,rx:10,fill:'#EDE9FE'},pn);
+  const fluxBar=el('rect',{x:722,y:340,width:0,height:20,rx:10,fill:PURPLE},pn);
+  // current bar (centered)
+  t=el('text',{x:722,y:402,'font-size':15,'font-weight':700,fill:'#5B6675'},pn);t.textContent='유도 전류';
+  el('rect',{x:722,y:412,width:246,height:20,rx:10,fill:'#FEE2E2'},pn);
+  el('line',{x1:845,y1:406,x2:845,y2:438,stroke:INK,'stroke-width':2},pn);
+  const curBar=el('rect',{x:845,y:412,width:0,height:20,fill:RED},pn);
+  t=el('text',{x:722,y:456,'font-size':12,fill:'#5B6675'},pn);t.textContent='← 한쪽 방향';
+  t=el('text',{x:968,y:456,'font-size':12,fill:'#5B6675','text-anchor':'end'},pn);t.textContent='반대 방향 →';
+  const stateTxt=el('text',{x:PX,y:500,'font-size':17,'font-weight':900,fill:'#C46F1E','text-anchor':'middle'},pn);
+
+  // ---------- state ----------
+  let th=0, target=0, mode='idle', rps=0.4, idx=0, I=0, fluxShow=false, curShow=false;
+  const TWEEN=60;                    // deg/s while stepping
+  const NORM=144;                    // deg/s that gives current 1.0
+  const hist=new Array(380).fill([0,0]);
+
+  function drawCoil(){
+    coilG.innerHTML=''; leads.innerHTML='';
+    const r=th*Math.PI/180, c=Math.cos(r), s=Math.sin(r);
+    const C=(sg,z)=>[sg*A*c, sg*A*s, z];
+    const quad=[C(1,-L),C(1,L),C(-1,L),C(-1,-L)];
+    // flux shading: stronger when more field passes through the coil
+    if(fluxShow) el('polygon',{points:pts(quad),fill:PURPLE,opacity:(0.05+0.32*Math.abs(s)).toFixed(3)},coilG);
+    for(const off of [-5,5]){
+      const q=[C(1,-L+off),C(1,L+off),C(-1,L+off),C(-1,-L+off)];
+      el('polygon',{points:pts(q),fill:'none',stroke:off<0?COPPER:COPPER_D,'stroke-width':off<0?6:4,'stroke-linejoin':'round'},coilG);
+    }
+    // leads from the coil's front corners to the two rings
+    const [a1,b1]=P(...C(1,-L)), [a2,b2]=P(...C(-1,-L));
+    el('line',{x1:a1,y1:b1,x2:ring[0][0],y2:ring[0][1],stroke:COPPER,'stroke-width':4},leads);
+    el('line',{x1:a2,y1:b2,x2:ring[1][0],y2:ring[1][1],stroke:COPPER,'stroke-width':4},leads);
+    // current arrows on the two long sides (direction from the motional emf, strength from |I|)
+    if(curShow && Math.abs(I)>0.04){
+      const [ux,uy]=[KX,KY], m=Math.hypot(ux,uy), ang=Math.atan2(uy/m,ux/m)*180/Math.PI;
+      for(const sg of [1,-1]){
+        const dirZ=-sg*Math.sign(I);
+        for(const z of [-L*0.45,L*0.45]){
+          const [x,y]=P(...C(sg,z));
+          const g=el('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(dirZ>0?ang:ang+180).toFixed(1)})`,opacity:Math.min(1,Math.abs(I)*1.6).toFixed(2)},coilG);
+          el('polygon',{points:'14,0 -9,-10 -9,10',fill:ORANGE,stroke:'#7C2D12','stroke-width':1.8},g);
+        }
+      }
+    }
+    // end view
+    endCoil.innerHTML='';
+    const ex=PR*0.78*c, ey=PR*0.78*s;
+    el('line',{x1:PX-ex,y1:PY+ey,x2:PX+ex,y2:PY-ey,stroke:COPPER,'stroke-width':6,'stroke-linecap':'round'},endCoil);
+    el('circle',{r:5,cx:PX,cy:PY,fill:'#6B7280'},endCoil);
+    for(const sg of [1,-1]){
+      const x=PX+sg*ex, y=PY-sg*ey;
+      el('circle',{cx:x,cy:y,r:11,fill:'#fff',stroke:COPPER_D,'stroke-width':2.5},endCoil);
+      if(curShow && Math.abs(I)>0.04){
+        const out=(-sg*Math.sign(I))<0;   // current toward the viewer (−z) → ⊙
+        if(out) el('circle',{cx:x,cy:y,r:3.5,fill:RED},endCoil);
+        else{el('line',{x1:x-6,y1:y-6,x2:x+6,y2:y+6,stroke:RED,'stroke-width':2.5},endCoil);el('line',{x1:x-6,y1:y+6,x2:x+6,y2:y-6,stroke:RED,'stroke-width':2.5},endCoil);}
+      }
+    }
+    angTxt.textContent=`${Math.round(((th%360)+360)%360)}°`;
+    fluxBar.setAttribute('width',(246*Math.abs(s)).toFixed(1));
+    const w=Math.min(123,123*Math.abs(I)/1.3*1.3);
+    const shown=curShow?Math.min(123,Math.abs(I)*95):0;
+    curBar.setAttribute('x',I>=0?845:845-shown); curBar.setAttribute('width',shown.toFixed(1));
+    // bulb + wire arrows
+    const b=curShow?Math.min(1,Math.abs(I)*1.1):0;
+    glow.setAttribute('opacity',b.toFixed(2)); fil.setAttribute('stroke',b>0.08?'#F59E0B':'#9CA3AF');
+    wires.forEach((wv,i)=>{const g=wireArr[i];const up=(I>0)===(i===0);
+      g.setAttribute('transform',`translate(${wv.x},${(wv.yb+wv.yw)/2}) rotate(${up?-90:90})`);
+      g.setAttribute('opacity',(curShow?Math.min(1,Math.abs(I)*1.6):0).toFixed(2));});
+  }
+
+  // ---------- scope ----------
+  const cv=$('scope'), cx=cv.getContext('2d');
+  function drawScope(){
+    const W=cv.width,H=cv.height; cx.clearRect(0,0,W,H);
+    cx.strokeStyle='#E5E7EB';cx.lineWidth=1;for(let k=1;k<4;k++){cx.beginPath();cx.moveTo(0,H*k/4);cx.lineTo(W,H*k/4);cx.stroke();}
+    cx.strokeStyle='#9AA3AE';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
+    for(const [k,col] of [[0,PURPLE],[1,RED]]){
+      cx.strokeStyle=col;cx.lineWidth=2.5;cx.beginPath();
+      hist.forEach((v,i)=>{const x=i/(hist.length-1)*W, y=H/2-Math.max(-1.25,Math.min(1.25,v[k]))*H*0.38; i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();
+    }
+  }
+
+  // ---------- steps ----------
+  const TITLES=['발전기의 구조','자석 사이의 자기장','0°일 때','0° → 90° 회전','90° → 180° 회전','180° → 360° 회전','계속 회전시키면'];
+  const TEXT=[
+    '발전기는 <b>자석</b>과 그 사이에서 회전하는 <b>코일</b>로 이루어져 있다. 코일의 양 끝은 회전축의 <b>고리와 브러시</b>를 통해 전구와 연결된다.',
+    '자석 사이에는 <b>N극에서 S극</b> 방향으로 자기장이 형성되어 있다.',
+    '코일 면이 자기장과 <b>나란하여</b> 자기장이 코일을 거의 통과하지 못한다. 코일이 멈춰 있으면 전류도 흐르지 않는다.',
+    '코일을 돌리면 자기장이 통과하는 코일의 면적이 <b>증가</b>한다 → 코일을 통과하는 자기장이 <b>변하므로</b> 유도 전류가 흘러 전구에 불이 켜진다.',
+    '90°에서 통과하는 자기장이 가장 많고, 이후에는 면적이 <b>감소</b>한다 → 자기장의 변화가 반대가 되어 <b>유도 전류의 방향이 반대</b>로 바뀐다.',
+    '나머지 반 바퀴에서도 통과하는 자기장이 증가했다가 감소하며, 그때마다 <b>전류의 방향이 바뀐다</b>.',
+    '코일이 계속 회전하면 유도 전류의 <b>세기와 방향이 주기적으로 바뀐다</b>. 빠르게 돌릴수록 전류가 세진다. → 코일의 <b>운동 에너지</b>가 <b>전기 에너지</b>로 전환된다.'
+  ];
+  const TARGET=[0,0,0,0,90,180,360,null];
+  const TOTAL=7;
+  const prog=$('prog'); for(let k=0;k<TOTAL;k++) prog.appendChild(document.createElement('i'));
+  const setLy=(id,on)=>$(id).classList.toggle('on',on);
+  function render(fromStep){
+    const s=idx;
+    setLy('L-field',s>=2); setLy('L-labels',s===1); setLy('L-panel',s>=3);
+    fluxShow=s>=3; curShow=s>=4;
+    if(s===TOTAL){mode='spin';}
+    else{
+      const tg=TARGET[s];
+      if(fromStep===s-1 && s>=4){th=TARGET[s-1]%360; target=tg; mode='tween';}
+      else{th=tg%360; target=th; mode='idle';}
+    }
+    [...prog.children].forEach((e,k)=>e.classList.toggle('on',k<s));
+    if(s===0){$('num').textContent='0';$('num').classList.add('idle');$('where').textContent='시작';
+      $('what').textContent='다음을 누르면 발전기에서 전류가 만들어지는 과정이 한 단계씩 진행됩니다.';}
+    else{$('num').textContent=s;$('num').classList.remove('idle');$('where').textContent=TITLES[s-1];$('what').innerHTML=TEXT[s-1];}
+    $('prev').disabled=s===0;$('first').disabled=s===0;$('next').disabled=s===TOTAL;
+    $('all').textContent=s===TOTAL&&mode==='spin'?'■ 멈춤':'▶ 계속 돌리기';
+  }
+  const go=n=>{const from=idx;idx=Math.max(0,Math.min(TOTAL,n));render(from);};
+  $('next').onclick=()=>go(idx+1);
+  $('prev').onclick=()=>go(idx-1);
+  $('first').onclick=()=>go(0);
+  $('all').onclick=e=>{e.stopPropagation();
+    if(idx===TOTAL){mode=mode==='spin'?'idle':'spin';$('all').textContent=mode==='spin'?'■ 멈춤':'▶ 계속 돌리기';}
+    else go(TOTAL);};
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=e=>{e.stopPropagation();rps=+b.dataset.rps;
+    document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));
+    if(idx!==TOTAL) go(TOTAL); else {mode='spin';$('all').textContent='■ 멈춤';}});
+  $('stage').onclick=()=>go(idx+1);
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+    if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();go(idx+1);}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(idx-1);}
+    else if(e.key==='Home'){e.preventDefault();go(0);}
+    else if(e.key==='End'){e.preventDefault();go(TOTAL);}
+  });
+
+  // ---------- loop ----------
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(0.05,(now-last)/1000)||0.016; last=now;
+    const prev=th;
+    if(mode==='tween'){th=Math.min(target,th+TWEEN*dt); if(th>=target){th=target; mode='idle';}}
+    else if(mode==='spin'){th+=rps*360*dt; if(th>3600) th-=3600;}
+    const w=(th-prev)/dt;                                    // deg/s
+    const raw=(w/NORM)*Math.cos(th*Math.PI/180);             // emf ∝ ω·cosθ
+    I+=(raw-I)*0.5;
+    if(Math.abs(I)<1e-3) I=0;
+    drawCoil();
+    stateTxt.textContent=Math.abs(w)>1?'회전 중':'정지';
+    hist.push([fluxShow?Math.sin(th*Math.PI/180):0, curShow?I:0]); hist.shift(); drawScope();
+    requestAnimationFrame(frame);
+  }
+  render(-1);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

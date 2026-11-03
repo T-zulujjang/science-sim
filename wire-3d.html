@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>직선 도선 주위의 자기장</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: same family as the other 2-2-2 pages — header, a 3D stage you can orbit, a live explanation line, then controls. */
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">통합과학 · 전류의 자기 작용</div>
+    <h1>직선 도선 주위의 자기장</h1>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="views">
+      <button type="button" data-view="iso">비스듬히</button>
+      <button type="button" data-view="top">위에서</button>
+      <button type="button" data-view="side">옆에서</button>
+    </div>
+    <div class="tip">드래그: 돌리기 · 휠/두 손가락: 확대·축소</div>
+    <div class="err" id="err">3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 열어 주세요.</div>
+  </div>
+
+  <div class="explain" aria-live="polite">
+    <div class="dot idle" id="dot">0</div>
+    <div class="txt"><div class="where" id="where"></div><div class="what" id="what"></div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="power" type="button">⚡ 전류 흘리기</button>
+    <button class="btn" id="dir" type="button">전류 방향: 위로 ↑</button>
+    <label class="slider" for="amp">전류 세기 <input id="amp" type="range" min="0.2" max="1" step="0.05" value="0.7"></label>
+    <button class="btn" id="earth" type="button" aria-pressed="true">지구 자기장</button>
+    <button class="btn" id="rings" type="button" aria-pressed="false">자기력선 보기</button>
+  </div>
+  <div class="hint">나침반 바늘의 빨간 쪽이 N극입니다. 전류를 흘린 뒤 '위에서' 보기를 누르면 바늘이 도선을 중심으로 원을 그리는 모습이 잘 보입니다.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  if(!window.THREE||!THREE.OrbitControls){$('err').style.display='grid';return;}
+  const stage=$('stage');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.setClearColor(0xffffff);
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38,16/9,0.1,200);
+  camera.position.set(8.5,8,10.5);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.set(0,0.6,0); controls.enableDamping=true; controls.dampingFactor=0.08;
+  controls.minDistance=5; controls.maxDistance=28; controls.enablePan=false;
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9c2cf,0.85));
+  const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(6,12,8); scene.add(sun);
+
+  // ---------- board ----------
+  const BOARD=10;
+  const board=new THREE.Mesh(new THREE.BoxGeometry(BOARD,0.12,BOARD),new THREE.MeshStandardMaterial({color:0xF3EBDD,roughness:0.95}));
+  board.position.y=-0.06; scene.add(board);
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(board.geometry),new THREE.LineBasicMaterial({color:0xC9B99A}));
+  edge.position.copy(board.position); scene.add(edge);
+
+  // ---------- wire ----------
+  const WIRE_R=0.09;
+  const wire=new THREE.Mesh(new THREE.CylinderGeometry(WIRE_R,WIRE_R,8,24),new THREE.MeshStandardMaterial({color:0xD9822B,metalness:0.55,roughness:0.35}));
+  wire.position.y=0.8; scene.add(wire);
+  const dots=[]; const dotMat=new THREE.MeshBasicMaterial({color:0xF59E0B});
+  for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),dotMat);
+    const a=i*2.4; m.position.set(Math.cos(a)*(WIRE_R+0.02),-3.2+i*(8/18),Math.sin(a)*(WIRE_R+0.02)); m.userData.y0=m.position.y; dots.push(m); scene.add(m);}
+  const head=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.6,24),new THREE.MeshStandardMaterial({color:0xF59E0B,roughness:0.5}));
+  scene.add(head);
+
+  // ---------- text sprites ----------
+  function sprite(text,color,size){
+    const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+    g.font="900 64px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";g.textAlign='center';g.textBaseline='middle';
+    g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.95)';g.strokeText(text,128,64);g.fillStyle=color;g.fillText(text,128,64);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));
+    s.scale.set(size*2,size,1);return s;
+  }
+  const lblI=sprite('전류 I','#C2410C',0.55); scene.add(lblI);
+  const north=sprite('북 N','#1F2937',0.6); north.position.set(0,0.35,-BOARD/2-0.55); scene.add(north);
+  const nArrow=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,0.05,-BOARD/2+1.1),0.9,0x1F2937,0.3,0.2);
+  scene.add(nArrow);
+
+  // ---------- compasses (hex grid) ----------
+  const compasses=[];
+  const diskGeo=new THREE.CylinderGeometry(0.33,0.33,0.07,36);
+  const rimGeo=new THREE.TorusGeometry(0.33,0.025,8,36);
+  const diskMat=new THREE.MeshStandardMaterial({color:0xF7F8FA,roughness:0.6});
+  const rimMat=new THREE.MeshStandardMaterial({color:0xC5CBD3,roughness:0.5});
+  const coneGeo=new THREE.ConeGeometry(0.065,0.27,4); coneGeo.rotateZ(-Math.PI/2); coneGeo.translate(0.135,0,0);
+  const nMat=new THREE.MeshStandardMaterial({color:0xE5484D,roughness:0.45});
+  const sMat=new THREE.MeshStandardMaterial({color:0xB7BEC8,roughness:0.45});
+  const pinMat=new THREE.MeshStandardMaterial({color:0x1F2937});
+  const pinGeo=new THREE.CylinderGeometry(0.025,0.025,0.05,10);
+  const SP=0.82;
+  for(let row=-6;row<=6;row++){
+    const z=row*SP*0.866;
+    for(let col=-7;col<=7;col++){
+      const x=col*SP+(row%2?SP/2:0);
+      if(Math.abs(x)>BOARD/2-0.45||Math.abs(z)>BOARD/2-0.45) continue;
+      if(Math.hypot(x,z)<0.62) continue;
+      const g=new THREE.Group(); g.position.set(x,0.035,z);
+      g.add(new THREE.Mesh(diskGeo,diskMat));
+      const rim=new THREE.Mesh(rimGeo,rimMat); rim.rotation.x=Math.PI/2; rim.position.y=0.035; g.add(rim);
+      const needle=new THREE.Group(); needle.position.y=0.075;
+      needle.add(new THREE.Mesh(coneGeo,nMat));
+      const sc=new THREE.Mesh(coneGeo,sMat); sc.rotation.y=Math.PI; needle.add(sc);
+      const pin=new THREE.Mesh(pinGeo,pinMat); pin.position.y=0.02; needle.add(pin);
+      g.add(needle); scene.add(g);
+      compasses.push({x,z,needle,a:-Math.PI/2+ (Math.random()-0.5)*0.02 ,v:0});
+    }
+  }
+  compasses.forEach(c=>c.needle.rotation.y=c.a);
+
+  // ---------- field rings ----------
+  const ringGroup=new THREE.Group(); scene.add(ringGroup); ringGroup.visible=false;
+  const ringMat=new THREE.LineDashedMaterial({color:0x7C3AED,dashSize:0.18,gapSize:0.1});
+  const arrowMat=new THREE.MeshBasicMaterial({color:0x7C3AED});
+  const arrowGeo=new THREE.ConeGeometry(0.09,0.26,12);
+  function buildRings(sign){
+    ringGroup.clear();
+    for(const r of [1.2,2.2,3.3,4.4]){
+      const pts=[];for(let i=0;i<=96;i++){const t=i/96*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(t)*r,0.14,Math.sin(t)*r));}
+      const geo=new THREE.BufferGeometry().setFromPoints(pts);const line=new THREE.Line(geo,ringMat);line.computeLineDistances();ringGroup.add(line);
+      for(const t of [0.3,0.3+Math.PI/2,0.3+Math.PI,0.3+1.5*Math.PI]){
+        const p=new THREE.Vector3(Math.cos(t)*r,0.14,Math.sin(t)*r);
+        const d=new THREE.Vector3(p.z,0,-p.x).normalize().multiplyScalar(sign);   // B ∝ ŷ × r̂ for current +y
+        const m=new THREE.Mesh(arrowGeo,arrowMat); m.position.copy(p);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d); ringGroup.add(m);
+      }
+    }
+  }
+
+  // ---------- state ----------
+  let on=false, sign=1, amp=0.7, earth=true;
+  const EARTH=0.3, K=12;
+  function fieldAt(x,z){
+    let bx=0,bz=0;
+    if(on){const r2=x*x+z*z, k=K*amp*sign/r2; bx+=k*z; bz+=-k*x;}  // magnitude K·I/r, direction ŷ×r̂
+    if(earth){bz+=-EARTH;}                                            // north = −z
+    return [bx,bz];
+  }
+  function targets(){compasses.forEach(c=>{const [bx,bz]=fieldAt(c.x,c.z); c.has=Math.hypot(bx,bz)>1e-6; c.t=Math.atan2(-bz,bx);});}
+
+  function updateText(){
+    const dir=sign>0?'위쪽':'아래쪽', rot=sign>0?'시계 반대 방향':'시계 방향';
+    let where,what,dot='0';
+    if(!on&&earth){where='전류가 흐르지 않을 때';what='나침반 바늘의 N극이 모두 <b>북쪽</b>을 가리킨다. (지구 자기장)';}
+    else if(!on){where='전류도, 지구 자기장도 없을 때';what='바늘을 돌리는 자기장이 없어 바늘이 <b>제멋대로</b> 놓여 있다.';}
+    else{dot=sign>0?'↑':'↓';
+      where=`전류가 ${dir}으로 흐를 때`;
+      what=`위에서 보면 바늘이 도선을 중심으로 <b>${rot}</b>의 <b>원</b>을 이룬다. 도선에 <b>가까울수록</b> 자기장이 세다. (오른손 엄지 = 전류, 네 손가락 = 자기장)`+(earth?' 멀리 있는 나침반은 지구 자기장의 영향도 함께 받는다.':'');}
+    $('where').textContent=where;$('what').innerHTML=what;$('dot').textContent=dot;$('dot').classList.toggle('idle',!on);
+  }
+  function refresh(){
+    targets(); updateText();
+    head.position.y=sign>0?4.95:-3.35; head.rotation.x=sign>0?0:Math.PI;
+    lblI.position.set(0.75,sign>0?4.9:-3.3,0);
+    head.visible=on; lblI.visible=on; dots.forEach(d=>d.visible=on);
+    buildRings(sign); ringGroup.visible=on&&$('rings').getAttribute('aria-pressed')==='true';
+    $('power').textContent=on?'■ 전류 끊기':'⚡ 전류 흘리기';
+    $('dir').textContent=sign>0?'전류 방향: 위로 ↑':'전류 방향: 아래로 ↓';
+  }
+  $('power').onclick=()=>{on=!on;refresh();};
+  $('dir').onclick=()=>{sign=-sign;refresh();};
+  $('amp').oninput=e=>{amp=+e.target.value;refresh();};
+  $('earth').onclick=()=>{earth=!earth;$('earth').setAttribute('aria-pressed',earth);refresh();};
+  $('rings').onclick=()=>{const v=$('rings').getAttribute('aria-pressed')!=='true';$('rings').setAttribute('aria-pressed',v);refresh();};
+
+  // ---------- views ----------
+  const VIEWS={iso:[8.5,8,10.5],top:[0,15,0.01],side:[0,2.2,14]};
+  let tween=null;
+  document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{
+    tween={from:camera.position.clone(),to:new THREE.Vector3(...VIEWS[b.dataset.view]),t:0};});
+
+  // ---------- size ----------
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // ---------- loop ----------
+  let last=performance.now(), time=0;
+  function loop(now){
+    const dt=Math.min(0.05,(now-last)/1000)||0.016; last=now; time+=dt;
+    compasses.forEach(c=>{
+      if(!c.has) {c.v*=0.96; c.a+=c.v*dt; c.needle.rotation.y=c.a; return;}
+      let d=c.t-c.a; d=Math.atan2(Math.sin(d),Math.cos(d));
+      c.v+= (28*d - 5.5*c.v)*dt; c.a+=c.v*dt; c.needle.rotation.y=c.a;
+    });
+    if(on) dots.forEach(m=>{let y=m.userData.y0+sign*time*1.6*amp; y=((y+3.2)%8+8)%8-3.2; m.position.y=y;});
+    if(tween){tween.t=Math.min(1,tween.t+dt*1.6);const e=tween.t<.5?2*tween.t*tween.t:1-Math.pow(-2*tween.t+2,2)/2;
+      camera.position.lerpVectors(tween.from,tween.to,e); if(tween.t>=1) tween=null;}
+    controls.update(); renderer.render(scene,camera);
+    requestAnimationFrame(loop);
+  }
+  // without any field, give the needles slightly scattered starting angles
+  refresh();
+  compasses.forEach(c=>{c.a=c.t;c.needle.rotation.y=c.a;});
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>

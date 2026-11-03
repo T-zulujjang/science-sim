@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>코일 주위의 자기장</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: same family as the straight-wire page — header, an orbitable 3D stage, a live explanation line, then controls. */
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.meter{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.92);border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;color:#5B6675;min-width:190px}
+.meter .bar{margin-top:6px;height:10px;border-radius:5px;background:#EDE9FE;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:0;background:#7C3AED;border-radius:5px;transition:width .4s ease}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:150px;accent-color:var(--accent)}
+.slider output{min-width:118px;color:var(--fg);font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">통합과학 · 전류의 자기 작용</div>
+    <h1>코일 주위의 자기장</h1>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="meter">코일 중심의 자기장 세기<div class="bar"><i id="mbar"></i></div></div>
+    <div class="views">
+      <button type="button" data-view="iso">비스듬히</button>
+      <button type="button" data-view="top">위에서</button>
+      <button type="button" data-view="axis">축 방향에서</button>
+    </div>
+    <div class="tip">드래그: 돌리기 · 휠/두 손가락: 확대·축소</div>
+    <div class="err" id="err">3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 열어 주세요.</div>
+  </div>
+
+  <div class="explain" aria-live="polite">
+    <div class="dot idle" id="dot">0</div>
+    <div class="txt"><div class="where" id="where"></div><div class="what" id="what"></div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="power" type="button">⚡ 전류 흘리기</button>
+    <button class="btn" id="dir" type="button">전류 방향 바꾸기</button>
+    <label class="slider" for="turns">감은 수 <input id="turns" type="range" min="1" max="20" step="1" value="1"><output id="turnsOut">1회 (둥근 코일)</output></label>
+    <label class="slider" for="amp">전류 세기 <input id="amp" type="range" min="0.2" max="1" step="0.05" value="0.7"></label>
+    <button class="btn" id="earth" type="button" aria-pressed="true">지구 자기장</button>
+    <button class="btn" id="lines" type="button" aria-pressed="false">자기력선 보기</button>
+  </div>
+  <div class="hint">나침반 바늘의 빨간 쪽이 N극입니다. 감은 수를 1회 → 20회로 늘리면 둥근 코일이 솔레노이드로 바뀝니다. '위에서' 보기를 누르면 자기장 모양이 잘 보입니다.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  if(!window.THREE||!THREE.OrbitControls){$('err').style.display='grid';return;}
+  const stage=$('stage');
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.setClearColor(0xffffff);
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38,16/9,0.1,200);
+  const VIEWS={iso:[8,8.5,11],top:[0,17,0.01],axis:[15,1.2,0.01]};
+  camera.position.set(...VIEWS.iso);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.set(0,0,0); controls.enableDamping=true; controls.dampingFactor=0.08;
+  controls.minDistance=5; controls.maxDistance=30; controls.enablePan=false;
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9c2cf,0.85));
+  const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(6,12,8); scene.add(sun);
+
+  // ---------- board (horizontal, cuts the coil through its axis) ----------
+  const BW=13, BD=10.5;
+  const board=new THREE.Mesh(new THREE.BoxGeometry(BW,0.1,BD),new THREE.MeshStandardMaterial({color:0xF3EBDD,roughness:0.95}));
+  board.position.y=-0.05; scene.add(board);
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(board.geometry),new THREE.LineBasicMaterial({color:0xC9B99A}));
+  edge.position.copy(board.position); scene.add(edge);
+
+  function sprite(text,color,size){
+    const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+    g.font="900 72px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";g.textAlign='center';g.textBaseline='middle';
+    g.lineWidth=14;g.strokeStyle='rgba(255,255,255,.95)';g.strokeText(text,128,64);g.fillStyle=color;g.fillText(text,128,64);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false,depthTest:false}));
+    s.scale.set(size*2,size,1);s.renderOrder=10;return s;
+  }
+  const north=sprite('북 N','#1F2937',0.6); north.position.set(0,0.35,-BD/2-0.6); scene.add(north);
+  scene.add(new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(-BW/2+0.8,0.05,-BD/2+1.4),0.9,0x1F2937,0.3,0.2));
+  const spN=sprite('N','#E5484D',0.9), spS=sprite('S','#2F6FED',0.9); scene.add(spN); scene.add(spS);
+
+  // ---------- coil ----------
+  const R=1.45, PITCH=0.3, TUBE=0.065;
+  let turns=1, on=false, sign=1, amp=0.7, earth=true;
+  const coilGroup=new THREE.Group(); scene.add(coilGroup);
+  const copper=new THREE.MeshStandardMaterial({color:0xD9822B,metalness:0.5,roughness:0.35});
+  let curve=null, segs=[], segsCoarse=[];
+  function helixPoint(t,x0){return new THREE.Vector3(x0+PITCH*(t+Math.PI/2)/(2*Math.PI), R*Math.sin(t), R*Math.cos(t));}
+  class Helix extends THREE.Curve{constructor(n,x0){super();this.n=n;this.x0=x0;}
+    getPoint(u,target=new THREE.Vector3()){const t=-Math.PI/2+u*2*Math.PI*this.n;return target.copy(helixPoint(t,this.x0));}}
+  const dots=[]; const dotMat=new THREE.MeshBasicMaterial({color:0xF59E0B});
+  function buildCoil(){
+    coilGroup.clear();
+    const x0=-PITCH*turns/2;
+    curve=new Helix(turns,x0);
+    coilGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(64,turns*64),TUBE,10,false),copper));
+    // leads: from both ends (bottom of the coil) straight down
+    const a=curve.getPoint(0), b=curve.getPoint(1);
+    for(const p of [a,b]){const m=new THREE.Mesh(new THREE.CylinderGeometry(TUBE,TUBE,2.2,10),copper);m.position.set(p.x,p.y-1.1,p.z);coilGroup.add(m);}
+    // Biot–Savart segments (fine for compasses, coarse for tracing lines)
+    const mk=(perTurn)=>{const n=turns*perTurn,out=[];let prev=curve.getPoint(0);
+      for(let i=1;i<=n;i++){const p=curve.getPoint(i/n);out.push([(prev.x+p.x)/2,(prev.y+p.y)/2,(prev.z+p.z)/2,p.x-prev.x,p.y-prev.y,p.z-prev.z]);prev=p;}return out;};
+    segs=mk(40); segsCoarse=mk(20);
+    // current dots
+    dots.forEach(d=>coilGroup.remove(d)); dots.length=0;
+    const nd=Math.min(160,turns*10);
+    for(let i=0;i<nd;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),dotMat);m.userData.u=i/nd;dots.push(m);coilGroup.add(m);}
+    // poles
+    spN.position.set(sign>0?x0-0.9:-x0+0.9,0.25,0); spS.position.set(sign>0?-x0+0.9:x0-0.9,0.25,0);
+  }
+  // Biot–Savart (μ0I/4π = 1) for the field in the board plane
+  function B(x,y,z,list){
+    let bx=0,by=0,bz=0;
+    for(const s of list){const rx=x-s[0],ry=y-s[1],rz=z-s[2];const r2=rx*rx+ry*ry+rz*rz+0.004;const ir3=1/(r2*Math.sqrt(r2));
+      bx+=(s[4]*rz-s[5]*ry)*ir3; by+=(s[5]*rx-s[3]*rz)*ir3; bz+=(s[3]*ry-s[4]*rx)*ir3;}
+    return [bx*sign,by*sign,bz*sign];
+  }
+  const B0=(()=>{const c=new Helix(1,-PITCH/2);let bx=0;const n=200;let prev=c.getPoint(0);
+    for(let i=1;i<=n;i++){const p=c.getPoint(i/n);const m=[(prev.x+p.x)/2,(prev.y+p.y)/2,(prev.z+p.z)/2],d=[p.x-prev.x,p.y-prev.y,p.z-prev.z];
+      const r=[-m[0],-m[1],-m[2]],r2=r[0]**2+r[1]**2+r[2]**2,ir3=1/(r2*Math.sqrt(r2));bx+=(d[1]*r[2]-d[2]*r[1])*ir3;prev=p;}return Math.abs(bx);})();
+  const EARTH=0.004;  // relative to the centre field of one loop at full current (kept small so the coil pattern fills the board)
+
+  // ---------- compasses ----------
+  const compasses=[];
+  const diskGeo=new THREE.CylinderGeometry(0.3,0.3,0.06,32);
+  const rimGeo=new THREE.TorusGeometry(0.3,0.022,8,32);
+  const diskMat=new THREE.MeshStandardMaterial({color:0xF7F8FA,roughness:0.6});
+  const rimMat=new THREE.MeshStandardMaterial({color:0xC5CBD3,roughness:0.5});
+  const coneGeo=new THREE.ConeGeometry(0.06,0.25,4); coneGeo.rotateZ(-Math.PI/2); coneGeo.translate(0.125,0,0);
+  const nMat=new THREE.MeshStandardMaterial({color:0xE5484D,roughness:0.45});
+  const sMat=new THREE.MeshStandardMaterial({color:0xB7BEC8,roughness:0.45});
+  const pinMat=new THREE.MeshStandardMaterial({color:0x1F2937});
+  const pinGeo=new THREE.CylinderGeometry(0.022,0.022,0.05,8);
+  const compassMats=[diskMat,rimMat,nMat,sMat,pinMat]; compassMats.forEach(m=>m.transparent=true);
+  const SP=0.74;
+  for(let row=-7;row<=7;row++){
+    const z=row*SP*0.866;
+    for(let col=-9;col<=9;col++){
+      const x=col*SP+(row%2?SP/2:0);
+      if(Math.abs(x)>BW/2-0.4||Math.abs(z)>BD/2-0.4) continue;
+      const g=new THREE.Group(); g.position.set(x,0.03,z);
+      g.add(new THREE.Mesh(diskGeo,diskMat));
+      const rim=new THREE.Mesh(rimGeo,rimMat); rim.rotation.x=Math.PI/2; rim.position.y=0.03; g.add(rim);
+      const needle=new THREE.Group(); needle.position.y=0.07;
+      needle.add(new THREE.Mesh(coneGeo,nMat));
+      const sc=new THREE.Mesh(coneGeo,sMat); sc.rotation.y=Math.PI; needle.add(sc);
+      const pin=new THREE.Mesh(pinGeo,pinMat); pin.position.y=0.02; needle.add(pin);
+      g.add(needle); scene.add(g);
+      compasses.push({x,z,g,needle,a:Math.PI/2,v:0,t:Math.PI/2});
+    }
+  }
+  function placeCompasses(){
+    const x0=-PITCH*turns/2, x1=-x0;
+    compasses.forEach(c=>{
+      const nearWire=Math.abs(Math.abs(c.z)-R)<0.42 && c.x>x0-0.42 && c.x<x1+0.42;
+      c.g.visible=!nearWire;
+      let bx=0,bz=0;
+      if(on){const b=B(c.x,0.07,c.z,segs); bx+=b[0]*amp/B0; bz+=b[2]*amp/B0;}
+      if(earth) bz-=EARTH;
+      c.has=Math.hypot(bx,bz)>1e-9; if(c.has) c.t=Math.atan2(-bz,bx);
+    });
+  }
+
+  // ---------- field lines in the board plane ----------
+  const lineGroup=new THREE.Group(); scene.add(lineGroup); lineGroup.visible=false;
+  const lineMat=new THREE.LineBasicMaterial({color:0x7C3AED});
+  const arrowMat=new THREE.MeshBasicMaterial({color:0x7C3AED});
+  const arrowGeo=new THREE.ConeGeometry(0.12,0.34,14);
+  function traceLines(){
+    lineGroup.clear();
+    const X=BW/2-0.15, Z=BD/2-0.15, h=0.05;
+    const step=(x,z,dir)=>{let [bx,,bz]=B(x,0,z,segsCoarse);let m=Math.hypot(bx,bz)||1;
+      const mx=x+dir*h*bx/m/2, mz=z+dir*h*bz/m/2;[bx,,bz]=B(mx,0,mz,segsCoarse);m=Math.hypot(bx,bz)||1;return [x+dir*h*bx/m,z+dir*h*bz/m];};
+    const seeds=[-0.78,-0.52,-0.26,0,0.26,0.52,0.78].map(f=>f*R);
+    for(const z0 of seeds){
+      const fwd=[[0,z0]];let x=0,z=z0,closed=false;
+      for(let i=0;i<1400;i++){[x,z]=step(x,z,1);fwd.push([x,z]);
+        if(i>60&&Math.hypot(x,z-z0)<0.06){closed=true;break;}
+        if(Math.abs(x)>X||Math.abs(z)>Z)break;}
+      let pts=fwd;
+      if(!closed){const bwd=[];x=0;z=z0;
+        for(let i=0;i<1400;i++){[x,z]=step(x,z,-1);bwd.push([x,z]);if(Math.abs(x)>X||Math.abs(z)>Z)break;}
+        pts=bwd.reverse().concat(fwd);}
+      const v3=pts.filter((p,i)=>i%4===0||i===pts.length-1).map(p=>new THREE.Vector3(p[0],0.17,p[1]));
+      if(v3.length>1) lineGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v3,closed),Math.min(600,v3.length*2),0.035,6,closed),arrowMat));
+      let acc=0,next=0.8;
+      for(let i=1;i<pts.length;i++){acc+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+        if(acc>=next){next+=2.0;const d=new THREE.Vector3(pts[i][0]-pts[i-1][0],0,pts[i][1]-pts[i-1][1]).normalize();
+          const m=new THREE.Mesh(arrowGeo,arrowMat);m.position.set(pts[i][0],0.16,pts[i][1]);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);lineGroup.add(m);}}
+    }
+  }
+
+  // ---------- text ----------
+  function updateText(){
+    let where,what,dot='0';
+    const solenoid=turns>=2;
+    if(!on){where='전류가 흐르지 않을 때';what=earth?'나침반 바늘의 N극이 모두 <b>북쪽</b>을 가리킨다. (지구 자기장)':'바늘을 돌리는 자기장이 없어 바늘이 그대로 놓여 있다.';}
+    else if(!solenoid){dot='1';where='둥근 코일에 전류가 흐를 때';
+      what='도선 가까이에서는 도선을 감싸는 <b>원 모양</b> 자기장이 생기고, 코일 <b>중심</b>에서는 자기장이 코일 면에 <b>수직</b>인 한 방향이다. 오른손 네 손가락을 전류 방향으로 감아쥐면 <b>엄지</b>가 중심의 자기장 방향이다.';}
+    else{dot=turns;where=`솔레노이드 (${turns}회 감음)에 전류가 흐를 때`;
+      what='솔레노이드 <b>내부</b>에서는 자기장이 축과 나란하고 <b>균일</b>하다. 외부 자기장은 <b>막대자석</b>과 비슷하여 한쪽 끝이 N극, 다른 쪽 끝이 S극이 된다. <b>감은 수가 많을수록</b> 자기장이 세다.';}
+    $('where').textContent=where;$('what').innerHTML=what;$('dot').textContent=dot;$('dot').classList.toggle('idle',!on);
+    $('turnsOut').textContent=turns===1?'1회 (둥근 코일)':`${turns}회 (솔레노이드)`;
+    $('power').textContent=on?'■ 전류 끊기':'⚡ 전류 흘리기';
+  }
+  function centreStrength(){if(!on)return 0;const b=B(0,0,0,segs);return Math.abs(b[0])*amp;}
+  let maxCentre=1;
+  function refresh(rebuild){
+    if(rebuild) buildCoil();
+    placeCompasses(); updateText();
+    spN.visible=spS.visible=on;
+    dots.forEach(d=>d.visible=on);
+    const showLines=on&&$('lines').getAttribute('aria-pressed')==='true';
+    if(showLines) traceLines();
+    lineGroup.visible=showLines;
+    for(const m of compassMats){m.opacity=showLines?0.18:1; m.depthWrite=!showLines;}
+    $('mbar').style.width=(100*Math.min(1,centreStrength()/maxCentre)).toFixed(1)+'%';
+  }
+  $('power').onclick=()=>{on=!on;refresh(false);};
+  $('dir').onclick=()=>{sign=-sign;refresh(true);};
+  $('turns').oninput=e=>{turns=+e.target.value;refresh(true);};
+  $('amp').oninput=e=>{amp=+e.target.value;refresh(false);};
+  $('earth').onclick=()=>{earth=!earth;$('earth').setAttribute('aria-pressed',earth);refresh(false);};
+  $('lines').onclick=()=>{const v=$('lines').getAttribute('aria-pressed')!=='true';$('lines').setAttribute('aria-pressed',v);refresh(false);};
+
+  let tween=null;
+  document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{tween={from:camera.position.clone(),to:new THREE.Vector3(...VIEWS[b.dataset.view]),t:0};});
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // centre field of the 20-turn coil at full current sets the meter scale
+  (function(){const keep=turns;turns=20;buildCoil();const b=B(0,0,0,segs);maxCentre=Math.abs(b[0]);turns=keep;})();
+
+  let last=performance.now(), time=0;
+  function loop(now){
+    const dt=Math.min(0.05,(now-last)/1000)||0.016; last=now; time+=dt;
+    compasses.forEach(c=>{
+      if(!c.g.visible) return;
+      if(!c.has){c.v*=0.96;c.a+=c.v*dt;c.needle.rotation.y=c.a;return;}
+      let d=c.t-c.a; d=Math.atan2(Math.sin(d),Math.cos(d));
+      c.v+=(28*d-5.5*c.v)*dt; c.a+=c.v*dt; c.needle.rotation.y=c.a;
+    });
+    if(on&&curve){const speed=0.06*amp/Math.max(1,turns*0.35);
+      dots.forEach(m=>{let u=(m.userData.u+sign*time*speed)%1; if(u<0)u+=1; curve.getPoint(u,m.position);});}
+    if(tween){tween.t=Math.min(1,tween.t+dt*1.6);const e=tween.t<.5?2*tween.t*tween.t:1-Math.pow(-2*tween.t+2,2)/2;
+      camera.position.lerpVectors(tween.from,tween.to,e); if(tween.t>=1) tween=null;}
+    controls.update(); renderer.render(scene,camera);
+    requestAnimationFrame(loop);
+  }
+  refresh(true);
+  compasses.forEach(c=>{c.a=c.t;c.needle.rotation.y=c.a;});
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>
