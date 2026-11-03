@@ -30,7 +30,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
 h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
-.stage{background:#E8E8E8;border-radius:14px;border:1px solid var(--line);overflow-x:auto;cursor:pointer;touch-action:manipulation}
+.stage{background:#F3F3F3;border-radius:14px;border:1px solid var(--line);overflow-x:auto;cursor:pointer;touch-action:manipulation}
 .stage svg{display:block;width:100%;min-width:680px;height:auto;user-select:none;-webkit-user-select:none}
 .explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
 .num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-fg);
@@ -72,10 +72,10 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
   <div class="stage" id="stage" tabindex="0" aria-label="그림을 누르면 다음 단계로 넘어갑니다">
     <svg id="svg" viewBox="0 0 1400 650" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
       <defs>
-        <marker id="fa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+        <marker id="fa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E9E3A"/></marker>
         <marker id="ra" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
       </defs>
-      <rect width="1400" height="650" fill="#E8E8E8"/>
+      <rect width="1400" height="650" fill="#F3F3F3"/>
       <g id="magL"></g>
       <g id="L-field" class="ly"></g>
       <g id="magR"></g>
@@ -107,7 +107,7 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
   </div>
 
   <div class="scope">
-    <div class="lab"><span><i style="background:#7C3AED"></i>코일을 통과하는 자기장 &nbsp; <i style="background:#E5484D"></i>유도 전류</span><span>시간 →</span></div>
+    <div class="lab"><span><i style="background:#2E9E3A"></i>코일을 통과하는 자기장 &nbsp; <i style="background:#E5484D"></i>유도 전류</span><span>시간 →</span></div>
     <canvas id="scope" width="1100" height="120"></canvas>
   </div>
   <div class="hint">그림 클릭 · Space · → 키: 다음 &nbsp;|&nbsp; ← 키: 이전 &nbsp;|&nbsp; '계속 돌리기'에서 속도를 바꾸면 검류계 바늘이 움직이는 정도가 달라집니다.</div>
@@ -118,98 +118,133 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
   const NS='http://www.w3.org/2000/svg';
   const $=id=>document.getElementById(id);
   const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
-  const RED='#E5484D', PURPLE='#7C3AED', INK='#1F2937', ORANGE='#F59E0B';
+  const RED='#E5484D', PURPLE='#2E9E3A', INK='#1F2937', ORANGE='#F59E0B';
 
   // ---------- oblique projection: x → right, y → up, z (rotation axis) → into the page, up-right on screen ----------
   const CX=500, CY=275, K=0.55;
   const P=(x,y,z)=>[CX+x+z*K, CY-y-z*K];
   const pts=a=>a.map(p=>P(...p).map(v=>v.toFixed(1)).join(',')).join(' ');
-  const A=150, ZF=-150, ZB=190;                         // coil half-width, front/back ends
-  const MB='#3A22F0', MR='#DC3524', MR_D='#B92A1C', MB_D='#2A16C4', WIRE='#3B2410';
+  const A=165, ZF=-150, ZB=190;                         // coil half-width, front/back ends
+  const MB='#524AF2', MB_T='#8A84F5', MR='#E0524A', MR_T='#E58683', MR_S='#DC3524', WIRE='#8B5A2B', FIELD='#72E04E';
 
   // ---------- magnets (pole faces are concave arcs around the axis) ----------
-  const H=120, R=230, Z0=-60, Z1=200, XM=330, XO=450;
+  const H=105, R=240, Z0=-60, Z1=200, XM=320, XO=420;
   const arcX=y=>Math.sqrt(R*R-y*y), XC=arcX(H);
   const arc=(sg,z,rev)=>{const a=[];for(let k=0;k<=24;k++){const y=H-2*H*k/24;a.push([sg*arcX(y),y,z]);}return rev?a.reverse():a;};
-  let mg=$('magL'); const EDGE={stroke:'#fff','stroke-width':2,'stroke-linejoin':'round'};
-  const poly=(p,fill)=>el('polygon',Object.assign({points:pts(p),fill},EDGE),mg);
-  const txt=(x,y,z,s)=>{const [tx,ty]=P(x,y,z);const t=el('text',{x:tx,y:ty,'font-size':84,'font-weight':500,fill:'#fff','text-anchor':'middle'},mg);t.textContent=s;};
+  let mg=$('magL');
+  const poly=(p,fill)=>el('polygon',{points:pts(p),fill,stroke:fill,'stroke-width':1,'stroke-linejoin':'round'},mg);
+  const txt=(x,y,z,s)=>{const [tx,ty]=P(x,y,z);const t=el('text',{x:tx,y:ty,'font-size':78,'font-weight':500,fill:'#fff','text-anchor':'middle'},mg);t.textContent=s;};
   // left magnet: S | N  (N faces the coil)
-  poly([[-XO,H,Z0],[-XM,H,Z0],[-XM,H,Z1],[-XO,H,Z1]],MB);
-  poly([[-XM,H,Z0],[-XC,H,Z0],[-XC,H,Z1],[-XM,H,Z1]],MR);
-  poly([...arc(-1,Z0),...arc(-1,Z1,true)],MR_D);
+  poly([[-XO,H,Z0],[-XM,H,Z0],[-XM,H,Z1],[-XO,H,Z1]],MB_T);
+  poly([[-XM,H,Z0],[-XC,H,Z0],[-XC,H,Z1],[-XM,H,Z1]],MR_T);
+  poly([...arc(-1,Z0),...arc(-1,Z1,true)],MR_S);
   poly([[-XO,H,Z0],[-XM,H,Z0],[-XM,-H,Z0],[-XO,-H,Z0]],MB);
   poly([[-XM,H,Z0],...arc(-1,Z0),[-XM,-H,Z0]],MR);
-  txt(-390,-28,Z0,'S'); txt(-(XM+XC)/2-14,-28,Z0,'N');
+  txt(-(XO+XM)/2,-28,Z0,'S'); txt(-(XM+XC)/2-14,-28,Z0,'N');
   // right magnet: S | N  (S faces the coil)
   mg=$('magR');
-  poly([[XC,H,Z0],[XM,H,Z0],[XM,H,Z1],[XC,H,Z1]],MB);
-  poly([[XM,H,Z0],[XO,H,Z0],[XO,H,Z1],[XM,H,Z1]],MR);
-  poly([[XO,H,Z0],[XO,-H,Z0],[XO,-H,Z1],[XO,H,Z1]],MR_D);
+  poly([[XC,H,Z0],[XM,H,Z0],[XM,H,Z1],[XC,H,Z1]],MB_T);
+  poly([[XM,H,Z0],[XO,H,Z0],[XO,H,Z1],[XM,H,Z1]],MR_T);
+  poly([[XO,H,Z0],[XO,-H,Z0],[XO,-H,Z1],[XO,H,Z1]],MR_S);
   poly([...arc(1,Z0),[XM,-H,Z0],[XM,H,Z0]],MB);
   poly([[XM,H,Z0],[XO,H,Z0],[XO,-H,Z0],[XM,-H,Z0]],MR);
-  txt((XM+XC)/2+14,-28,Z0,'S'); txt(390,-28,Z0,'N');
+  txt((XM+XC)/2+14,-28,Z0,'S'); txt((XO+XM)/2,-28,Z0,'N');
 
-  // ---------- magnetic field N → S ----------
+  // ---------- magnetic field N → S (curved lines that bulge outward) ----------
   const fg=$('L-field');
-  for(const z of [-20,70,160]) for(const y of [-75,-25,25,75]){
-    const xe=arcX(y)-4, [x0,y0]=P(-xe,y,z), [x1,y1]=P(xe,y,z), [xm,ym]=P(20,y,z);
-    el('line',{x1:x0,y1:y0,x2:x1,y2:y1,stroke:PURPLE,'stroke-width':1.8,opacity:.6},fg);
-    el('line',{x1:x0,y1:y0,x2:xm,y2:ym,stroke:'transparent','marker-end':'url(#fa)'},fg);
+  for(const [z,op] of [[60,1]]) for(const y0 of [-90,-54,-18,18,54,90]){
+    const xe=arcX(y0)-3, a=[];
+    for(let k=0;k<=32;k++){const x=-xe+2*xe*k/32, u=x/xe; a.push([x, y0*(1+0.42*(1-u*u)), z]);}
+    el('polyline',{points:pts(a),fill:'none',stroke:'#fff','stroke-width':6,opacity:.5*op,'stroke-linecap':'round'},fg);
+    el('polyline',{points:pts(a),fill:'none',stroke:FIELD,'stroke-width':3.5,opacity:op,'stroke-linecap':'round'},fg);
+    const [mx,my]=P(30,y0*1.42,z); el('polygon',{points:`${mx+8},${my} ${mx-6},${my-6} ${mx-6},${my+6}`,fill:'#2E9E3A',opacity:op},fg);
   }
 
-  // ---------- shaft + rotation arrow (behind the coil) ----------
+  // ---------- shaft stub + rotation arrow (behind the coil) ----------
   const back=$('back'), front=$('front'), circ=$('circuit');
-  const [sb0x,sb0y]=P(0,0,ZB), [sb1x,sb1y]=P(0,0,ZB+70);
-  el('line',{x1:sb0x,y1:sb0y,x2:sb1x,y2:sb1y,stroke:'#8A8F98','stroke-width':6,'stroke-linecap':'round'},back);
-  const [rx,ry]=P(0,0,ZB+60);
+  const ZW=ZB+165, WR=70;
+  const [sb0x,sb0y]=P(0,0,ZB), [sb1x,sb1y]=P(0,0,ZW+14);
+  el('line',{x1:sb0x,y1:sb0y,x2:sb1x,y2:sb1y,stroke:'#8A8F98','stroke-width':5,'stroke-linecap':'round'},back);
+  const [rx,ry]=P(0,0,ZB+45);
   el('path',{d:`M ${rx+34},${ry} A 34,34 0 1 0 ${rx},${ry+34}`,fill:'none',stroke:INK,'stroke-width':3.5,'marker-end':'url(#ra)'},back);
 
-  // ---------- slip rings, brushes, wires, galvanometer (in front) ----------
-  const ZR=[-205,-265], RR=22;
-  const [s0x,s0y]=P(0,0,ZF), [s1x,s1y]=P(0,0,ZR[1]-18);
-  el('line',{x1:s0x,y1:s0y,x2:s1x,y2:s1y,stroke:'#8A8F98','stroke-width':6,'stroke-linecap':'round'},front);
+  // ---------- water wheel on the end of the shaft ----------
+  const [WX,WY]=P(0,0,ZW);
+  const water=el('g',{},back);
+  const wx0=WX-WR-6;
+  el('path',{d:`M ${wx0-34},0 L ${wx0+10},0 L ${wx0+10},${WY-6} Q ${wx0-12},${WY+8} ${wx0-34},${WY-6} Z`,fill:'#5AA9E6',opacity:.85},water);
+  el('path',{d:`M ${wx0-26},0 L ${wx0-18},0 L ${wx0-18},${WY-20} L ${wx0-26},${WY-20} Z`,fill:'#BFE3FF',opacity:.9},water);
+  for(const [dx,dy,r] of [[-40,WY+6,4],[-24,WY+18,3],[4,WY+14,3.5],[-48,WY-10,3]]) el('circle',{cx:wx0+dx,cy:dy,r,fill:'#5AA9E6'},water);
+  const wheel=el('g',{},back);
+  function drawWheel(){
+    wheel.innerHTML='';
+    const r0=th*Math.PI/180;
+    el('circle',{cx:WX,cy:WY,r:WR*0.78,fill:'none',stroke:'#7A4E26','stroke-width':6},wheel);
+    for(let k=0;k<8;k++){const a=r0+k*Math.PI/4, c=Math.cos(a), sn=-Math.sin(a);
+      el('line',{x1:WX,y1:WY,x2:WX+WR*0.78*c,y2:WY+WR*0.78*sn,stroke:'#8B5A2B','stroke-width':4},wheel);
+      const px=-sn, py=c, w=9, r1=WR*0.62, r2=WR*1.08;
+      el('polygon',{points:[[r1,-w],[r2,-w],[r2,w],[r1,w]].map(([r,o])=>`${(WX+r*c+o*px).toFixed(1)},${(WY+r*sn+o*py).toFixed(1)}`).join(' '),fill:'#C08A4E',stroke:'#7A4E26','stroke-width':2},wheel);}
+    el('circle',{cx:WX,cy:WY,r:11,fill:'#6B4423'},wheel);
+  }
+
+  // ---------- two slip rings + brushes (in front) ----------
+  const ZR=[-215,-330], RR=66;
   const ringC=ZR.map(z=>P(0,0,z));
   const leads=el('g',{},front);
   const ringG=ZR.map(()=>el('g',{},front));
-  function brush(g,sg,z){
-    const xi=sg*(RR+3), xo=sg*112, z0=z-18, z1=z+18, yb=-56;
-    const st={fill:'#C4C4C4','fill-opacity':.9,stroke:'#8A8A8A','stroke-width':2,'stroke-linejoin':'round'};
-    el('polygon',Object.assign({points:pts([[xi,yb,z0],[xo,yb,z0],[xo,yb,z1],[xi,yb,z1]])},st),g);
-    el('polygon',Object.assign({points:pts([[xi,yb,z0],[xi,20,z0],[xi,20,z1],[xi,yb,z1]])},st),g);
-    const [tx,ty]=P(sg*90,yb,z); el('circle',{cx:tx,cy:ty,r:7,fill:'#4A4A4A'},g); return [tx,ty];
+  const YB=-95;
+  function brush(g,z){
+    const xi=RR+1, xo=RR+105, z0=z-24, z1=z+24;
+    const st={fill:'#B9B9B9','fill-opacity':.78,stroke:'none'};
+    el('polygon',Object.assign({points:pts([[xi,YB,z0],[xi,30,z0],[xi,30,z1],[xi,YB,z1]])},st),g);
+    el('polygon',Object.assign({points:pts([[xi,YB,z0],[xo,YB,z0],[xo,YB,z1],[xi,YB,z1]])},st),g);
+    return P(RR+88,YB,z);
   }
-  const ringArt=(i)=>{const [x,y]=ringC[i]; el('circle',{cx:x,cy:y,r:RR,fill:'none',stroke:'#B07A2A','stroke-width':8},ringG[i]);
-    el('circle',{cx:x,cy:y,r:RR,fill:'none',stroke:'#E3B35C','stroke-width':2.5},ringG[i]);};
-  ringArt(0); const T0=brush(ringG[0],-1,ZR[0]); ringArt(1); const T1=brush(ringG[1],1,ZR[1]);
-  // galvanometer
-  const GX=370, GY=585;
-  const wl=[[T0[0],T0[1]],[235,T0[1]],[235-142,GY],[GX-42,GY]];
-  const wr=[[T1[0],T1[1]],[540,T1[1]],[540-109,GY],[GX+42,GY]];
-  for(const [w,col] of [[wl,'#E0605A'],[wr,'#7B9FD4']])
-    el('polyline',{points:w.map(p=>p.join(',')).join(' '),fill:'none',stroke:col,'stroke-width':12,'stroke-linecap':'round','stroke-linejoin':'round'},circ);
-  el('rect',{x:GX-58,y:GY-46,width:116,height:84,rx:12,fill:'#2B2F36'},circ);
-  el('path',{d:`M ${GX-44},${GY+22} A 52,52 0 0 1 ${GX+44},${GY+22} Z`,fill:'#FFFDF5'},circ);
-  for(let k=-4;k<=4;k++){const a=(k*14-90)*Math.PI/180;el('line',{x1:GX+44*Math.cos(a),y1:GY+28+44*Math.sin(a),x2:GX+(k?37:33)*Math.cos(a),y2:GY+28+(k?37:33)*Math.sin(a),stroke:'#555','stroke-width':k?1.5:2.5},circ);}
-  const needle=el('line',{x1:GX,y1:GY+28,x2:GX,y2:GY-12,stroke:'#D92D20','stroke-width':3,'stroke-linecap':'round'},circ);
-  el('circle',{cx:GX,cy:GY+28,r:4,fill:'#2B2F36'},circ);
-  let t0=el('text',{x:GX-46,y:GY+33,'font-size':15,'font-weight':900,fill:'#fff'},circ);t0.textContent='G';
-  const wireArr=[[wl[1],wl[2],1],[wr[1],wr[2],-1]].map(([p,q,s])=>{const g=el('g',{opacity:0},circ);
-    el('polygon',{points:'11,0 -8,-9 -8,9',fill:ORANGE,stroke:'#7C2D12','stroke-width':1.5},g);
-    return {g,x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,ang:Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI,s};});
+  const ringArt=i=>{const [x,y]=ringC[i]; el('circle',{cx:x,cy:y,r:RR,fill:'none',stroke:'#fff','stroke-width':9,opacity:.6},ringG[i]);
+    el('circle',{cx:x,cy:y,r:RR,fill:'none',stroke:WIRE,'stroke-width':5},ringG[i]);};
+  ringArt(0); const T0=brush(ringG[0],ZR[0]); ringArt(1); const T1=brush(ringG[1],ZR[1]);
+
+  // ---------- galvanometer box (left terminal level with brush 1) ----------
+  const GL=765, GW=160, GH=104, GD=24, GT=T0[1]-48;
+  el('polygon',{points:`${GL},${GT} ${GL+GD},${GT-GD} ${GL+GW+GD},${GT-GD} ${GL+GW},${GT}`,fill:'#DADADA'},circ);
+  el('polygon',{points:`${GL+GW},${GT} ${GL+GW+GD},${GT-GD} ${GL+GW+GD},${GT+GH-GD} ${GL+GW},${GT+GH}`,fill:'#A8A8A8'},circ);
+  el('rect',{x:GL,y:GT,width:GW,height:GH,fill:'#C4C4C4'},circ);
+  el('rect',{x:GL+24,y:GT+9,width:GW-48,height:62,fill:'#fff'},circ);
+  const GX=GL+GW/2, GPY=GT+76;
+  el('path',{d:`M ${GX-14},${GT+71} A 14,14 0 0 1 ${GX+14},${GT+71} Z`,fill:'#D6D6D6'},circ);
+  for(let k=-9;k<=9;k++){const a=(k*6-90)*Math.PI/180, r1=k?52:48;
+    el('line',{x1:GX+58*Math.cos(a),y1:GPY+58*Math.sin(a),x2:GX+r1*Math.cos(a),y2:GPY+r1*Math.sin(a),stroke:'#333','stroke-width':k?1:2},circ);}
+  const needle=el('line',{x1:GX,y1:GPY,x2:GX,y2:GPY-54,stroke:'#111','stroke-width':2.5,'stroke-linecap':'round'},circ);
+  el('circle',{cx:GX,cy:GT+88,r:6,fill:'#888'},circ);
+  let t0=el('text',{x:GL+14,y:GT+GH-10,'font-size':14,'font-weight':900,fill:'#555'},circ);t0.textContent='G';
+  // wires: brush 1 → left terminal (one straight line); brush 2 → under the box → up to the right terminal (one bend)
+  const PL=[GL,T0[1]], PR2=[GL+GW+GD*0.55,GT+GH-GD*0.55-16];
+  const wl=[T0,PL];
+  const wr=[T1,[PR2[0]-(T1[1]-PR2[1]),T1[1]],PR2];
+  for(const w of [wl,wr]) el('polyline',{points:w.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#111','stroke-width':3,'stroke-linejoin':'round'},circ);
+  for(const q of [T0,T1,PL,PR2]) el('circle',{cx:q[0],cy:q[1],r:7,fill:'#111'},circ);
+  // moving current arrows along the wires
+  function seg(w){const L=[];let tot=0;for(let i=1;i<w.length;i++){const d=Math.hypot(w[i][0]-w[i-1][0],w[i][1]-w[i-1][1]);L.push(d);tot+=d;}return{w,L,tot};}
+  const paths=[{...seg(wl),dir:1},{...seg(wr),dir:-1}];
+  const flowG=el('g',{},circ); const SP=34; let phase=0;
+  paths.forEach(pa=>{pa.arr=[];const n=Math.floor(pa.tot/SP);for(let k=0;k<n;k++){const g=el('g',{opacity:0},flowG);
+    el('polygon',{points:'8,0 -6,-6 -6,6',fill:'#D62F27',stroke:'#fff','stroke-width':1},g);pa.arr.push(g);}});
+  function at(pa,d){let i=0;while(i<pa.L.length-1&&d>pa.L[i]){d-=pa.L[i];i++;}const p=pa.w[i],q=pa.w[i+1],f=Math.min(1,d/pa.L[i]);
+    return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI];}
 
   // ---------- coil (redrawn every frame) ----------
   const coilG=$('coil');
   // ---------- labels (step 1) ----------
   const lb=$('L-labels');
   function label(x,y,txt,lx,ly){el('line',{x1:lx,y1:ly,x2:x,y2:y,stroke:'#4B5563','stroke-width':1.5},lb);
-    const tb=el('text',{x:lx,y:ly-6,'font-size':22,'font-weight':900,fill:INK,'text-anchor':'middle',stroke:'#E8E8E8','stroke-width':6,'paint-order':'stroke'},lb);tb.textContent=txt;}
-  label(...P(-420,-110,Z0),'자석',70,520);
+    const tb=el('text',{x:lx,y:ly-6,'font-size':22,'font-weight':900,fill:INK,'text-anchor':'middle',stroke:'#F3F3F3','stroke-width':6,'paint-order':'stroke'},lb);tb.textContent=txt;}
+  label(...P(-380,-H,Z0),'자석',90,470);
   label(...P(60,0,ZB),'코일',560,110);
-  label(ringC[1][0]-RR*0.7,ringC[1][1]+RR*0.7,'고리',250,640);
-  label(T1[0]+6,T1[1],'브러시',640,520);
-  label(GX+58,GY-10,'검류계',620,630);
-  label(rx+26,ry-24,'회전 방향',820,60);
+  label(ringC[1][0]-RR*0.7,ringC[1][1]+RR*0.7,'고리',110,630);
+  label(T1[0]-40,T1[1]-4,'브러시',330,635);
+  label(GL+GW/2,GT+GH,'검류계',845,630);
+  label(rx+26,ry-24,'회전 방향',430,60);
+  label(WX+WR*0.8,WY-WR*0.5,'물레방아',860,60);
 
   // ---------- end-view panel ----------
   const pn=$('L-panel');
@@ -225,7 +260,7 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
   const angTxt=el('text',{x:PX,y:PY+PR+40,'font-size':30,'font-weight':900,fill:INK,'text-anchor':'middle'},pn);
   const BX0=1109, BW=256, BM=BX0+BW/2;
   t=el('text',{x:BX0,y:340,'font-size':15,'font-weight':700,fill:'#5B6675'},pn);t.textContent='코일을 통과하는 자기장';
-  el('rect',{x:BX0,y:350,width:BW,height:20,rx:10,fill:'#EDE9FE'},pn);
+  el('rect',{x:BX0,y:350,width:BW,height:20,rx:10,fill:'#DCF5E0'},pn);
   const fluxBar=el('rect',{x:BX0,y:350,width:0,height:20,rx:10,fill:PURPLE},pn);
   t=el('text',{x:BX0,y:412,'font-size':15,'font-weight':700,fill:'#5B6675'},pn);t.textContent='유도 전류';
   el('rect',{x:BX0,y:422,width:BW,height:20,rx:10,fill:'#FEE2E2'},pn);
@@ -247,10 +282,10 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
     const C=(sg,z,rad=A)=>[sg*rad*c, sg*rad*s, z];
     if(fluxShow) el('polygon',{points:pts([C(1,ZF),C(1,ZB),C(-1,ZB),C(-1,ZF)]),fill:PURPLE,opacity:(0.05+0.3*Math.abs(s)).toFixed(3)},coilG);
     // one continuous wire: ring 1 → side(+) → back → side(−) → along the shaft → ring 2
-    const path=[C(1,ZR[0],RR),C(1,ZF+30,10),C(1,ZF),C(1,ZB),C(-1,ZB),C(-1,ZF),C(-1,ZF-30,9),C(-1,ZR[1]+20,9),C(-1,ZR[1],RR)];
-    el('polyline',{points:pts(path.slice(2,6)),fill:'none',stroke:WIRE,'stroke-width':6,'stroke-linejoin':'round','stroke-linecap':'round'},coilG);
-    el('polyline',{points:pts(path.slice(0,3)),fill:'none',stroke:WIRE,'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},leads);
-    el('polyline',{points:pts(path.slice(5)),fill:'none',stroke:WIRE,'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},leads);
+    const path=[C(1,ZR[0],RR),C(1,ZR[0],9),C(1,ZF-30,9),C(1,ZF),C(1,ZB),C(-1,ZB),C(-1,ZF),C(-1,ZF-30,9),C(-1,ZR[1],9),C(-1,ZR[1],RR)];
+    el('polyline',{points:pts(path.slice(3,7)),fill:'none',stroke:WIRE,'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},coilG);
+    el('polyline',{points:pts(path.slice(0,4)),fill:'none',stroke:WIRE,'stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'},leads);
+    el('polyline',{points:pts(path.slice(6)),fill:'none',stroke:WIRE,'stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'},leads);
     if(curShow && Math.abs(I)>0.04){
       const ang=Math.atan2(-K,K)*180/Math.PI;
       for(const sg of [1,-1]){
@@ -280,12 +315,14 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
     fluxBar.setAttribute('width',(BW*Math.abs(s)).toFixed(1));
     const shown=curShow?Math.min(BW/2,Math.abs(I)*95):0;
     curBar.setAttribute('x',I>=0?BM:BM-shown); curBar.setAttribute('width',shown.toFixed(1));
-    // galvanometer needle + wire arrows
-    const nd=curShow?Math.max(-54,Math.min(54,I*42)):0, na=(nd-90)*Math.PI/180;
-    needle.setAttribute('x2',(GX+40*Math.cos(na)).toFixed(1)); needle.setAttribute('y2',(GY+28+40*Math.sin(na)).toFixed(1));
-    wireArr.forEach(w=>{const fwd=(I>0)===(w.s>0);
-      w.g.setAttribute('transform',`translate(${w.x},${w.y}) rotate(${fwd?w.ang:w.ang+180})`);
-      w.g.setAttribute('opacity',(curShow?Math.min(1,Math.abs(I)*1.6):0).toFixed(2));});
+    // galvanometer needle + moving arrows on the wires
+    const nd=curShow?Math.max(-52,Math.min(52,I*40)):0, na=(nd-90)*Math.PI/180;
+    needle.setAttribute('x2',(GX+54*Math.cos(na)).toFixed(1)); needle.setAttribute('y2',(GPY+54*Math.sin(na)).toFixed(1));
+    const vis=curShow?Math.min(1,Math.abs(I)*1.8):0;
+    paths.forEach(pa=>{const fwd=(I>=0)===(pa.dir>0);
+      pa.arr.forEach((g,k)=>{let d=((k*SP+(fwd?phase:-phase))%pa.tot+pa.tot)%pa.tot;const [x,y,ang]=at(pa,d);
+        g.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(fwd?ang:ang+180).toFixed(1)})`);
+        g.setAttribute('opacity',vis.toFixed(2));});});
   }
 
   // ---------- scope ----------
@@ -303,13 +340,13 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
   // ---------- steps ----------
   const TITLES=['발전기의 구조','자석 사이의 자기장','0°일 때','0° → 90° 회전','90° → 180° 회전','180° → 360° 회전','계속 회전시키면'];
   const TEXT=[
-    '발전기는 <b>자석</b>과 그 사이에서 회전하는 <b>코일</b>로 이루어져 있다. 코일의 양 끝은 회전축의 두 <b>고리</b>와 <b>브러시</b>를 통해 검류계와 연결된다.',
+    '발전기는 <b>자석</b>과 그 사이에서 회전하는 <b>코일</b>로 이루어져 있다. 코일의 양 끝은 회전축의 두 <b>고리</b>와 <b>브러시</b>를 통해 검류계와 연결된다. <b>물레방아</b>가 돌면 회전축에 연결된 코일이 함께 돈다.',
     '자석 사이에는 <b>N극에서 S극</b> 방향으로 자기장이 형성되어 있다.',
     '코일 면이 자기장과 <b>나란하여</b> 자기장이 코일을 거의 통과하지 못한다. 코일이 멈춰 있으면 전류도 흐르지 않는다.',
     '코일을 돌리면 자기장이 통과하는 코일의 면적이 <b>증가</b>한다 → 코일을 통과하는 자기장이 <b>변하므로</b> 유도 전류가 흘러 검류계 바늘이 움직인다.',
     '90°에서 통과하는 자기장이 가장 많고, 이후에는 면적이 <b>감소</b>한다 → 자기장의 변화가 반대가 되어 <b>유도 전류의 방향이 반대</b>로 바뀐다.',
     '나머지 반 바퀴에서도 통과하는 자기장이 증가했다가 감소하며, 그때마다 <b>전류의 방향이 바뀐다</b>.',
-    '코일이 계속 회전하면 유도 전류의 <b>세기와 방향이 주기적으로 바뀐다</b>. 빠르게 돌릴수록 전류가 세진다. → 코일의 <b>운동 에너지</b>가 <b>전기 에너지</b>로 전환된다.'
+    '코일이 계속 회전하면 유도 전류의 <b>세기와 방향이 주기적으로 바뀐다</b>. 빠르게 돌릴수록 전류가 세진다. → 물레방아를 돌리는 물의 에너지가 코일의 <b>운동 에너지</b>를 거쳐 <b>전기 에너지</b>로 전환된다.'
   ];
   const TARGET=[0,0,0,0,90,180,360,null];
   const TOTAL=7;
@@ -362,6 +399,8 @@ h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balan
     const raw=(w/NORM)*Math.cos(th*Math.PI/180);             // emf ∝ ω·cosθ
     I+=(raw-I)*0.5;
     if(Math.abs(I)<1e-3) I=0;
+    phase=(phase+Math.abs(I)*dt*140)%100000;
+    drawWheel(); water.setAttribute('opacity',Math.abs(w)>1?1:0.25);
     drawCoil();
     stateTxt.textContent=Math.abs(w)>1?'회전 중':'정지';
     hist.push([fluxShow?Math.sin(th*Math.PI/180):0, curShow?I:0]); hist.shift(); drawScope();
