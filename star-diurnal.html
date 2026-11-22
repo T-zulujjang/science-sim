@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="저위도·중위도·고위도 관측자가 보는 별의 일주운동을 우주에서 본 모습과 지구에서 본 모습으로 서서히 바꿔 가며 비교합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="위도별 별의 일주운동">
+<meta property="og:description" content="저위도·중위도·고위도 관측자가 보는 별의 일주운동을 우주에서 본 모습과 지구에서 본 모습으로 서서히 바꿔 가며 비교합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/star-diurnal.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/star-diurnal.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위도별 별의 일주운동</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;--accent:#c46f1e;--chip:#f3f5f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 32px}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 14px}
+.stage{position:relative;width:100%;height:min(66vh,640px);min-height:380px;border-radius:16px;overflow:hidden;background:#05070f;touch-action:none;cursor:grab;user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-weight:700;font-size:14px;white-space:nowrap;color:#fff;text-shadow:0 0 3px #000,0 0 8px #000}
+.lbl.dir{font-size:22px;font-weight:900;color:#ffe08a}
+.lbl.pol{font-size:13px;color:#fff6c2}
+.lbl.alt{font-size:13px;color:#ffd27a}
+.viewTag{position:absolute;left:14px;top:12px;background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;pointer-events:none}
+.info{position:absolute;right:12px;top:12px;width:300px;background:rgba(10,14,26,.78);color:#e8ecf4;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;pointer-events:none}
+.info b.h{font-size:15px}
+.info .row{display:flex;justify-content:space-between;gap:10px}
+.info .row span:last-child{font-weight:700;color:#ffd27a}
+.info p{margin:8px 0 0;color:#c9d1e0;font-size:13px}
+.hint{position:absolute;left:14px;bottom:10px;color:#9aa6bd;font-size:12px;pointer-events:none}
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:64px}
+button{font:inherit;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.big{background:var(--accent);border-color:var(--accent);color:#fff;font-size:16px;padding:10px 18px}
+.obs{display:inline-flex;align-items:center;gap:8px}
+.obs i{width:12px;height:12px;border-radius:50%;display:inline-block}
+input[type=range]{accent-color:var(--accent)}
+.view{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);font-weight:700}
+.view input{flex:1}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);cursor:pointer}
+.time{font-weight:700;font-size:14px;color:var(--sub);margin-left:auto}
+@media (max-width:700px){.info{width:220px;font-size:12px;padding:9px 11px}.info p{display:none}h1{font-size:22px}.lab{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">별의 일주운동 · 위도에 따른 차이</div>
+<h1>위도에 따라 달라 보이는 별의 일주운동</h1>
+
+<div class="stage" id="stage">
+  <div class="viewTag" id="viewTag">🛰 우주에서 본 모습</div>
+  <div class="info" id="info"></div>
+  <div class="hint" id="hint">드래그: 돌려 보기 · 휠: 확대/축소</div>
+</div>
+
+<div class="panel">
+  <div class="row">
+    <button class="big" id="go">🧍 지구에서 보기</button>
+    <div class="view">🛰 우주 <input type="range" id="tv" min="0" max="1000" value="0"> 지구 🧍</div>
+  </div>
+  <div class="row">
+    <span class="lab">관측자</span>
+    <span id="obsBtns" class="row"></span>
+    <span class="row" style="gap:6px;font-size:14px;font-weight:700">위도 <span id="latMin" style="font-size:12px;color:var(--sub)">30°</span><input type="range" id="lat" min="30" max="60" value="37" style="width:140px"><span id="latMax" style="font-size:12px;color:var(--sub)">60°</span> <span id="latOut">37°N</span></span>
+  </div>
+  <div class="row">
+    <span class="lab">시간</span>
+    <button id="play">❚❚ 멈춤</button>
+    <span class="row" id="speed" style="gap:4px">
+      <button data-v="6">느리게</button><button data-v="15" class="on">보통</button><button data-v="40">빠르게</button>
+    </span>
+    <button id="clear">궤적 지우기</button>
+    <span class="time" id="time"></span>
+  </div>
+  <div class="row">
+    <span class="lab">보기</span>
+    <label class="ck"><input type="checkbox" id="ckTrail" checked> 별의 궤적</label>
+    <label class="ck"><input type="checkbox" id="ckGrid" checked> 천구 적도·좌표선</label>
+    <label class="ck"><input type="checkbox" id="ckSpin" checked> 우주에서 볼 때 지구가 자전</label>
+  </div>
+  <div class="row" id="dirRow">
+    <span class="lab">바라보기</span>
+    <button data-az="0" data-alt="25">북쪽 하늘</button>
+    <button data-az="90" data-alt="25">동쪽 하늘</button>
+    <button data-az="180" data-alt="25">남쪽 하늘</button>
+    <button data-az="270" data-alt="25">서쪽 하늘</button>
+    <button data-az="-1" data-alt="88">머리 위</button>
+  </div>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const V3=THREE.Vector3, D=Math.PI/180;
+const RE=3, RS=11, EYE=0.03, GROUND_R=60;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+const lerp=(a,b,s)=>a+(b-a)*s;
+
+// ---------------- renderer / scene ----------------
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+const DPR=Math.min(2,window.devicePixelRatio||1);
+renderer.setPixelRatio(DPR);
+stage.insertBefore(renderer.domElement,stage.firstChild);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,0.01,400);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const sunL=new THREE.DirectionalLight(0xffffff,0.8); sunL.position.set(6,5,9); scene.add(sunL);
+
+const root=new THREE.Group(); scene.add(root);          // Earth frame (rotates when Earth spins)
+const earthG=new THREE.Group(); root.add(earthG);
+const skyCenter=new THREE.Group(); root.add(skyCenter);  // celestial sphere centre
+const skyRot=new THREE.Group(); skyCenter.add(skyRot);   // rotates −φ relative to Earth
+
+// seeded random
+let seed=20261122; const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+
+function line(pts,color,opacity=1,parent){
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  const l=new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false}));
+  if(parent) parent.add(l); return l;
+}
+function circle(r,y,n=128){const a=[];for(let i=0;i<=n;i++){const t=i/n*2*Math.PI;a.push(new V3(r*Math.cos(t),y,-r*Math.sin(t)));}return a;}
+
+// ---------------- Earth ----------------
+function earthTexture(){
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
+  const sea=g.createLinearGradient(0,0,0,512);sea.addColorStop(0,'#cfe3f5');sea.addColorStop(.12,'#2f6fb3');sea.addColorStop(.88,'#2f6fb3');sea.addColorStop(1,'#e6eef6');
+  g.fillStyle=sea;g.fillRect(0,0,1024,512);
+  const blobs=[[180,170,90],[250,260,70],[230,350,55],[520,150,110],[560,250,80],[600,330,60],[760,170,120],[820,260,70],[880,360,50],[420,300,40],[100,300,40]];
+  for(const [x,y,r] of blobs){for(let k=0;k<26;k++){const a=rnd()*6.28,d=rnd()*r;const rr=r*(0.25+rnd()*0.45);
+    g.fillStyle=rnd()<.7?'#4f9a55':'#8a7a4a';g.beginPath();g.ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d*0.7,rr,rr*0.7,rnd()*3,0,7);g.fill();}}
+  return new THREE.CanvasTexture(c);
+}
+const earth=new THREE.Mesh(new THREE.SphereGeometry(RE,72,48),new THREE.MeshPhongMaterial({map:earthTexture(),shininess:10}));
+earthG.add(earth);
+const deco=new THREE.Group(); earthG.add(deco);
+for(let la=-60;la<=60;la+=30){ if(la===0)continue; line(circle(RE*1.003*Math.cos(la*D),RE*1.003*Math.sin(la*D)),0xffffff,0.25,deco); }
+line(circle(RE*1.004,0),0xffd24a,0.9,deco);
+for(let lo=0;lo<180;lo+=30){const a=[];for(let i=0;i<=96;i++){const t=i/96*2*Math.PI;a.push(new V3(RE*1.003*Math.cos(t)*Math.cos(lo*D),RE*1.003*Math.sin(t),-RE*1.003*Math.cos(t)*Math.sin(lo*D)));}line(a,0xffffff,0.2,deco);}
+const axis=line([new V3(0,-RS*1.12,0),new V3(0,RS*1.12,0)],0xff6b6b,0.85,earthG);
+
+// ---------------- stars ----------------
+const NAMED=[ // name, RA(h), Dec(°), mag
+ ['Polaris',2.53,89.26,1.9],
+ ['Dubhe',11.06,61.75,1.8],['Merak',11.03,56.38,2.3],['Phecda',11.90,53.69,2.4],['Megrez',12.26,57.03,3.3],['Alioth',12.90,55.96,1.8],['Mizar',13.40,54.93,2.2],['Alkaid',13.79,49.31,1.9],
+ ['Caph',0.15,59.15,2.3],['Schedar',0.68,56.54,2.2],['GamCas',0.95,60.72,2.4],['Ruchbah',1.43,60.24,2.7],['Segin',1.91,63.67,3.4],
+ ['Betelgeuse',5.92,7.41,0.5],['Bellatrix',5.42,6.35,1.6],['Alnitak',5.68,-1.94,1.8],['Alnilam',5.60,-1.20,1.7],['Mintaka',5.53,-0.30,2.2],['Saiph',5.80,-9.67,2.1],['Rigel',5.24,-8.20,0.1],
+ ['Acrux',12.44,-63.1,0.8],['Mimosa',12.80,-59.69,1.3],['Gacrux',12.52,-57.11,1.6],['DelCru',12.25,-58.75,2.8],
+ ['Sirius',6.75,-16.72,-1.4],['Vega',18.62,38.78,0.0],['Arcturus',14.26,19.18,-0.1],['Antares',16.49,-26.43,1.0],['Capella',5.28,46.0,0.1],['Altair',19.85,8.87,0.8],['Deneb',20.69,45.28,1.3]
+];
+const LINES=[['Dubhe','Merak'],['Merak','Phecda'],['Phecda','Megrez'],['Megrez','Dubhe'],['Megrez','Alioth'],['Alioth','Mizar'],['Mizar','Alkaid'],
+ ['Caph','Schedar'],['Schedar','GamCas'],['GamCas','Ruchbah'],['Ruchbah','Segin'],
+ ['Betelgeuse','Bellatrix'],['Betelgeuse','Alnitak'],['Bellatrix','Mintaka'],['Alnitak','Alnilam'],['Alnilam','Mintaka'],['Alnitak','Saiph'],['Mintaka','Rigel'],['Saiph','Rigel'],
+ ['Acrux','Gacrux'],['Mimosa','DelCru']];
+const dirOf=(raH,dec)=>{const a=raH*15*D,d=dec*D;return new V3(Math.cos(d)*Math.cos(a),Math.sin(d),-Math.cos(d)*Math.sin(a));};
+const stars=[]; const byName={};
+for(const [n,ra,dec,m] of NAMED){const s={v:dirOf(ra,dec).multiplyScalar(RS),mag:m,col:new THREE.Color(0xfff8ec),trail:true,name:n};stars.push(s);byName[n]=s;}
+byName.Betelgeuse.col.set(0xffb27a);byName.Antares.col.set(0xff9a6b);byName.Rigel.col.set(0xcfe0ff);byName.Polaris.col.set(0xfff3b0);
+const tints=[0xffffff,0xdfe8ff,0xfff1d6,0xffe2c4,0xcfdcff];
+let trailCount=0;
+for(let i=0;i<1300;i++){
+  const u=rnd()*2-1, a=rnd()*2*Math.PI, cd=Math.sqrt(1-u*u);
+  const mag=2.4+4.2*Math.pow(rnd(),0.6);
+  const s={v:new V3(cd*Math.cos(a),u,-cd*Math.sin(a)).multiplyScalar(RS),mag,col:new THREE.Color(tints[Math.floor(rnd()*tints.length)]),trail:false};
+  if(mag<4.2 && trailCount<110){s.trail=true;trailCount++;}
+  stars.push(s);
+}
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.95)');gr.addColorStop(.6,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
+const TEX=dotTex();
+const starMats=[];
+[[-9,1.6,9],[1.6,2.6,6.5],[2.6,3.8,4.2],[3.8,9,2.6]].forEach(([lo,hi,sz])=>{
+  const P=[],C=[];
+  for(const s of stars) if(s.mag>=lo&&s.mag<hi){P.push(s.v.x,s.v.y,s.v.z);const k=s.mag>5?0.75:1;C.push(s.col.r*k,s.col.g*k,s.col.b*k);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  const m=new THREE.PointsMaterial({size:sz*DPR,sizeAttenuation:false,map:TEX,vertexColors:true,transparent:true,depthWrite:false,alphaTest:0.02});
+  m.userData.base=sz; starMats.push(m); skyRot.add(new THREE.Points(g,m));
+});
+const cl=[];for(const [a,b] of LINES){const p=byName[a].v,q=byName[b].v;cl.push(p.x,p.y,p.z,q.x,q.y,q.z);}
+const clg=new THREE.BufferGeometry();clg.setAttribute('position',new THREE.Float32BufferAttribute(cl,3));
+const conLines=new THREE.LineSegments(clg,new THREE.LineBasicMaterial({color:0x8fb6ff,transparent:true,opacity:.45,depthWrite:false}));skyRot.add(conLines);
+
+// celestial sphere shell + grid
+const shell=new THREE.Mesh(new THREE.SphereGeometry(RS*1.01,48,32),new THREE.MeshBasicMaterial({color:0x5b8de0,transparent:true,opacity:.07,side:THREE.BackSide,depthWrite:false}));
+skyCenter.add(shell);
+const grid=new THREE.Group(); skyRot.add(grid);
+line(circle(RS*0.998,0),0xffd24a,0.75,grid);
+for(const dd of [-60,-30,30,60]) line(circle(RS*0.998*Math.cos(dd*D),RS*0.998*Math.sin(dd*D)),0x7fa6e6,0.22,grid);
+for(let h=0;h<12;h++){const a=[];for(let i=0;i<=96;i++){const t=i/96*2*Math.PI;a.push(new V3(RS*0.998*Math.cos(t)*Math.cos(h*15*D),RS*0.998*Math.sin(t),-RS*0.998*Math.cos(t)*Math.sin(h*15*D)));}line(a,0x7fa6e6,0.14,grid);}
+const ncp=new THREE.Mesh(new THREE.RingGeometry(0.16,0.22,32),new THREE.MeshBasicMaterial({color:0xff6b6b,side:THREE.DoubleSide,transparent:true,opacity:.9}));
+ncp.position.set(0,RS*0.995,0);ncp.rotation.x=Math.PI/2;skyCenter.add(ncp);
+
+// trails (Earth-fixed, inside the celestial sphere frame)
+const trailStars=stars.filter(s=>s.trail);
+const STEP=2*D, MAXSEG=182;
+const tPos=new Float32Array(trailStars.length*MAXSEG*6), tCol=new Float32Array(trailStars.length*MAXSEG*6);
+const tGeo=new THREE.BufferGeometry();
+tGeo.setAttribute('position',new THREE.BufferAttribute(tPos,3).setUsage(THREE.DynamicDrawUsage));
+tGeo.setAttribute('color',new THREE.BufferAttribute(tCol,3).setUsage(THREE.DynamicDrawUsage));
+const trailMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85,depthWrite:false});
+const trails=new THREE.LineSegments(tGeo,trailMat); trails.frustumCulled=false; skyCenter.add(trails);
+
+// ---------------- observers ----------------
+const OBS=[
+ {name:'저위도',min:0,max:30,lat:10,lon:-55,color:0xf08a24,css:'#ff9d3f',view:{az:90,alt:25}},
+ {name:'중위도',min:30,max:60,lat:37,lon:0,color:0x22a06b,css:'#3fd28c',view:{az:0,alt:30}},
+ {name:'고위도',min:60,max:90,lat:80,lon:55,color:0x3b82f6,css:'#6aa7ff',view:{az:0,alt:55}}
+];
+for(const o of OBS){
+  o.viewT={...o.view};
+  o.g=new THREE.Group(); earthG.add(o.g);
+  const mat=new THREE.MeshPhongMaterial({color:o.color,transparent:true});
+  o.person=new THREE.Group(); o.g.add(o.person);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,0.32,16),mat);body.position.y=0.16;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12),mat);head.position.y=0.42;
+  o.person.add(body,head); o.pmat=mat;
+  o.discMat=new THREE.MeshBasicMaterial({color:o.color,transparent:true,opacity:.45,side:THREE.DoubleSide});
+  o.disc=new THREE.Mesh(new THREE.CircleGeometry(1,96),o.discMat); o.disc.rotation.x=-Math.PI/2; o.disc.position.y=0.004; o.g.add(o.disc);
+  o.ringMat=new THREE.LineBasicMaterial({color:o.color,transparent:true,opacity:.9});
+  o.ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle(1,0,96).slice(0,96)),o.ringMat); o.disc.add(o.ring); o.ring.rotation.x=Math.PI/2;
+  const sh=new THREE.Shape();sh.moveTo(0,0.95);sh.lineTo(-0.12,0.65);sh.lineTo(0.12,0.65);sh.lineTo(0,0.95);
+  o.arrow=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true}));
+  o.arrow.rotation.x=-Math.PI/2; o.arrow.position.y=0.008; o.g.add(o.arrow);
+  o.zen=line([new V3(0,0,0),new V3(0,1.5,0)],o.color,0.9,o.g);
+  o.anchor=new THREE.Object3D(); o.anchor.position.y=0.72; o.g.add(o.anchor);
+  o.latLine=null;
+}
+function setupObserver(o){
+  const L=o.lat*D, lam=o.lon*D;
+  o.U=new V3(Math.cos(L)*Math.cos(lam),Math.sin(L),-Math.cos(L)*Math.sin(lam));
+  o.E=new V3(-Math.sin(lam),0,-Math.cos(lam));
+  o.N=new V3().crossVectors(o.U,o.E).normalize();
+  o.pos=o.U.clone().multiplyScalar(RE);
+  o.g.position.copy(o.pos);
+  o.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(o.E,o.U,o.N.clone().negate()));
+  if(o.latLine){deco.remove(o.latLine);o.latLine.geometry.dispose();}
+  o.latLine=line(circle(RE*1.006*Math.cos(L),RE*1.006*Math.sin(L)),o.color,0.95,deco);
+}
+OBS.forEach(setupObserver);
+
+// pole-altitude arc (ground view)
+const arcGeo=new THREE.BufferGeometry().setFromPoints(new Array(41).fill(0).map(()=>new V3()));
+const arc=new THREE.Line(arcGeo,new THREE.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false}));
+arc.frustumCulled=false; root.add(arc);
+
+// ---------------- labels ----------------
+function addLabel(cls,html){const d=document.createElement('div');d.className='lbl '+cls;d.innerHTML=html;stage.appendChild(d);return d;}
+OBS.forEach(o=>{o.label=addLabel('', '');o.label.style.color=o.css;});
+const polLabel=addLabel('pol','★ 북극성');
+const altLabel=addLabel('alt','');
+const DIRS=[['북',0],['동',90],['남',180],['서',270]].map(([t,az])=>({az,el:addLabel('dir',t)}));
+
+// ---------------- state ----------------
+let sel=1, t=0, tTarget=0, phi=0, phi0=0, rootAngle=0, playing=true, speed=15*D;
+let azE=-8*D, elE=24*D, distE=34, groundFov=75;
+const tmp=new V3(), tmp2=new V3(), qA=new THREE.Quaternion(), qB=new THREE.Quaternion(), M=new THREE.Matrix4();
+
+// ---------------- UI ----------------
+const obsBtns=$('obsBtns');
+OBS.forEach((o,i)=>{const b=document.createElement('button');b.className='obs';b.innerHTML=`<i style="background:${o.css}"></i>${o.name} <span class="lt"></span>`;b.onclick=()=>selectObs(i);obsBtns.appendChild(b);o.btn=b;});
+function refreshObsUI(){OBS.forEach((o,i)=>{o.btn.classList.toggle('on',i===sel);o.btn.querySelector('.lt').textContent=o.lat+'°';o.label.textContent=`${o.name} (${o.lat}°)`;});
+  const so=OBS[sel];$('lat').min=so.min;$('lat').max=so.max;$('latMin').textContent=so.min+'°';$('latMax').textContent=so.max+'°';
+  $('lat').value=OBS[sel].lat;$('latOut').textContent=OBS[sel].lat+'°N';}
+function selectObs(i){sel=i;refreshObsUI();updateInfo();}
+$('lat').oninput=e=>{const o=OBS[sel];o.lat=clamp(+e.target.value,o.min,o.max);setupObserver(o);refreshObsUI();updateInfo();};
+$('go').onclick=()=>{tTarget=tTarget<0.5?1:0;};
+$('tv').oninput=e=>{t=tTarget=e.target.value/1000;};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ 멈춤':'▶ 재생';};
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.v*D;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
+$('clear').onclick=()=>{phi0=phi;};
+$('ckGrid').onchange=e=>{grid.visible=e.target.checked;};
+document.querySelectorAll('#dirRow button').forEach(b=>b.onclick=()=>{const o=OBS[sel];const az=+b.dataset.az;if(az>=0){
+  let cur=o.viewT.az, d=((az-cur)%360+540)%360-180; o.viewT.az=cur+d;} o.viewT.alt=+b.dataset.alt; if(tTarget<0.5)tTarget=1;});
+
+// pointer
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+  if(t<0.5){azE-=dx*0.006;elE=clamp(elE+dy*0.006,-1.45,1.45);}
+  else{const o=OBS[sel];o.view.az-=dx*0.2;o.view.alt=clamp(o.view.alt+dy*0.2,-5,88);o.viewT.az=o.view.az;o.viewT.alt=o.view.alt;}});
+stage.addEventListener('pointerup',()=>{drag=null;});
+stage.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(e.deltaY*0.001);
+  if(t<0.5)distE=clamp(distE*k,12,70);else groundFov=clamp(groundFov*k,35,110);},{passive:false});
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);
+
+// ---------------- info ----------------
+function updateInfo(){
+  const o=OBS[sel], L=o.lat;
+  const ground=tTarget>0.5;
+  const circ=L<=0?'없음':(L>=90?'모든 별':`적위 ${90-L}° 이상인 별`);
+  let txt=`<b class="h" style="color:${o.css}">${o.name} 관측자</b> · 북위 ${L}°
+  <div class="row"><span>북극성의 고도</span><span>${L}° (= 위도)</span></div>
+  <div class="row"><span>별이 뜨고 지는 각도</span><span>지평선과 ${90-L}°</span></div>
+  <div class="row"><span>지지 않는 별</span><span>${circ}</span></div>`;
+  txt+= ground
+   ? `<p>지구에서 보면 별들이 <b>북극성을 중심으로 동 → 서</b>로 1시간에 15°씩 돈다. 위도가 높을수록 북극성이 높이 뜨고, 별의 궤적이 지평선과 나란해진다.</p>`
+   : `<p>우주에서 보면 별(천구)은 그대로이고 <b>지구가 서 → 동으로 자전</b>한다. 관측자마다 지평선(원판)과 천정(막대)이 자전축과 이루는 각이 다르다.</p>`;
+  $('info').innerHTML=txt;
+}
+
+// ---------------- trails ----------------
+function updateTrails(){
+  const span=Math.min(phi-phi0,2*Math.PI);
+  let k=0;
+  if(span>0.002){
+    const n=Math.ceil(span/STEP);
+    for(const s of trailStars){
+      const x0=s.v.x*0.995,y0=s.v.y*0.995,z0=s.v.z*0.995;
+      let pa=phi, c=Math.cos(-pa),sn=Math.sin(-pa);
+      let px=x0*c+z0*sn, pz=-x0*sn+z0*c;
+      for(let i=1;i<=n;i++){
+        const a=Math.max(phi-i*STEP,phi-span); c=Math.cos(-a);sn=Math.sin(-a);
+        const qx=x0*c+z0*sn, qz=-x0*sn+z0*c;
+        const f=1-0.65*(i/n);
+        tPos[k]=px;tPos[k+1]=y0;tPos[k+2]=pz;tPos[k+3]=qx;tPos[k+4]=y0;tPos[k+5]=qz;
+        const r=s.col.r*f,g=s.col.g*f,b=s.col.b*f;
+        tCol[k]=r;tCol[k+1]=g;tCol[k+2]=b;tCol[k+3]=r;tCol[k+4]=g;tCol[k+5]=b;
+        k+=6; px=qx;pz=qz;
+      }
+    }
+  }
+  tGeo.setDrawRange(0,k/3);
+  tGeo.attributes.position.needsUpdate=true;tGeo.attributes.color.needsUpdate=true;
+}
+
+// ---------------- camera ----------------
+function lookDir(o){const a=o.view.az*D,h=o.view.alt*D;
+  return o.N.clone().multiplyScalar(Math.cos(h)*Math.cos(a)).add(o.E.clone().multiplyScalar(Math.cos(h)*Math.sin(a))).add(o.U.clone().multiplyScalar(Math.sin(h)));}
+function slerpVec(a,b,s){qA.setFromUnitVectors(a,b);qB.identity().slerp(qA,s);return a.clone().applyQuaternion(qB);}
+
+function place(div,p,show){
+  if(!show){div.style.display='none';return;}
+  tmp.copy(p).project(camera);
+  const inFront=tmp2.copy(p).sub(camera.position).dot(camera.getWorldDirection(new V3()))>0;
+  if(!inFront||Math.abs(tmp.x)>1.1||Math.abs(tmp.y)>1.1){div.style.display='none';return;}
+  div.style.display='block';
+  div.style.left=((tmp.x+1)/2*stage.clientWidth)+'px';div.style.top=((1-tmp.y)/2*stage.clientHeight)+'px';
+}
+function occluded(p){const c=camera.position;const d=p.clone().sub(c);const L=d.length();d.divideScalar(L);
+  const b=c.dot(d),cc=c.lengthSq()-RE*RE*0.98,disc=b*b-cc;if(disc<0)return false;const t1=-b-Math.sqrt(disc);return t1>0&&t1<L-0.05;}
+
+// ---------------- loop ----------------
+let last=performance.now(), lastMode=null;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  // view transition
+  if(t!==tTarget){const st=dt/3.2;t=t<tTarget?Math.min(tTarget,t+st):Math.max(tTarget,t-st);$('tv').value=Math.round(t*1000);}
+  const mode=tTarget>0.5;if(mode!==lastMode){lastMode=mode;$('go').textContent=mode?'🛰 우주에서 보기':'🧍 지구에서 보기';updateInfo();}
+  const e=ease(t);
+  const sd=ease(t/0.55), sr=ease((t-0.15)/0.85), sq=ease((t-0.35)/0.65), ge=ease((t-0.55)/0.45);
+
+  // time
+  if(playing){const d=speed*dt;phi+=d;if($('ckSpin').checked)rootAngle+=d*(1-e);}
+  root.rotation.y=rootAngle;
+  skyRot.rotation.y=-phi;
+  const o=OBS[sel];
+  skyCenter.position.copy(o.pos).multiplyScalar(ease((t-0.4)/0.6));
+
+  // smooth ground look
+  for(const ob of OBS){ob.view.az+=(ob.viewT.az-ob.view.az)*Math.min(1,dt*4);ob.view.alt+=(ob.viewT.alt-ob.view.alt)*Math.min(1,dt*4);}
+
+  // observers appearance
+  OBS.forEach((ob,i)=>{
+    const me=i===sel;
+    const r=me?0.85*Math.pow(GROUND_R/0.85,ge):0.85;
+    ob.disc.scale.set(r,r,1);
+    ob.discMat.color.set(me?new THREE.Color(ob.color).lerp(new THREE.Color(0x1f3a2a),ge):ob.color);
+    ob.discMat.opacity=me?lerp(0.45,1,ge):0.45*(1-ge);
+    ob.ringMat.opacity=me?lerp(0.9,0.5,ge):0.9*(1-ge);
+    ob.disc.visible=ob.discMat.opacity>0.01;
+    ob.arrow.material.opacity=0.9*(1-ge); ob.arrow.visible=ge<0.98;
+    ob.pmat.opacity=me?clamp(1-(t-0.45)/0.2):1-ge;
+    ob.person.visible=ob.pmat.opacity>0.02;
+    ob.zen.material.opacity=0.9*(1-sq); ob.zen.visible=sq<0.98;
+  });
+  axis.material.opacity=0.85*(1-ge); axis.visible=ge<0.98; deco.visible=ge<0.5;
+  trailMat.opacity=$('ckTrail').checked?lerp(0.35,0.9,e):0;
+  trails.visible=trailMat.opacity>0;
+  if(trails.visible)updateTrails();
+  shell.material.opacity=lerp(0.07,0.12,e);
+  starMats.forEach(m=>m.size=m.userData.base*DPR*lerp(1,1.15,e));
+  scene.background=new THREE.Color(0x04060d).lerp(new THREE.Color(0x0a1430),ge);
+  root.updateMatrixWorld(true);
+
+  // camera poses
+  const Pe=new V3(distE*Math.cos(elE)*Math.cos(azE),distE*Math.sin(elE),-distE*Math.cos(elE)*Math.sin(azE));
+  const eyeL=o.pos.clone().add(o.U.clone().multiplyScalar(EYE));
+  const Pg=eyeL.clone().applyQuaternion(root.quaternion);
+  const Ug=o.U.clone().applyQuaternion(root.quaternion);
+  const Dg=lookDir(o).applyQuaternion(root.quaternion);
+  const dir=slerpVec(Pe.clone().normalize(),Pg.clone().normalize(),sd);
+  const rad=Math.exp(lerp(Math.log(Pe.length()),Math.log(Pg.length()),sr));
+  camera.position.copy(dir).multiplyScalar(rad);
+  // stable 'up' vectors (avoid flipping when looking straight down at the pole / straight up at the zenith)
+  const Ng=o.N.clone().applyQuaternion(root.quaternion);
+  const vd=camera.position.clone().normalize().negate();
+  const w=ease((Math.abs(vd.y)-0.75)/0.2);
+  const upE=new V3(0,1,0).lerp(Ng,w).lerp(Ug,sq*(1-w)).normalize();
+  M.lookAt(camera.position,new V3(0,0,0),upE);qA.setFromRotationMatrix(M);
+  const az=o.view.az*D, al=o.view.alt*D;
+  const hW=o.N.clone().multiplyScalar(Math.cos(az)).add(o.E.clone().multiplyScalar(Math.sin(az))).applyQuaternion(root.quaternion);
+  const upG=Ug.clone().multiplyScalar(Math.cos(al)).sub(hW.multiplyScalar(Math.sin(al))).normalize();
+  M.lookAt(Pg,Pg.clone().add(Dg),upG);qB.setFromRotationMatrix(M);
+  camera.quaternion.copy(qA).slerp(qB,sq);
+  camera.fov=lerp(40,groundFov,sq);
+  camera.near=Math.max(0.004,(rad-RE)*0.25);
+  camera.updateProjectionMatrix();
+
+  // pole altitude arc
+  const showArc=ge>0.6&&o.lat>0.5;
+  arc.material.opacity=showArc?0.95*ge:0;
+  if(showArc){const p=arcGeo.attributes.position;for(let i=0;i<=40;i++){const a=o.lat*D*i/40;
+      const v=eyeL.clone().add(o.N.clone().multiplyScalar(4.5*Math.cos(a))).add(o.U.clone().multiplyScalar(4.5*Math.sin(a)));p.setXYZ(i,v.x,v.y,v.z);}p.needsUpdate=true;}
+
+  renderer.render(scene,camera);
+
+  // labels
+  OBS.forEach((ob,i)=>{const p=ob.anchor.getWorldPosition(new V3());place(ob.label,p,t<0.45&&ob.person.visible&&!occluded(p));});
+  const pp=new V3();skyRot.localToWorld(pp.copy(byName.Polaris.v));place(polLabel,pp.add(new V3(0,0,0)),true);
+  polLabel.style.transform='translate(8px,-130%)';
+  DIRS.forEach(d=>{const a=d.az*D;const h=o.N.clone().multiplyScalar(Math.cos(a)).add(o.E.clone().multiplyScalar(Math.sin(a)));
+    const p=eyeL.clone().add(h.multiplyScalar(6)).add(o.U.clone().multiplyScalar(0.25)).applyQuaternion(root.quaternion);place(d.el,p,ge>0.7);});
+  if(showArc){const a=o.lat*D/2;const p=eyeL.clone().add(o.N.clone().multiplyScalar(4.5*Math.cos(a))).add(o.U.clone().multiplyScalar(4.5*Math.sin(a))).applyQuaternion(root.quaternion);
+    altLabel.textContent=`북극성 고도 ${o.lat}°`;place(altLabel,p,true);altLabel.style.transform='translate(10px,-50%)';}else place(altLabel,null,false);
+
+  $('viewTag').textContent=t<0.5?'🛰 우주에서 본 모습':`🧍 ${o.name} 관측자가 본 하늘`;
+  $('hint').textContent=t<0.5?'드래그: 돌려 보기 · 휠: 확대/축소':'드래그: 고개 돌리기 · 휠: 시야 넓히기';
+  const hrs=(phi-phi0)/(15*D);$('time').textContent=`궤적 시간 ${Math.min(hrs,24).toFixed(1)}시간 (${Math.min(Math.round(hrs*15),360)}°)`;
+  requestAnimationFrame(frame);
+}
+refreshObsUI();updateInfo();resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
