@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="부피가 같은 두 물체를 물에 넣고 밀도를 바꿔 가며 부력과 중력의 크기를 화살표로 비교합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="부력과 중력 비교 실험">
+<meta property="og:description" content="부피가 같은 두 물체를 물에 넣고 밀도를 바꿔 가며 부력과 중력의 크기를 화살표로 비교합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/buoyancy.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/buoyancy.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부력과 중력 비교 실험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 배치: 위에 수조 실험, 아래에 조절 장치 → 힘 비교 막대 → 풀이 순서. 넓은 화면에서는 수조와 나머지를 2단으로. */
+:root{
+  --bg:#eef3f6; --panel:#ffffff; --ink:#14283a; --muted:#5a6f80; --line:#cfdae2;
+  --water:#8cc9e8; --buoy:#0a78a8; --grav:#cf4a2c; --ballA:#b9a48a; --ballB:#e3c58f; --norm:#7b8894;
+  --font-display:"Do Hyeon","IBM Plex Sans KR",sans-serif;
+  --font-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1a24; --panel:#16252f; --ink:#e6eef3; --muted:#93a7b5; --line:#2b3e4b;
+    --water:#2f7fa6; --buoy:#5cc4ee; --grav:#ff8566; --ballA:#8f8372; --ballB:#c9ac78; --norm:#8b99a5;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1a24; --panel:#16252f; --ink:#e6eef3; --muted:#93a7b5; --line:#2b3e4b;
+  --water:#2f7fa6; --buoy:#5cc4ee; --grav:#ff8566; --ballA:#8f8372; --ballB:#c9ac78; --norm:#8b99a5;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--font-display);font-weight:400;font-size:30px;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--font-display);font-weight:400;font-size:20px;margin:0}
+.lead{margin:0;color:var(--muted);max-width:60ch}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:820px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.stage{padding:8px}
+canvas{display:block;width:100%;height:auto;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);padding:0 8px 6px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:500;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--buoy)}
+button.primary{background:var(--buoy);border-color:var(--buoy);color:var(--panel)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+.slider{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
+.slider label{font-weight:600}
+.slider output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--buoy);height:28px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-variant-numeric:tabular-nums}
+.cmp .name{font-weight:600}
+.track{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}
+.fill{height:100%;border-radius:7px;width:0}
+.fill.b{background:var(--buoy)} .fill.g{background:var(--grav)}
+.cmp .val{font-size:14px;min-width:5.5ch;text-align:right}
+.sign{font-family:var(--font-display);font-size:24px;display:flex;align-items:baseline;gap:10px}
+.sign small{font-family:var(--font-body);font-size:14px;color:var(--muted)}
+.sign.b{color:var(--buoy)} .sign.g{color:var(--grav)}
+.verdict{border-top:1px dashed var(--line);padding-top:12px;font-weight:600}
+.verdict span{font-weight:400;color:var(--muted)}
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-width:60ch}
+ol.steps b.b{color:var(--buoy)} ol.steps b.g{color:var(--grav)}
+.answer{font-weight:600;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <header class="col" style="gap:6px">
+    <h1>부력과 중력 비교 실험</h1>
+    <p class="lead">부피가 같은 두 물체 A, B를 물에 넣습니다. 화살표 길이가 힘의 크기입니다. 밀도를 바꿔 가며 화살표가 어떻게 달라지는지 살펴보세요.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel stage" aria-label="수조 실험">
+      <canvas id="cv" width="600" height="732" role="img" aria-label="물이 담긴 수조에 물체 A와 B가 들어 있고, 각 물체에 부력과 중력 화살표가 표시됩니다."></canvas>
+      <div class="legend">
+        <span><i style="background:var(--buoy)"></i>부력 (위로)</span>
+        <span><i style="background:var(--grav)"></i>중력 (아래로)</span>
+        <span id="lgN" hidden><i style="background:var(--norm)"></i>바닥이 받치는 힘</span>
+      </div>
+    </section>
+
+    <div class="col">
+      <section class="panel" aria-label="조절">
+        <div class="row">
+          <button class="primary" id="btnDrop" type="button">다시 넣기</button>
+          <button id="p1" type="button">문제 상황</button>
+          <button id="p2" type="button">B도 가라앉히기</button>
+          <button id="p3" type="button">둘 다 띄우기</button>
+        </div>
+        <div class="slider">
+          <label for="rA">A 밀도</label>
+          <input id="rA" type="range" min="0.2" max="2.5" step="0.1" value="2.0">
+          <output id="oA" for="rA"></output>
+        </div>
+        <div class="slider">
+          <label for="rB">B 밀도</label>
+          <input id="rB" type="range" min="0.2" max="2.5" step="0.1" value="0.5">
+          <output id="oB" for="rB"></output>
+        </div>
+        <label class="check" for="chkN"><input id="chkN" type="checkbox"> 바닥이 받치는 힘도 표시</label>
+      </section>
+
+      <section class="panel" aria-label="힘의 크기 비교" aria-live="off">
+        <h2>힘의 크기 비교</h2>
+        <div class="sign b"><span id="sB">부력 A &gt; B</span><small id="sBn"></small></div>
+        <div class="cmp">
+          <span class="name">A</span><div class="track"><div class="fill b" id="fbA"></div></div><span class="val" id="vbA"></span>
+          <span class="name">B</span><div class="track"><div class="fill b" id="fbB"></div></div><span class="val" id="vbB"></span>
+        </div>
+        <div class="sign g"><span id="sG">중력 A &gt; B</span><small id="sGn"></small></div>
+        <div class="cmp">
+          <span class="name">A</span><div class="track"><div class="fill g" id="fgA"></div></div><span class="val" id="vgA"></span>
+          <span class="name">B</span><div class="track"><div class="fill g" id="fgB"></div></div><span class="val" id="vgB"></span>
+        </div>
+        <div class="verdict" id="verdict">물체가 멈출 때까지 기다리는 중</div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="풀이 순서">
+    <h2>이렇게 생각해요</h2>
+    <ol class="steps">
+      <li><b class="b">부력은 물에 잠긴 부피로 정해집니다.</b> 물체가 무엇으로 만들어졌는지는 상관없습니다. A는 전부 잠겼고 B는 절반만 잠겼으니, 부력은 A가 B의 2배입니다.</li>
+      <li><b class="g">가라앉은 물체는 중력이 부력보다 큽니다.</b> A의 중력은 A의 부력보다 큽니다.</li>
+      <li><b class="g">떠서 멈춰 있는 물체는 중력과 부력이 같습니다.</b> B의 중력은 B의 부력과 같습니다.</li>
+      <li>이어 붙이면 A의 중력 &gt; A의 부력 &gt; B의 부력 = B의 중력. 그래서 중력도 A가 더 큽니다.</li>
+    </ol>
+    <p class="answer">문제 25번의 답은 ① 부력 A &gt; B, 중력 A &gt; B 입니다.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var WX=10, YMIN=-3, YMAX=9.2, WH=YMAX-YMIN;      // 세계 좌표
+  var D=6.5, R=1, G=14, K=3, S=1.4;                // 수심, 반지름, 중력 가속도, 저항, 화살표 배율(1 N당)
+  var FULL=1.0;                                    // 전부 잠겼을 때 부력 1.00 N (부피 100 cm³, 물 밀도 1 g/cm³)
+  var balls=[{n:'A',x:3.1,rho:2.0,y:0,v:0,fb:0,nf:0,key:'--ballA'},
+             {n:'B',x:6.9,rho:0.5,y:0,v:0,fb:0,nf:0,key:'--ballB'}];
+  var showN=false, col={}, frame=0;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function $(id){return document.getElementById(id)}
+  function frac(y){var h=Math.min(2*R,Math.max(0,D-(y-R)));return h*h*(3*R-h)/(4*R*R*R)}
+  function drop(){balls.forEach(function(b){b.y=D+1.7;b.v=0})}
+  function settle(){for(var i=0;i<4000;i++)step(1/120)}
+  function step(dt){
+    balls.forEach(function(b){
+      var f=frac(b.y);
+      var a=G*(f-b.rho)/(b.rho+0.5)-K*b.v*(0.25+f);
+      b.v+=a*dt; b.y+=b.v*dt;
+      var floor=false;
+      if(b.y<=R){b.y=R; if(b.v<0)b.v=0; floor=true}
+      f=frac(b.y); b.fb=f*FULL; b.nf=floor?Math.max(0,b.rho-b.fb):0;
+    });
+  }
+
+  function readColors(){
+    var cs=getComputedStyle(document.documentElement);
+    ['--bg','--panel','--ink','--muted','--line','--water','--buoy','--grav','--ballA','--ballB','--norm'].forEach(function(k){col[k]=cs.getPropertyValue(k).trim()});
+  }
+  function resize(){
+    var w=cv.clientWidth||600, dpr=Math.min(window.devicePixelRatio||1,2.5);
+    cv.width=Math.round(w*dpr); cv.height=Math.round(w*WH/WX*dpr);
+  }
+  function X(x){return x/WX*cv.width} function Y(y){return (YMAX-y)/WH*cv.height}
+  function U(u){return u/WX*cv.width}
+
+  function arrow(x,y0,y1,color,label,side){
+    var len=Math.abs(Y(y1)-Y(y0)); if(len<2)return;
+    var px=X(x), a=Y(y0), b=Y(y1), dir=b<a?-1:1, hw=U(0.2), hl=Math.min(U(0.34),len);
+    ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=U(0.11); ctx.lineCap='butt';
+    ctx.beginPath(); ctx.moveTo(px,a); ctx.lineTo(px,b-dir*hl*0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px,b); ctx.lineTo(px-hw,b-dir*hl); ctx.lineTo(px+hw,b-dir*hl); ctx.closePath(); ctx.fill();
+    ctx.font='600 '+Math.max(11,U(0.36))+'px '+getComputedStyle(document.body).fontFamily;
+    ctx.textAlign=side<0?'right':'left'; ctx.textBaseline='middle';
+    var tx=px+side*U(0.32), ty=b-dir*U(0.1);
+    ctx.lineWidth=U(0.12); ctx.strokeStyle=col['--panel']; ctx.lineJoin='round';
+    ctx.strokeText(label,tx,ty); ctx.fillText(label,tx,ty);
+  }
+
+  function draw(){
+    var w=cv.width,h=cv.height;
+    ctx.clearRect(0,0,w,h);
+    var L=0.5,Rr=9.5,top=8.0;
+    // 물
+    ctx.globalAlpha=0.55; ctx.fillStyle=col['--water'];
+    ctx.fillRect(X(L),Y(D),X(Rr)-X(L),Y(0)-Y(D)); ctx.globalAlpha=1;
+    ctx.strokeStyle=col['--water']; ctx.lineWidth=U(0.05);
+    ctx.beginPath(); ctx.moveTo(X(L),Y(D)); ctx.lineTo(X(Rr),Y(D)); ctx.stroke();
+    // 수조
+    ctx.strokeStyle=col['--ink']; ctx.lineWidth=U(0.09); ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(X(L),Y(top)); ctx.lineTo(X(L),Y(0)); ctx.lineTo(X(Rr),Y(0)); ctx.lineTo(X(Rr),Y(top)); ctx.stroke();
+    // 물체
+    balls.forEach(function(b){
+      var cx=X(b.x), cy=Y(b.y), r=U(R);
+      ctx.fillStyle=col[b.key]; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+      // 잠긴 부분에 물빛 덧입히기
+      ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+      ctx.globalAlpha=0.3; ctx.fillStyle=col['--water']; ctx.fillRect(cx-r,Y(D),2*r,h); ctx.restore();
+      ctx.strokeStyle=col['--ink']; ctx.lineWidth=U(0.05); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle=col['--ink']; ctx.font='400 '+U(0.6)+'px "Do Hyeon",sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(b.n,cx-r*0.62,cy-r*0.55);
+    });
+    // 힘 화살표
+    balls.forEach(function(b){
+      arrow(b.x-0.22,b.y,b.y+b.fb*S,col['--buoy'],'부력 '+b.fb.toFixed(2)+' N',-1);
+      arrow(b.x+0.22,b.y,b.y-b.rho*S,col['--grav'],'중력 '+b.rho.toFixed(2)+' N',1);
+      if(showN&&b.nf>0.005) arrow(b.x-0.62,b.y-R,b.y-R+b.nf*S,col['--norm'],b.nf.toFixed(2)+' N',-1);
+    });
+  }
+
+  function sgn(a,b){return Math.abs(a-b)<0.02?'=':(a>b?'>':'<')}
+  function set(id,t){var e=$(id); if(e.textContent!==t)e.textContent=t}
+  function state(b){return b.y<=R+0.001&&b.rho>b.fb+0.005?'가라앉음':(b.fb>FULL-0.005?'물속에 떠 있음':'물 위에 뜸')}
+  function panel(){
+    var A=balls[0],B=balls[1], MAX=2.5;
+    $('fbA').style.width=(A.fb/MAX*100)+'%'; $('fbB').style.width=(B.fb/MAX*100)+'%';
+    $('fgA').style.width=(A.rho/MAX*100)+'%'; $('fgB').style.width=(B.rho/MAX*100)+'%';
+    set('vbA',A.fb.toFixed(2)+' N'); set('vbB',B.fb.toFixed(2)+' N');
+    set('vgA',A.rho.toFixed(2)+' N'); set('vgB',B.rho.toFixed(2)+' N');
+    var moving=Math.abs(A.v)>0.03||Math.abs(B.v)>0.03;
+    var s1=sgn(A.fb,B.fb), s2=sgn(A.rho,B.rho);
+    set('sB','부력 A '+s1+' B'); set('sG','중력 A '+s2+' B');
+    set('sBn','잠긴 부피 A '+Math.round(A.fb*100)+'%, B '+Math.round(B.fb*100)+'%');
+    set('sGn','A '+state(A)+', B '+state(B));
+    if(moving){set('verdict','물체가 멈출 때까지 기다리는 중');return}
+    var map={'>>':'①','>=':'②','==':'③','=<':'④','<<':'⑤'}, c=map[s1+s2];
+    $('verdict').innerHTML=c?('지금 상태는 보기 '+c+' <span>(부력 A '+esc(s1)+' B, 중력 A '+esc(s2)+' B)</span>'):('지금 상태는 보기에 없는 경우 <span>(부력 A '+esc(s1)+' B, 중력 A '+esc(s2)+' B)</span>');
+  }
+  function esc(s){return s==='>'?'&gt;':(s==='<'?'&lt;':s)}
+
+  function outputs(){
+    balls.forEach(function(b,i){
+      var id=i?'oB':'oA';
+      set(id,b.rho.toFixed(1)+' g/cm³ · 물(1.0)보다 '+(b.rho>1.001?'무거워 가라앉음':(b.rho<0.999?'가벼워 뜸':'같아서 물속에 머묾')));
+    });
+  }
+  function setRho(a,b){balls[0].rho=a;balls[1].rho=b;$('rA').value=a;$('rB').value=b;outputs();drop();if(reduce)settle()}
+
+  $('rA').addEventListener('input',function(){balls[0].rho=parseFloat(this.value);outputs()});
+  $('rB').addEventListener('input',function(){balls[1].rho=parseFloat(this.value);outputs()});
+  $('btnDrop').addEventListener('click',function(){drop();if(reduce)settle()});
+  $('p1').addEventListener('click',function(){setRho(2.0,0.5)});
+  $('p2').addEventListener('click',function(){setRho(2.0,1.5)});
+  $('p3').addEventListener('click',function(){setRho(0.8,0.5)});
+  $('chkN').addEventListener('change',function(){showN=this.checked;$('lgN').hidden=!showN});
+  window.addEventListener('resize',resize);
+
+  var last=0;
+  function loop(t){
+    var dt=Math.min(0.05,(t-last)/1000||0); last=t;
+    var n=Math.max(1,Math.round(dt*240)); for(var i=0;i<n;i++)step(dt/n);
+    if(frame++%30===0)readColors();
+    draw(); panel();
+    requestAnimationFrame(loop);
+  }
+  readColors(); resize(); outputs(); drop(); if(reduce)settle();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
