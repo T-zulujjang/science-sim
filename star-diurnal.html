@@ -70,6 +70,12 @@ label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var
     <button class="big" id="go">🧍 지구에서 보기</button>
     <div class="view">🛰 우주 <input type="range" id="tv" min="0" max="1000" value="0"> 지구 🧍</div>
   </div>
+  <div class="row" id="frameRow">
+    <span class="lab">기준</span>
+    <button data-f="0" class="on">🌐 북극이 위</button>
+    <button data-f="1">🧍 관측자가 위</button>
+    <span id="frameNote" style="font-size:13px;color:var(--sub)"></span>
+  </div>
   <div class="row">
     <span class="lab">관측자</span>
     <span id="obsBtns" class="row"></span>
@@ -263,11 +269,14 @@ function addLabel(cls,html){const d=document.createElement('div');d.className='l
 OBS.forEach(o=>{o.label=addLabel('', '');o.label.style.color=o.css;});
 const polLabel=addLabel('pol','★ 북극성');
 const altLabel=addLabel('alt','');
+const zenLabel=addLabel('pol','천정');
 const DIRS=[['북',0],['동',90],['남',180],['서',270]].map(([t,az])=>({az,el:addLabel('dir',t)}));
 
 // ---------------- state ----------------
 let sel=1, t=0, tTarget=0, phi=0, phi0=0, rootAngle=0, playing=true, speed=15*D;
 let azE=-8*D, elE=24*D, distE=34, groundFov=75;
+let person=false, pm=0;
+const qP=new THREE.Quaternion(), qY=new THREE.Quaternion(), qT=new THREE.Quaternion(), YAX=new V3(0,1,0);
 const tmp=new V3(), tmp2=new V3(), qA=new THREE.Quaternion(), qB=new THREE.Quaternion(), M=new THREE.Matrix4();
 
 // ---------------- UI ----------------
@@ -286,6 +295,13 @@ $('clear').onclick=()=>{phi0=phi;};
 $('ckGrid').onchange=e=>{grid.visible=e.target.checked;};
 document.querySelectorAll('#dirRow button').forEach(b=>b.onclick=()=>{const o=OBS[sel];const az=+b.dataset.az;if(az>=0){
   let cur=o.viewT.az, d=((az-cur)%360+540)%360-180; o.viewT.az=cur+d;} o.viewT.alt=+b.dataset.alt; if(tTarget<0.5)tTarget=1;});
+
+document.querySelectorAll('#frameRow button').forEach(b=>b.onclick=()=>{person=b.dataset.f==='1';
+  document.querySelectorAll('#frameRow button').forEach(x=>x.classList.toggle('on',x===b));
+  $('ckSpin').disabled=person;
+  $('frameNote').textContent=person?'관측자는 가만히 있고, 별(천구)이 기울어진 자전축 둘레로 돈다':'';
+  if(tTarget>0.5)tTarget=0;
+  updateInfo();});
 
 // pointer
 let drag=null;
@@ -311,6 +327,8 @@ function updateInfo(){
   <div class="row"><span>지지 않는 별</span><span>${circ}</span></div>`;
   txt+= ground
    ? `<p>지구에서 보면 별들이 <b>북극성을 중심으로 동 → 서</b>로 1시간에 15°씩 돈다. 위도가 높을수록 북극성이 높이 뜨고, 별의 궤적이 지평선과 나란해진다.</p>`
+   : person
+   ? `<div class="row"><span>자전축의 기울기</span><span>천정에서 ${90-L}°</span></div><p>관측자를 위에 놓으면 <b>자전축이 천정에서 ${90-L}° 기울어</b> 보이고, 별(천구)이 그 축 둘레로 <b>동 → 서</b>로 돈다. 지평선(원판) 아래로 내려간 별은 보이지 않는다.</p>`
    : `<p>우주에서 보면 별(천구)은 그대로이고 <b>지구가 서 → 동으로 자전</b>한다. 관측자마다 지평선(원판)과 천정(막대)이 자전축과 이루는 각이 다르다.</p>`;
   $('info').innerHTML=txt;
 }
@@ -367,8 +385,13 @@ function frame(now){
   const sd=ease(t/0.55), sr=ease((t-0.15)/0.85), sq=ease((t-0.35)/0.65), ge=ease((t-0.55)/0.45);
 
   // time
-  if(playing){const d=speed*dt;phi+=d;if($('ckSpin').checked)rootAngle+=d*(1-e);}
-  root.rotation.y=rootAngle;
+  pm=person?Math.min(1,pm+dt/1.6):Math.max(0,pm-dt/1.6); const pe=ease(pm);
+  if(playing){const d=speed*dt;phi+=d;if($('ckSpin').checked)rootAngle+=d*(1-e)*(1-pe);}
+  // 관측자가 위: 선택한 관측자의 천정이 화면 위(+Y), 북쪽이 오른쪽이 되도록 전체를 기울인다
+  qT.copy(OBS[sel].g.quaternion).invert();
+  if(pm===0)qP.copy(qT);else qP.slerp(qT,Math.min(1,dt*3.5));
+  qY.setFromAxisAngle(YAX,rootAngle);
+  root.quaternion.copy(qY).slerp(qP,pe);
   skyRot.rotation.y=-phi;
   const o=OBS[sel];
   skyCenter.position.copy(o.pos).multiplyScalar(ease((t-0.4)/0.6));
@@ -379,10 +402,13 @@ function frame(now){
   // observers appearance
   OBS.forEach((ob,i)=>{
     const me=i===sel;
-    const r=me?0.85*Math.pow(GROUND_R/0.85,ge):0.85;
+    const base=me?lerp(0.85,10.55,pe):0.85;
+    const r=me?base*Math.pow(GROUND_R/base,ge):0.85;
     ob.disc.scale.set(r,r,1);
     ob.discMat.color.set(me?new THREE.Color(ob.color).lerp(new THREE.Color(0x1f3a2a),ge):ob.color);
-    ob.discMat.opacity=me?lerp(0.45,1,ge):0.45*(1-ge);
+    ob.discMat.opacity=me?lerp(lerp(0.45,0.2,pe),1,ge):0.45*(1-ge);
+    ob.discMat.depthWrite=!(me&&pe>0.01&&ge<0.3);
+    ob.zen.scale.y=me?lerp(1,5.4,pe):1;
     ob.ringMat.opacity=me?lerp(0.9,0.5,ge):0.9*(1-ge);
     ob.disc.visible=ob.discMat.opacity>0.01;
     ob.arrow.material.opacity=0.9*(1-ge); ob.arrow.visible=ge<0.98;
@@ -391,7 +417,7 @@ function frame(now){
     ob.zen.material.opacity=0.9*(1-sq); ob.zen.visible=sq<0.98;
   });
   axis.material.opacity=0.85*(1-ge); axis.visible=ge<0.98; deco.visible=ge<0.5;
-  trailMat.opacity=$('ckTrail').checked?lerp(0.35,0.9,e):0;
+  trailMat.opacity=$('ckTrail').checked?lerp(lerp(0.35,0.8,pe),0.9,e):0;
   trails.visible=trailMat.opacity>0;
   if(trails.visible)updateTrails();
   shell.material.opacity=lerp(0.07,0.12,e);
@@ -436,11 +462,14 @@ function frame(now){
   const pp=new V3();skyRot.localToWorld(pp.copy(byName.Polaris.v));place(polLabel,pp.add(new V3(0,0,0)),true);
   polLabel.style.transform='translate(8px,-130%)';
   DIRS.forEach(d=>{const a=d.az*D;const h=o.N.clone().multiplyScalar(Math.cos(a)).add(o.E.clone().multiplyScalar(Math.sin(a)));
-    const p=eyeL.clone().add(h.multiplyScalar(6)).add(o.U.clone().multiplyScalar(0.25)).applyQuaternion(root.quaternion);place(d.el,p,ge>0.7);});
+    const far=ge<=0.7;
+    const p=eyeL.clone().add(h.multiplyScalar(far?11.2:6)).add(o.U.clone().multiplyScalar(0.25)).applyQuaternion(root.quaternion);place(d.el,p,ge>0.7||(pe>0.6&&t<0.25));});
+  place(zenLabel,o.pos.clone().add(o.U.clone().multiplyScalar(8.4)).applyQuaternion(root.quaternion),pe>0.6&&t<0.25);
+  zenLabel.style.transform='translate(10px,-50%)';
   if(showArc){const a=o.lat*D/2;const p=eyeL.clone().add(o.N.clone().multiplyScalar(4.5*Math.cos(a))).add(o.U.clone().multiplyScalar(4.5*Math.sin(a))).applyQuaternion(root.quaternion);
     altLabel.textContent=`북극성 고도 ${o.lat}°`;place(altLabel,p,true);altLabel.style.transform='translate(10px,-50%)';}else place(altLabel,null,false);
 
-  $('viewTag').textContent=t<0.5?'🛰 우주에서 본 모습':`🧍 ${o.name} 관측자가 본 하늘`;
+  $('viewTag').textContent=t<0.5?(pm>0.5?`🛰 우주에서 본 모습 · ${o.name} 관측자가 위`:'🛰 우주에서 본 모습'):`🧍 ${o.name} 관측자가 본 하늘`;
   $('hint').textContent=t<0.5?'드래그: 돌려 보기 · 휠: 확대/축소':'드래그: 고개 돌리기 · 휠: 시야 넓히기';
   const hrs=(phi-phi0)/(15*D);$('time').textContent=`궤적 시간 ${Math.min(hrs,24).toFixed(1)}시간 (${Math.min(Math.round(hrs*15),360)}°)`;
   requestAnimationFrame(frame);
