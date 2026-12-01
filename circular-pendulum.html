@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="원운동하는 물체의 그림자가 단조화 운동이 되는 과정과, 진자의 주기를 정하는 값을 슬라이더로 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="원운동과 진자 시뮬레이션">
+<meta property="og:description" content="원운동하는 물체의 그림자가 단조화 운동이 되는 과정과, 진자의 주기를 정하는 값을 슬라이더로 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/circular-pendulum.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원운동과 진자 시뮬레이션</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* Layout: one column of two bordered lab panels; each panel = canvases on top, controls and readouts below. */
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --fg: #141a24;
+    --muted: #586172;
+    --line: #dbe0e8;
+    --accent: #2352c4;
+    --accent-soft: #e7edfb;
+    --canvas: #fafbfd;
+    --axis: #c3cad6;
+    --bob: #5446c4;
+    --vel: #14815a;
+    --force: #cf442a;
+    --grav: #2468c9;
+    --proj: #bf2a67;
+    --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --font-head: 'Space Grotesk', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e121a; --surface: #161b24; --fg: #e8ebf0; --muted: #9aa4b2; --line: #2a313d;
+      --accent: #86a8f4; --accent-soft: #1c2a47; --canvas: #111620; --axis: #3a4352;
+      --bob: #9a8ff0; --vel: #4cc58f; --force: #f08566; --grav: #6fa6f0; --proj: #f06fa2;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e121a; --surface: #161b24; --fg: #e8ebf0; --muted: #9aa4b2; --line: #2a313d;
+    --accent: #86a8f4; --accent-soft: #1c2a47; --canvas: #111620; --axis: #3a4352;
+    --bob: #9a8ff0; --vel: #4cc58f; --force: #f08566; --grav: #6fa6f0; --proj: #f06fa2;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.65;
+    padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; font-weight: 700; margin: 0; text-wrap: balance; }
+  .lead, .desc { margin: 0; color: var(--muted); max-width: 66ch; }
+
+  section.sim {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: clamp(14px, 3vw, 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  .pend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    background: var(--canvas);
+    border-radius: 10px;
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+  }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.82rem; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px 24px; align-items: end; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; min-width: 0; }
+  .ctl label { font-weight: 500; font-size: 0.9rem; }
+  .ctl output { font-family: var(--font-mono); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .ctl input[type=range] { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 28px; accent-color: var(--accent); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  button {
+    font: inherit; font-size: 0.88rem; color: var(--fg);
+    background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 12px; min-height: 36px; cursor: pointer;
+  }
+  button:hover { background: var(--accent-soft); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+
+  .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px 18px; margin: 0; }
+  .readout div { display: flex; flex-direction: column; min-width: 0; }
+  .readout dt { font-size: 0.78rem; color: var(--muted); }
+  .readout dd { margin: 0; font-family: var(--font-mono); font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  .formula {
+    display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0;
+    font-family: var(--font-mono); font-size: 0.88rem;
+    background: var(--accent-soft); border-radius: 8px; padding: 10px 12px;
+  }
+  .note { font-size: 0.82rem; color: var(--muted); margin: 0; max-width: 72ch; }
+  .back { display: inline-block; margin-bottom: 10px; color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+  .back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">← 수업 자료 목록</a><br>
+    <h1>원운동과 진자 시뮬레이션</h1>
+    <p class="lead">원운동하는 물체의 그림자가 단조화 운동이 되는 과정과, 진자의 주기를 정하는 값이 무엇인지 슬라이더로 직접 확인합니다.</p>
+  </header>
+
+  <section class="sim" aria-labelledby="h-circle">
+    <h2 id="h-circle">원운동의 그림자는 단조화 운동</h2>
+    <p class="desc">보라색 물체가 등속 원운동을 하면, x축 위의 분홍색 그림자는 평형점 0을 중심으로 왕복합니다. 오른쪽 그래프가 그 그림자의 위치 x를 시간에 따라 그린 것입니다.</p>
+
+    <div class="plots">
+      <canvas id="cv-circle" role="img" aria-label="등속 원운동하는 물체와 x축 위의 그림자"></canvas>
+      <canvas id="cv-shm" role="img" aria-label="그림자의 위치 x를 시간에 따라 나타낸 코사인 그래프"></canvas>
+    </div>
+
+    <div class="legend">
+      <span><i class="sw" style="background: var(--bob)"></i>원운동하는 물체</span>
+      <span><i class="sw" style="background: var(--proj)"></i>x축 위의 그림자</span>
+      <span><i class="sw" style="background: var(--vel)"></i>속도 v</span>
+      <span><i class="sw" style="background: var(--force)"></i>구심가속도 a</span>
+    </div>
+
+    <div class="controls">
+      <div class="ctl">
+        <label for="in-w">각속도 ω</label><output id="o-w">1.5 rad/s</output>
+        <input id="in-w" type="range" min="0.5" max="4" step="0.1" value="1.5">
+      </div>
+      <div class="ctl">
+        <label for="in-A">반지름(진폭) A</label><output id="o-A">1.0 m</output>
+        <input id="in-A" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+      <div class="btns">
+        <button type="button" id="btn-play1">일시정지</button>
+        <button type="button" id="btn-reset1">처음으로</button>
+        <label class="check"><input type="checkbox" id="chk-vec" checked>화살표 보기</label>
+      </div>
+    </div>
+
+    <dl class="readout">
+      <div><dt>각위치 θ = ωt</dt><dd id="r-th">0°</dd></div>
+      <div><dt>그림자 위치 x</dt><dd id="r-x">0.00 m</dd></div>
+      <div><dt>그림자 속도 vₓ</dt><dd id="r-v">0.00 m/s</dd></div>
+      <div><dt>그림자 가속도 aₓ</dt><dd id="r-a">0.00 m/s²</dd></div>
+      <div><dt>주기 T</dt><dd id="r-T">0.00 s</dd></div>
+    </dl>
+
+    <p class="formula">
+      <span>x = A cos ωt</span>
+      <span>vₓ = −Aω sin ωt</span>
+      <span>aₓ = −ω²x</span>
+      <span>T = 2π/ω = 1/f</span>
+    </p>
+  </section>
+
+  <section class="sim" aria-labelledby="h-pend">
+    <h2 id="h-pend">진자의 주기</h2>
+    <p class="desc">실의 길이 L과 중력가속도 g를 바꿔 보세요. 질량 m을 바꿔도 주기는 그대로입니다. 진폭이 커지면 공식보다 실제 주기가 조금 길어집니다.</p>
+
+    <div class="pend">
+      <div class="stack">
+        <canvas id="cv-pend" role="img" aria-label="실에 매달려 흔들리는 진자와 중력의 분해"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background: var(--grav)"></i>mg 중력</span>
+          <span><i class="sw" style="background: var(--vel)"></i>mg cosθ 실 방향, 장력과 상쇄</span>
+          <span><i class="sw" style="background: var(--force)"></i>mg sinθ 복원력</span>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="controls">
+          <div class="ctl">
+            <label for="in-L">실 길이 L</label><output id="o-L">1.00 m</output>
+            <input id="in-L" type="range" min="0.3" max="3" step="0.05" value="1">
+          </div>
+          <div class="ctl">
+            <label for="in-th0">처음 각도 θ₀</label><output id="o-th0">10°</output>
+            <input id="in-th0" type="range" min="3" max="60" step="1" value="10">
+          </div>
+          <div class="ctl">
+            <label for="in-g">중력가속도 g</label><output id="o-g">9.80 m/s²</output>
+            <input id="in-g" type="range" min="1" max="25" step="0.01" value="9.8">
+          </div>
+          <div class="ctl">
+            <label for="in-m">추의 질량 m</label><output id="o-m">1.0 kg</output>
+            <input id="in-m" type="range" min="0.1" max="5" step="0.1" value="1">
+          </div>
+        </div>
+
+        <div class="chips" role="group" aria-label="천체별 중력가속도">
+          <button type="button" class="chip" data-g="9.8" aria-pressed="true">지구 9.8</button>
+          <button type="button" class="chip" data-g="1.62" aria-pressed="false">달 1.62</button>
+          <button type="button" class="chip" data-g="3.71" aria-pressed="false">화성 3.71</button>
+          <button type="button" class="chip" data-g="24.8" aria-pressed="false">목성 24.8</button>
+        </div>
+
+        <div class="btns">
+          <button type="button" id="btn-play2">일시정지</button>
+          <button type="button" id="btn-reset2">다시 놓기</button>
+          <label class="check"><input type="checkbox" id="chk-force" checked>힘 분해 보기</label>
+        </div>
+
+        <dl class="readout">
+          <div><dt>공식 주기 T = 2π√(L/g)</dt><dd id="r-T0">0.00 s</dd></div>
+          <div><dt>각도 보정한 주기</dt><dd id="r-Te">0.00 s</dd></div>
+          <div><dt>시뮬레이션에서 잰 주기</dt><dd id="r-Tm">측정 중…</dd></div>
+          <div><dt>진동수 f</dt><dd id="r-f">0.00 Hz</dd></div>
+          <div><dt>각진동수 ω = √(g/L)</dt><dd id="r-w">0.00 rad/s</dd></div>
+        </dl>
+
+        <p class="formula">
+          <span>a = −g sinθ</span>
+          <span>sinθ ≈ θ</span>
+          <span>T = 2π√(L/g)</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">원운동의 화살표 길이는 방향을 보여 주기 위한 것으로 값의 크기와 비례하지 않습니다. 진자 시뮬레이션은 sinθ를 θ로 바꾸지 않고 운동방정식 θ'' = −(g/L) sinθ를 그대로 계산하며, 잰 주기는 추가 평형점을 같은 방향으로 두 번 지나는 시간 간격입니다.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif";
+  const MONO = "'JetBrains Mono',ui-monospace,Menlo,monospace";
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (id) => document.getElementById(id);
+
+  const C = {};
+  function readColors() {
+    const s = getComputedStyle(document.documentElement);
+    ['fg', 'muted', 'line', 'accent', 'canvas', 'axis', 'bob', 'vel', 'force', 'grav', 'proj'].forEach((k) => {
+      C[k] = s.getPropertyValue('--' + k).trim();
+    });
+  }
+  readColors();
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  function fit(cv, aspect) {
+    const w = cv.clientWidth;
+    if (w < 10) return null;
+    const h = w * aspect;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(pw / w, 0, 0, ph / h, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = C.canvas;
+    ctx.fillRect(0, 0, w, h);
+    ctx.setLineDash([]);
+    return { ctx, w, h };
+  }
+  function line(ctx, x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  function dot(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+  function label(ctx, s, x, y, col, size, align, font) {
+    ctx.fillStyle = col; ctx.font = (size || 12) + 'px ' + (font || FONT);
+    ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+  }
+  function arrow(ctx, x1, y1, x2, y2, col, lw) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const a = Math.atan2(dy, dx), hs = Math.min(10, len * 0.5);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw || 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - hs * 0.6 * Math.cos(a), y2 - hs * 0.6 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hs * Math.cos(a - 0.45), y2 - hs * Math.sin(a - 0.45));
+    ctx.lineTo(x2 - hs * Math.cos(a + 0.45), y2 - hs * Math.sin(a + 0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---------- 1. circular motion and its shadow ---------- */
+  const ASPECT1 = 0.95;
+  const cv1 = $('cv-circle'), cv2 = $('cv-shm');
+  cv1.style.aspectRatio = '1 / ' + ASPECT1;
+  cv2.style.aspectRatio = '1 / ' + ASPECT1;
+  const S = { A: 1.0, w: 1.5, th: 0, t: 0, hist: [], play: !REDUCE };
+  const chkVec = $('chk-vec');
+
+  $('in-w').addEventListener('input', (e) => { S.w = parseFloat(e.target.value); $('o-w').textContent = S.w.toFixed(1) + ' rad/s'; });
+  $('in-A').addEventListener('input', (e) => { S.A = parseFloat(e.target.value); $('o-A').textContent = S.A.toFixed(1) + ' m'; });
+  $('btn-play1').textContent = S.play ? '일시정지' : '재생';
+  $('btn-play1').addEventListener('click', function () { S.play = !S.play; this.textContent = S.play ? '일시정지' : '재생'; });
+  $('btn-reset1').addEventListener('click', () => { S.th = 0; S.t = 0; S.hist = []; });
+
+  function step1(dt) {
+    if (!S.play) return;
+    S.th += S.w * dt;
+    S.t += dt;
+    S.hist.push([S.t, S.A * Math.cos(S.th)]);
+    while (S.hist.length && S.hist[0][0] < S.t - 12) S.hist.shift();
+  }
+
+  function drawCircle() {
+    const f = fit(cv1, ASPECT1);
+    if (!f) return;
+    const { ctx, w, h } = f;
+    const cx = w / 2, cy = h / 2;
+    const rmax = Math.min(w, h) * 0.36;
+    const r = rmax * S.A / 2;
+
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
+    line(ctx, cx - rmax * 1.12, cy, cx + rmax * 1.12, cy);
+    line(ctx, cx, cy - rmax * 1.12, cx, cy + rmax * 1.12);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+
+    const bx = cx + r * Math.cos(S.th), by = cy - r * Math.sin(S.th);
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; line(ctx, cx, cy, bx, by);
+    ctx.strokeStyle = C.proj; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); line(ctx, bx, by, bx, cy); ctx.setLineDash([]);
+
+    if (chkVec.checked) {
+      const vl = rmax * 0.45, al = rmax * 0.3;
+      arrow(ctx, bx, by, bx - Math.sin(S.th) * vl, by - Math.cos(S.th) * vl, C.vel, 2);
+      const dx = cx - bx, dy = cy - by, d = Math.hypot(dx, dy) || 1;
+      arrow(ctx, bx, by, bx + dx / d * al, by + dy / d * al, C.force, 2);
+    }
+    dot(ctx, bx, by, Math.max(6, rmax * 0.05), C.bob);
+    dot(ctx, bx, cy, 5, C.proj);
+
+    label(ctx, '반지름 A = ' + S.A.toFixed(1) + ' m', 10, 16, C.muted, 12);
+    label(ctx, 'x', cx + rmax * 1.12 - 2, cy - 11, C.muted, 12, 'right', MONO);
+  }
+
+  function drawGraph() {
+    const f = fit(cv2, ASPECT1);
+    if (!f) return;
+    const { ctx, w, h } = f;
+    const pl = 40, pr = w - 14, pt = 22, pb = h - 46;
+    const pw = pr - pl, cy = (pt + pb) / 2, ymax = 2.2, ys = ((pb - pt) / 2) / ymax;
+    const T = TAU / S.w;
+    const W = Math.min(8, Math.max(3, 2 * T));
+    const tx = (ti) => pl + (ti - (S.t - W)) / W * pw;
+
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
+    line(ctx, pl, cy, pr, cy); line(ctx, pl, pt, pl, pb);
+    ctx.setLineDash([4, 4]);
+    line(ctx, pl, cy - S.A * ys, pr, cy - S.A * ys);
+    line(ctx, pl, cy + S.A * ys, pr, cy + S.A * ys);
+    ctx.setLineDash([]);
+    label(ctx, '+A', pl - 6, cy - S.A * ys, C.muted, 11, 'right');
+    label(ctx, '−A', pl - 6, cy + S.A * ys, C.muted, 11, 'right');
+    label(ctx, '0', pl - 6, cy, C.muted, 11, 'right');
+    label(ctx, 'x (m)', pl, 9, C.muted, 11, 'left');
+    label(ctx, 't', pr, cy + 12, C.muted, 11, 'right', MONO);
+
+    ctx.strokeStyle = C.bob; ctx.lineWidth = 2; ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < S.hist.length; i++) {
+      const p = S.hist[i];
+      if (p[0] < S.t - W) continue;
+      const X = tx(p[0]), Y = cy - p[1] * ys;
+      if (!started) { ctx.moveTo(X, Y); started = true; } else { ctx.lineTo(X, Y); }
+    }
+    ctx.stroke();
+    dot(ctx, pr, cy - S.A * Math.cos(S.th) * ys, 5, C.proj);
+
+    if (T <= W * 0.98) {
+      const xa = tx(S.t - T), yb = pb + 16;
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+      line(ctx, xa, yb, pr, yb); line(ctx, xa, yb - 5, xa, yb + 5); line(ctx, pr, yb - 5, pr, yb + 5);
+      label(ctx, '주기 T = ' + T.toFixed(2) + ' s', (xa + pr) / 2, yb + 16, C.muted, 12, 'center');
+    }
+  }
+
+  const r1 = { th: $('r-th'), x: $('r-x'), v: $('r-v'), a: $('r-a'), T: $('r-T') };
+  function readout1() {
+    const x = S.A * Math.cos(S.th);
+    r1.th.textContent = (((S.th * 180 / Math.PI) % 360 + 360) % 360).toFixed(0) + '°';
+    r1.x.textContent = x.toFixed(2) + ' m';
+    r1.v.textContent = (-S.A * S.w * Math.sin(S.th)).toFixed(2) + ' m/s';
+    r1.a.textContent = (-S.w * S.w * x).toFixed(2) + ' m/s²';
+    r1.T.textContent = (TAU / S.w).toFixed(2) + ' s';
+  }
+
+  /* ---------- 2. pendulum ---------- */
+  const ASPECT3 = 1.0;
+  const cv3 = $('cv-pend');
+  cv3.style.aspectRatio = '1 / ' + ASPECT3;
+  const P = { L: 1.0, g: 9.8, th0: 10, m: 1.0, th: 0, om: 0, t: 0, lastUp: null, meas: null, play: !REDUCE };
+  const chkForce = $('chk-force');
+  const chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+
+  function resetP() {
+    P.th = P.th0 * Math.PI / 180; P.om = 0; P.t = 0; P.lastUp = null; P.meas = null;
+  }
+  function syncChips() {
+    chips.forEach((b) => b.setAttribute('aria-pressed', Math.abs(parseFloat(b.dataset.g) - P.g) < 0.005 ? 'true' : 'false'));
+  }
+  function setG(v) {
+    P.g = v; $('in-g').value = String(v); $('o-g').textContent = v.toFixed(2) + ' m/s²'; syncChips(); resetP();
+  }
+  $('in-L').addEventListener('input', (e) => { P.L = parseFloat(e.target.value); $('o-L').textContent = P.L.toFixed(2) + ' m'; resetP(); });
+  $('in-th0').addEventListener('input', (e) => { P.th0 = parseFloat(e.target.value); $('o-th0').textContent = P.th0.toFixed(0) + '°'; resetP(); });
+  $('in-g').addEventListener('input', (e) => setG(parseFloat(e.target.value)));
+  $('in-m').addEventListener('input', (e) => { P.m = parseFloat(e.target.value); $('o-m').textContent = P.m.toFixed(1) + ' kg'; });
+  chips.forEach((b) => b.addEventListener('click', () => setG(parseFloat(b.dataset.g))));
+  $('btn-play2').textContent = P.play ? '일시정지' : '재생';
+  $('btn-play2').addEventListener('click', function () { P.play = !P.play; this.textContent = P.play ? '일시정지' : '재생'; });
+  $('btn-reset2').addEventListener('click', resetP);
+
+  function stepP(dt) {
+    if (!P.play) return;
+    const n = Math.max(1, Math.ceil(dt / 0.002));
+    const hh = dt / n, k = P.g / P.L;
+    for (let i = 0; i < n; i++) {
+      const a = -k * Math.sin(P.th);
+      const th1 = P.th + P.om * hh + 0.5 * a * hh * hh;
+      const a2 = -k * Math.sin(th1);
+      const om1 = P.om + 0.5 * (a + a2) * hh;
+      if (P.th < 0 && th1 >= 0) {
+        const tc = P.t + hh * (-P.th) / (th1 - P.th);
+        if (P.lastUp !== null) P.meas = tc - P.lastUp;
+        P.lastUp = tc;
+      }
+      P.th = th1; P.om = om1; P.t += hh;
+    }
+  }
+
+  function drawPend() {
+    const f = fit(cv3, ASPECT3);
+    if (!f) return;
+    const { ctx, w, h } = f;
+    const px = w / 2, py = 30;
+    const maxPx = h - py - Math.min(110, h * 0.26);
+    const Lpx = P.L / 3 * maxPx;
+    const th = P.th, th0 = P.th0 * Math.PI / 180;
+
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 3; line(ctx, px - 44, py - 3, px + 44, py - 3);
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    line(ctx, px, py, px, py + Lpx + 22);
+    ctx.beginPath(); ctx.arc(px, py, Lpx, Math.PI / 2 - th0, Math.PI / 2 + th0); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const s = Math.sin(th), c = Math.cos(th);
+    const bx = px + Lpx * s, by = py + Lpx * c;
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; line(ctx, px, py, bx, by);
+
+    if (Math.abs(th) > 0.035) {
+      const ar = Math.min(Lpx * 0.35, 46);
+      const a1 = Math.PI / 2 - th, a2 = Math.PI / 2;
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px, py, ar, Math.min(a1, a2), Math.max(a1, a2)); ctx.stroke();
+      const am = Math.PI / 2 - th / 2;
+      label(ctx, 'θ', px + (ar + 10) * Math.cos(am), py + (ar + 10) * Math.sin(am), C.muted, 12, 'center');
+    }
+
+    dot(ctx, px, py, 4, C.muted);
+    dot(ctx, bx, by, 7 + 3 * P.m, C.bob);
+
+    if (chkForce.checked) {
+      const F = Math.min(h * 0.17, 80);
+      const cosX = bx + s * F * c, cosY = by + c * F * c;
+      const sinX = bx - c * F * s, sinY = by + s * F * s;
+      arrow(ctx, bx, by, cosX, cosY, C.vel, 2);
+      arrow(ctx, bx, by, sinX, sinY, C.force, 2.5);
+      arrow(ctx, bx, by, bx, by + F, C.grav, 2);
+      label(ctx, 'mg', bx + 8, by + F + 2, C.grav, 12, 'left');
+      if (F * Math.abs(s) > 26) {
+        label(ctx, 'mg sinθ', sinX + (sinX < bx ? -6 : 6), sinY + 4, C.force, 12, sinX < bx ? 'right' : 'left');
+      }
+      if (F * Math.abs(c) > 26 && Math.abs(s) > 0.2) {
+        label(ctx, 'mg cosθ', cosX + (cosX < bx ? -6 : 6), cosY + 4, C.vel, 12, cosX < bx ? 'right' : 'left');
+      }
+    }
+    label(ctx, 't = ' + P.t.toFixed(2) + ' s', 10, 16, C.muted, 12, 'left', MONO);
+  }
+
+  function agm(a, b) {
+    for (let i = 0; i < 24; i++) { const an = (a + b) / 2; b = Math.sqrt(a * b); a = an; }
+    return a;
+  }
+  const r2 = { T0: $('r-T0'), Te: $('r-Te'), Tm: $('r-Tm'), f: $('r-f'), w: $('r-w') };
+  function readout2() {
+    const T0 = TAU * Math.sqrt(P.L / P.g);
+    const Te = T0 / agm(1, Math.cos(P.th0 * Math.PI / 360));
+    const err = (Te / T0 - 1) * 100;
+    r2.T0.textContent = T0.toFixed(3) + ' s';
+    r2.Te.textContent = Te.toFixed(3) + ' s (' + (err >= 0 ? '+' : '') + err.toFixed(2) + '%)';
+    r2.Tm.textContent = P.meas === null ? '측정 중…' : P.meas.toFixed(3) + ' s';
+    r2.f.textContent = (1 / T0).toFixed(3) + ' Hz';
+    r2.w.textContent = Math.sqrt(P.g / P.L).toFixed(3) + ' rad/s';
+  }
+
+  /* ---------- loop ---------- */
+  let last = null;
+  function frame(ts) {
+    if (last === null) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000);
+    last = ts;
+    step1(dt); stepP(dt);
+    readout1(); readout2();
+    drawCircle(); drawGraph(); drawPend();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
