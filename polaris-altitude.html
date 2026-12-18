@@ -136,17 +136,20 @@ function person(g,x,y,ang,scale,pointAng){ // ang: 서 있는 방향(화면 각�
 // ---------- 왼쪽: 우주에서 본 지구 ----------
 function drawSpace(){
   const s=$('space');s.replaceChildren();
-  const cx=250,cy=330,R=170,phi=lat*D;
+  const cx=250,cy=378,R=156,phi=lat*D;
   const C=getComputedStyle(document.documentElement);
   const red='#d8402f';
   // 북극성 빛 (자전축과 평행, 위에서 아래로)
-  s.append(star(470,52,16,red));
-  s.append(el('text',{x:492,y:58,'font-size':17,'font-weight':700,fill:red},'북극성'));
-  s.append(el('text',{x:492,y:78,'font-size':12,fill:'currentColor',opacity:.7},'아주 멀리 있음'));
   const P=[cx+R*Math.cos(phi),cy-R*Math.sin(phi)];
+  { // 북극성: 관측자가 바라보는 선의 끝 (아주 멀리 있으므로 바로 위쪽)
+    const left=P[0]>470, tx=P[0]+(left?-24:24), an=left?'end':'start';
+    s.append(star(P[0],76,18,red));
+    s.append(el('text',{x:tx,y:76,'font-size':17,'font-weight':700,fill:red,'text-anchor':an},'북극성'));
+    s.append(el('text',{x:tx,y:96,'font-size':12,fill:'currentColor',opacity:.7,'text-anchor':an},'아주 멀리 있음'));
+  }
   if($('ckRays').checked){
     for(const x of [70,130,190,310,370,430,500,560]){
-      s.append(el('line',{x1:x,y1:96,x2:x,y2:x>cx-R&&x<cx+R?cy-Math.sqrt(Math.max(0,R*R-(x-cx)**2))-4:540,stroke:red,'stroke-width':1.2,opacity:.35,'stroke-dasharray':'2 5'}));
+      s.append(el('line',{x1:x,y1:110,x2:x,y2:x>cx-R&&x<cx+R?cy-Math.sqrt(Math.max(0,R*R-(x-cx)**2))-4:540,stroke:red,'stroke-width':1.2,opacity:.35,'stroke-dasharray':'2 5'}));
     }
   }
   // 지구
@@ -158,7 +161,7 @@ function drawSpace(){
   if($('ckGrid').checked){for(let k=-60;k<=60;k+=30){if(!k)continue;const y=cy-R*Math.sin(k*D),hw=R*Math.cos(k*D);s.append(el('line',{x1:cx-hw,y1:y,x2:cx+hw,y2:y,stroke:'#24406e','stroke-width':1,opacity:.35}));s.append(el('text',{x:cx-hw-6,y:y+4,'text-anchor':'end','font-size':11,fill:'currentColor',opacity:.6},`${Math.abs(k)}°${k>0?'N':'S'}`))}}
   // 자전축과 적도
   s.append(el('line',{x1:cx,y1:cy-R-44,x2:cx,y2:cy+R+24,stroke:'#24406e','stroke-width':2,'stroke-dasharray':'7 5'}));
-  s.append(el('text',{x:cx+8,y:cy-R-30,'font-size':13,'font-weight':700,fill:'currentColor'},'자전축 (북극)'));
+  s.append(el('text',{x:cx-8,y:cy-R-30,'font-size':13,'font-weight':700,fill:'currentColor','text-anchor':'end'},'자전축 (북극)'));
   s.append(el('line',{x1:cx-R,y1:cy,x2:cx+R+20,y2:cy,stroke:'#24406e','stroke-width':1.5,'stroke-dasharray':'4 4'}));
   s.append(el('text',{x:cx-R+6,y:cy-6,'font-size':12,fill:'#24406e','font-weight':700},'적도'));
   // 위도 각 (지구 중심)
@@ -182,7 +185,7 @@ function drawSpace(){
     const am=(aT+Math.PI/2)/2;s.append(el('text',{x:P[0]+54*Math.cos(am)-14,y:P[1]-54*Math.sin(am)+5,'font-size':15,'font-weight':900,fill:red},`${f1(lat)}°`))}
   person(s,P[0],P[1],Math.atan2(-ze[1],ze[0]),0.55,Math.PI/2);
   s.append(el('circle',{cx:P[0],cy:P[1],r:4,fill:'#111827'}));
-  if(!visible)s.append(el('text',{x:300,y:548,'text-anchor':'middle','font-size':14,'font-weight':700,fill:red},'북극성 방향이 땅속을 향함 → 보이지 않음'));
+  if(!visible)s.append(el('text',{x:300,y:552,'text-anchor':'middle','font-size':14,'font-weight':700,fill:red},'북극성 방향이 땅속을 향함 → 보이지 않음'));
 }
 
 // ---------- 오른쪽: 관측자가 본 하늘 ----------
