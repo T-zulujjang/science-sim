@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="관측자의 위도를 바꾸며 북극성의 고도가 어떻게 달라지는지, 우주에서 본 지구와 관측자가 본 하늘을 나란히 놓고 비교합니다. 북극성의 고도는 그 지역의 위도와 같습니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="위도에 따른 북극성의 고도">
+<meta property="og:description" content="관측자의 위도를 바꾸며 북극성의 고도가 어떻게 달라지는지, 우주에서 본 지구와 관측자가 본 하늘을 나란히 놓고 비교합니다. 북극성의 고도는 그 지역의 위도와 같습니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/polaris-altitude.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/polaris-altitude.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위도에 따른 북극성의 고도</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;--accent:#d8402f;--chip:#f3f5f8;--sky:#dfe6ff;--sky2:#c9d3fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35;--sky:#1b2237;--sky2:#232c48}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35;--sky:#1b2237;--sky2:#232c48}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 32px}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.box{position:relative;background:var(--sky);border-radius:16px;overflow:hidden}
+.box svg{display:block;width:100%;height:auto}
+.tag{position:absolute;left:12px;top:10px;background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:14px 0 4px}
+.big .n{font-size:40px;font-weight:900;line-height:1}
+.big .n small{font-size:16px;font-weight:700;color:var(--sub);margin-right:6px}
+.big .eq{font-size:30px;font-weight:900;color:var(--sub)}
+.msg{font-size:16px;line-height:1.6;margin:6px 0 0}
+.msg b{color:var(--accent)}
+.panel{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:64px}
+button{font:inherit;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.slider{flex:1;min-width:240px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.slider input{flex:1;accent-color:var(--accent);height:28px}
+.slider output{min-width:64px;text-align:right;font-size:18px}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:32px}
+label.ck input{width:18px;height:18px;accent-color:var(--accent)}
+.why{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.why h2{font-size:17px;margin:0 0 8px}
+.why ol{margin:0;padding-left:20px;line-height:1.75;font-size:15px}
+svg text{font-family:'Noto Sans KR',system-ui,sans-serif}
+@media (max-width:760px){.stage{grid-template-columns:1fr}h1{font-size:22px}.big .n{font-size:32px}.lab{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">천체의 운동 · 북극성의 고도</div>
+<h1>위도에 따라 달라지는 북극성의 고도</h1>
+
+<div class="stage">
+  <div class="box">
+    <svg id="space" viewBox="0 0 600 560" role="img" aria-label="우주에서 본 지구와 관측자, 북극성에서 오는 평행한 빛"></svg>
+    <div class="tag">우주에서 본 지구</div>
+  </div>
+  <div class="box">
+    <svg id="local" viewBox="0 0 600 560" role="img" aria-label="관측자가 본 북쪽 하늘과 북극성의 고도"></svg>
+    <div class="tag">관측자가 본 북쪽 하늘</div>
+  </div>
+</div>
+
+<div class="big">
+  <div class="n"><small>위도</small><span id="vLat">37.6°N</span></div>
+  <div class="eq">=</div>
+  <div class="n"><small>북극성 고도</small><span id="vAlt">37.6°</span></div>
+</div>
+<p class="msg" id="msg"></p>
+
+<div class="panel">
+  <div class="row">
+    <span class="lab">위도</span>
+    <div class="slider">90°S<input type="range" id="lat" min="-90" max="90" step="0.1" value="37.6" aria-label="관측자의 위도">90°N<output id="latOut">37.6°N</output></div>
+    <button id="play">▶ 북극↔적도 움직이기</button>
+  </div>
+  <div class="row" id="places">
+    <span class="lab">장소</span>
+  </div>
+  <div class="row">
+    <span class="lab">보기</span>
+    <label class="ck"><input type="checkbox" id="ckRays" checked> 평행한 북극성 빛</label>
+    <label class="ck"><input type="checkbox" id="ckLat" checked> 지구 중심의 위도 각</label>
+    <label class="ck"><input type="checkbox" id="ckRight" checked> 직각 표시</label>
+    <label class="ck"><input type="checkbox" id="ckGrid"> 위도선</label>
+  </div>
+</div>
+
+<div class="why">
+  <h2>왜 북극성의 고도는 위도와 같을까?</h2>
+  <ol>
+    <li>북극성은 지구 자전축을 북쪽으로 늘린 방향 가까이에 있고, 아주 멀리 있습니다(약 430광년). 그래서 북극성 빛은 지구 어디에나 <b>자전축과 평행하게</b> 들어옵니다.</li>
+    <li>관측자의 지평선은 그 지점에서 지구에 접하는 면이라 지구 중심과 관측자를 잇는 선(천정 방향)과 <b>직각</b>입니다.</li>
+    <li>자전축은 적도면과 직각입니다. 직각을 이루는 두 쌍의 선이 있으니, 지평선과 북극성 방향 사이의 각(고도)은 적도면과 관측자 사이의 각(위도)과 같습니다.</li>
+    <li>그래서 북극에서는 북극성이 머리 위(90°)에, 적도에서는 지평선(0°)에 있고, 남반구에서는 지평선 아래에 있어 보이지 않습니다.</li>
+  </ol>
+</div>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const D=Math.PI/180;
+const PLACES=[['북극',90],['오슬로',59.9],['서울',37.6],['제주',33.5],['카이로',30.0],['싱가포르',1.3],['적도',0],['시드니',-33.9]];
+let lat=37.6, playing=false, pdir=-1;
+
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+const f1=x=>(Math.round(x*10)/10).toFixed(1).replace(/\.0$/,'');
+const latTxt=v=>Math.abs(v)<0.05?'0°':`${f1(Math.abs(v))}°${v>0?'N':'S'}`;
+const arcPath=(cx,cy,r,a0,a1)=>{ // 화면 각도(라디안, 반시계 +)
+  const x0=cx+r*Math.cos(a0),y0=cy-r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1);
+  const large=Math.abs(a1-a0)>Math.PI?1:0, sweep=a1>a0?0:1;
+  return `M${x0} ${y0}A${r} ${r} 0 ${large} ${sweep} ${x1} ${y1}`};
+const star=(x,y,r,fill)=>{let d='';for(let k=0;k<10;k++){const rr=k%2?r*0.45:r,a=-Math.PI/2+k*Math.PI/5;d+=(k?'L':'M')+(x+rr*Math.cos(a)).toFixed(1)+' '+(y+rr*Math.sin(a)).toFixed(1)}return el('path',{d:d+'Z',fill})};
+const rightMark=(x,y,ux,uy,vx,vy,s,stroke)=>el('path',{d:`M${x+ux*s} ${y+uy*s}L${x+ux*s+vx*s} ${y+uy*s+vy*s}L${x+vx*s} ${y+vy*s}`,fill:'none',stroke,'stroke-width':1.5});
+function person(g,x,y,ang,scale,pointAng){ // ang: 서 있는 방향(화면 각도), pointAng: 팔 방향
+  const gg=el('g',{transform:`translate(${x} ${y}) rotate(${90-ang/D}) scale(${scale})`});
+  // 몸은 위(-y)로 서 있도록 그림
+  gg.append(el('rect',{x:-4,y:-22,width:8,height:22,rx:3,fill:'#2f4f8a'}));
+  gg.append(el('path',{d:'M-9 -22 L9 -22 L7 -44 L-7 -44Z',fill:'#f5f7fb',stroke:'#9aa6bd','stroke-width':1}));
+  gg.append(el('circle',{cx:0,cy:-53,r:9,fill:'#f1c9a0'}));
+  gg.append(el('path',{d:'M-9 -55 Q0 -68 9 -55 Q6 -61 0 -61 Q-6 -61 -9 -55Z',fill:'#4a3a32'}));
+  const la=Math.PI/2+(pointAng-ang); // 몸 기준 팔 방향
+  gg.append(el('line',{x1:0,y1:-40,x2:24*Math.cos(la),y2:-40-24*Math.sin(la),stroke:'#f1c9a0','stroke-width':5,'stroke-linecap':'round'}));
+  g.append(gg);
+}
+
+// ---------- 왼쪽: 우주에서 본 지구 ----------
+function drawSpace(){
+  const s=$('space');s.replaceChildren();
+  const cx=250,cy=330,R=170,phi=lat*D;
+  const C=getComputedStyle(document.documentElement);
+  const red='#d8402f';
+  // 북극성 빛 (자전축과 평행, 위에서 아래로)
+  s.append(star(470,52,16,red));
+  s.append(el('text',{x:492,y:58,'font-size':17,'font-weight':700,fill:red},'북극성'));
+  s.append(el('text',{x:492,y:78,'font-size':12,fill:'currentColor',opacity:.7},'아주 멀리 있음'));
+  const P=[cx+R*Math.cos(phi),cy-R*Math.sin(phi)];
+  if($('ckRays').checked){
+    for(const x of [70,130,190,310,370,430,500,560]){
+      s.append(el('line',{x1:x,y1:96,x2:x,y2:x>cx-R&&x<cx+R?cy-Math.sqrt(Math.max(0,R*R-(x-cx)**2))-4:540,stroke:red,'stroke-width':1.2,opacity:.35,'stroke-dasharray':'2 5'}));
+    }
+  }
+  // 지구
+  const defs=el('defs');const gr=el('radialGradient',{id:'oc',cx:'38%',cy:'35%',r:'75%'});
+  gr.append(el('stop',{offset:'0','stop-color':'#bfe6ff'}));gr.append(el('stop',{offset:'1','stop-color':'#4f8fd8'}));defs.append(gr);s.append(defs);
+  s.append(el('circle',{cx,cy,r:R,fill:'url(#oc)',stroke:'#24406e','stroke-width':2}));
+  // 대륙 느낌의 얼룩 (모식)
+  s.append(el('path',{d:`M${cx-60} ${cy-120} q40 -30 80 -10 q30 25 10 55 q-40 20 -70 -5 q-30 -15 -20 -40Z M${cx+40} ${cy+20} q40 -10 60 20 q10 40 -20 70 q-30 10 -45 -20 q-10 -40 5 -70Z M${cx-120} ${cy+10} q30 -20 55 5 q10 35 -25 50 q-35 -5 -30 -55Z`,fill:'#9fcf8a',opacity:.75}));
+  if($('ckGrid').checked){for(let k=-60;k<=60;k+=30){if(!k)continue;const y=cy-R*Math.sin(k*D),hw=R*Math.cos(k*D);s.append(el('line',{x1:cx-hw,y1:y,x2:cx+hw,y2:y,stroke:'#24406e','stroke-width':1,opacity:.35}));s.append(el('text',{x:cx-hw-6,y:y+4,'text-anchor':'end','font-size':11,fill:'currentColor',opacity:.6},`${Math.abs(k)}°${k>0?'N':'S'}`))}}
+  // 자전축과 적도
+  s.append(el('line',{x1:cx,y1:cy-R-44,x2:cx,y2:cy+R+24,stroke:'#24406e','stroke-width':2,'stroke-dasharray':'7 5'}));
+  s.append(el('text',{x:cx+8,y:cy-R-30,'font-size':13,'font-weight':700,fill:'currentColor'},'자전축 (북극)'));
+  s.append(el('line',{x1:cx-R,y1:cy,x2:cx+R+20,y2:cy,stroke:'#24406e','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+  s.append(el('text',{x:cx-R+6,y:cy-6,'font-size':12,fill:'#24406e','font-weight':700},'적도'));
+  // 위도 각 (지구 중심)
+  if($('ckLat').checked){
+    s.append(el('line',{x1:cx,y1:cy,x2:P[0],y2:P[1],stroke:'#1f6f43','stroke-width':2.5}));
+    if(Math.abs(lat)>0.5)s.append(el('path',{d:arcPath(cx,cy,46,0,phi),fill:'none',stroke:'#1f6f43','stroke-width':2.5}));
+    s.append(el('text',{x:cx+58*Math.cos(phi/2)+4,y:cy-58*Math.sin(phi/2)+5,'font-size':15,'font-weight':900,fill:'#1f6f43'},`위도 ${latTxt(lat)}`));
+    if($('ckRight').checked){s.append(rightMark(cx,cy,1,0,0,-1,12,'#24406e'))}
+  }
+  // 지평선 (접선)
+  const tn=[-Math.sin(phi),-Math.cos(phi)], ze=[Math.cos(phi),-Math.sin(phi)];
+  s.append(el('line',{x1:P[0]-tn[0]*95,y1:P[1]-tn[1]*95,x2:P[0]+tn[0]*95,y2:P[1]+tn[1]*95,stroke:'#111827','stroke-width':3}));
+  s.append(el('text',{x:P[0]+tn[0]*100+(tn[0]>=0?4:-4),y:P[1]+tn[1]*100+4,'font-size':12,'font-weight':700,fill:'currentColor','text-anchor':tn[0]>=0?'start':'end'},'지평선(북)'));
+  if($('ckRight').checked)s.append(rightMark(P[0],P[1],tn[0],tn[1],ze[0],ze[1],11,'#111827'));
+  // 북극성 방향 (위쪽)
+  const visible=lat>0.05;
+  s.append(el('line',{x1:P[0],y1:P[1],x2:P[0],y2:96,stroke:red,'stroke-width':2.5,'stroke-dasharray':visible?'':'6 5',opacity:visible?1:.6}));
+  // 고도 각
+  const aT=Math.atan2(-tn[1],tn[0]);
+  if(Math.abs(lat)>0.5){s.append(el('path',{d:arcPath(P[0],P[1],38,aT,Math.PI/2),fill:'none',stroke:red,'stroke-width':2.5}));
+    const am=(aT+Math.PI/2)/2;s.append(el('text',{x:P[0]+54*Math.cos(am)-14,y:P[1]-54*Math.sin(am)+5,'font-size':15,'font-weight':900,fill:red},`${f1(lat)}°`))}
+  person(s,P[0],P[1],Math.atan2(-ze[1],ze[0]),0.55,Math.PI/2);
+  s.append(el('circle',{cx:P[0],cy:P[1],r:4,fill:'#111827'}));
+  if(!visible)s.append(el('text',{x:300,y:548,'text-anchor':'middle','font-size':14,'font-weight':700,fill:red},'북극성 방향이 땅속을 향함 → 보이지 않음'));
+}
+
+// ---------- 오른쪽: 관측자가 본 하늘 ----------
+function drawLocal(){
+  const s=$('local');s.replaceChildren();
+  const ox=230,oy=420,r=290,phi=lat*D,red='#d8402f';
+  // 하늘 돔과 땅
+  s.append(el('path',{d:`M${ox-r} ${oy}A${r} ${r} 0 0 1 ${ox+r} ${oy}`,fill:'var(--sky2)',stroke:'none'}));
+  s.append(el('rect',{x:0,y:oy,width:600,height:160,fill:'#8fb27a'}));
+  s.append(el('rect',{x:0,y:oy,width:600,height:160,fill:'#000',opacity:.08}));
+  s.append(el('line',{x1:0,y1:oy,x2:600,y2:oy,stroke:'#111827','stroke-width':3}));
+  for(let a=15;a<180;a+=15){const ang=a*D,x1=ox+r*Math.cos(ang),y1=oy-r*Math.sin(ang),x2=ox+(r-(a%45?8:16))*Math.cos(ang),y2=oy-(r-(a%45?8:16))*Math.sin(ang);s.append(el('line',{x1,y1,x2,y2,stroke:'currentColor',opacity:.4}))}
+  s.append(el('text',{x:ox,y:oy-r-10,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'currentColor'},'천정 (90°)'));
+  s.append(el('text',{x:ox+r+8,y:oy+24,'text-anchor':'end','font-size':16,'font-weight':900,fill:'currentColor'},'북'));
+  s.append(el('text',{x:ox-r+4,y:oy+24,'font-size':16,'font-weight':900,fill:'currentColor'},'남'));
+  if($('ckRight').checked)s.append(rightMark(ox,oy,1,0,0,-1,14,'currentColor'));
+  s.append(el('line',{x1:ox,y1:oy,x2:ox,y2:oy-r,stroke:'currentColor','stroke-width':1,opacity:.35,'stroke-dasharray':'3 5'}));
+  // 북극성
+  const up=lat>0.05, rs=up?r*0.92:r*0.38, sx=ox+rs*Math.cos(phi), sy=oy-rs*Math.sin(phi);
+  s.append(el('line',{x1:ox,y1:oy,x2:sx,y2:sy,stroke:red,'stroke-width':3,'stroke-dasharray':up?'':'7 6',opacity:up?1:.6}));
+  if(Math.abs(lat)>0.5){s.append(el('path',{d:arcPath(ox,oy,90,0,phi),fill:'none',stroke:red,'stroke-width':3}));
+    s.append(el('text',{x:lat<0?ox+100:ox+112*Math.cos(phi/2),y:lat<0?oy-12:oy-112*Math.sin(phi/2)+6,'font-size':22,'font-weight':900,fill:red},`${f1(lat)}°`))}
+  s.append(star(sx,sy,18,up?red:'#a33'));
+  s.append(el('text',{x:sx+(lat>70?-24:up?16:24),y:up?sy-16:sy+6,'font-size':16,'font-weight':700,fill:up?red:'#7a1d12','text-anchor':lat>70?'end':'start'},up?'북극성':'북극성 (지평선 아래)'));
+  // 사람
+  person(s,ox,oy,Math.PI/2,1.4,phi);
+  // 땅 위 글
+  s.append(el('text',{x:300,y:540,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#1f2937'},up?`북쪽 지평선에서 ${f1(lat)}° 올려다본 곳`:'남반구에서는 북극성을 볼 수 없음'));
+}
+
+function update(){
+  $('latOut').textContent=latTxt(lat);$('vLat').textContent=latTxt(lat);
+  $('vAlt').textContent=lat>0.05?`${f1(lat)}°`:(lat<-0.05?`${f1(lat)}° (안 보임)`:'0° (지평선)');
+  const near=PLACES.find(p=>Math.abs(p[1]-lat)<0.06);
+  const m=$('msg');
+  if(lat>=89.95)m.innerHTML='<b>북극</b>에서는 북극성이 머리 위 천정에 있습니다. 고도 90°입니다.';
+  else if(lat>0.05)m.innerHTML=`${near?`<b>${near[0]}</b>(`:''}북위 ${f1(lat)}°${near?')':''}에서는 북쪽 지평선에서 <b>${f1(lat)}°</b> 위에 북극성이 보입니다. 북쪽으로 갈수록 높아집니다.`;
+  else if(lat>=-0.05)m.innerHTML='<b>적도</b>에서는 북극성이 북쪽 지평선에 걸려 있습니다. 고도 0°입니다.';
+  else m.innerHTML=`남위 ${f1(-lat)}°에서는 북극성이 지평선 아래 ${f1(-lat)}°에 있어 <b>보이지 않습니다</b>.`;
+  for(const b of document.querySelectorAll('#places button'))b.classList.toggle('on',Math.abs(+b.dataset.v-lat)<0.06);
+  drawSpace();drawLocal();
+}
+for(const [n,v] of PLACES){const b=el('button',{},null);b.textContent=`${n} ${latTxt(v)}`;b.dataset.v=v;b.onclick=()=>{stop();lat=v;$('lat').value=v;update()};$('places').append(b)}
+// el()은 SVG용이라 HTML 버튼으로 다시 생성
+for(const b of [...document.querySelectorAll('#places button')]){const h=document.createElement('button');h.textContent=b.textContent;h.dataset.v=b.dataset.v;h.onclick=b.onclick;b.replaceWith(h)}
+$('lat').oninput=e=>{stop();lat=+e.target.value;update()};
+for(const id of ['ckRays','ckLat','ckRight','ckGrid'])$(id).onchange=update;
+function stop(){playing=false;$('play').textContent='▶ 북극↔적도 움직이기';$('play').classList.remove('on')}
+$('play').onclick=()=>{if(playing){stop();return}playing=true;$('play').textContent='❚❚ 멈춤';$('play').classList.add('on');if(lat<=0)pdir=1;if(lat>=90)pdir=-1;last=performance.now();requestAnimationFrame(tick)};
+let last=0;
+function tick(t){if(!playing)return;const dt=Math.min(0.1,(t-last)/1000);last=t;lat+=pdir*18*dt;if(lat<=0){lat=0;pdir=1}if(lat>=90){lat=90;pdir=-1}$('lat').value=lat;update();requestAnimationFrame(tick)}
+update();
+})();
+</script>
+</body>
+</html>
