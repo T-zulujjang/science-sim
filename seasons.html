@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="지구가 자전축이 기울어진 채 태양 주위를 공전하면서 위치에 따라 태양의 남중 고도와 낮의 길이가 달라져 계절이 바뀌는 모습을 시뮬레이션합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="지구의 공전과 계절의 변화">
+<meta property="og:description" content="지구가 자전축이 기울어진 채 태양 주위를 공전하면서 위치에 따라 태양의 남중 고도와 낮의 길이가 달라져 계절이 바뀌는 모습을 시뮬레이션합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/seasons.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/seasons.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지구의 공전과 계절의 변화</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;--accent:#e0791f;--chip:#f3f5f8;--sky:#dfe9ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35;--sky:#1b2237}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;--chip:#262b35;--sky:#1b2237}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 32px}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.box{position:relative;border-radius:16px;overflow:hidden;background:var(--sky)}
+.box.space{background:#0b1128}
+#orbit{display:block;width:100%;aspect-ratio:640/560;touch-action:none;cursor:grab}
+#orbit:active{cursor:grabbing}
+.box svg{display:block;width:100%;height:auto}
+.tag{position:absolute;left:12px;top:10px;background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;pointer-events:none}
+.box.space .tag{background:rgba(255,255,255,.14)}
+.hint{position:absolute;left:12px;bottom:8px;color:#8f9bb8;font-size:12px;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:26px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub);font-weight:700}
+.stat.season b{color:var(--accent)}
+.msg{font-size:16px;line-height:1.65;margin:12px 0 0}
+.msg b{color:var(--accent)}
+.panel{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:64px}
+button{font:inherit;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.slider{flex:1;min-width:240px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.slider input{flex:1;accent-color:var(--accent);height:28px}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:32px}
+label.ck input{width:18px;height:18px;accent-color:var(--accent)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.chart h3{font-size:15px;margin:0 0 4px}
+.chart svg{display:block;width:100%;height:auto}
+.why{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.why h2{font-size:17px;margin:0 0 8px}
+.why ol{margin:0;padding-left:20px;line-height:1.75;font-size:15px}
+svg text{font-family:'Noto Sans KR',system-ui,sans-serif}
+@media (max-width:900px){.stage,.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat.season{grid-column:1/-1}h1{font-size:22px}.lab{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">지구의 운동 · 계절의 변화</div>
+<h1>지구의 위치에 따라 계절이 바뀌는 까닭</h1>
+
+<div class="stage">
+  <div class="box space">
+    <canvas id="orbit" aria-label="태양 주위를 공전하는 지구. 자전축은 늘 같은 방향을 향합니다."></canvas>
+    <div class="tag">우주에서 본 지구의 공전</div>
+    <div class="hint">좌우로 끌어 돌려 보기 · 궤도 위 지구를 눌러 그 날짜로 이동</div>
+  </div>
+  <div class="box">
+    <svg id="sky" viewBox="0 0 600 560" role="img" aria-label="관측 지점에서 본 정오의 태양 고도와 햇빛이 퍼지는 넓이"></svg>
+    <div class="tag" id="skyTag">서울에서 본 정오의 태양</div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat season"><b id="vSeason">—</b><span id="vDate">—</span></div>
+  <div class="stat"><b id="vAlt">—</b><span>태양의 남중 고도</span></div>
+  <div class="stat"><b id="vDay">—</b><span>낮의 길이</span></div>
+  <div class="stat"><b id="vEnergy">—</b><span>같은 넓이가 받는 햇빛 (정오, 최대=100)</span></div>
+  <div class="stat"><b id="vDist">—</b><span>태양까지 거리</span></div>
+</div>
+<p class="msg" id="msg"></p>
+
+<div class="panel">
+  <div class="row">
+    <span class="lab">날짜</span>
+    <div class="slider">1월<input type="range" id="day" min="0" max="364" step="1" value="171" aria-label="1년 중 날짜">12월</div>
+    <button id="play">▶ 1년 공전</button>
+  </div>
+  <div class="row" id="seasonBtns"><span class="lab">절기</span></div>
+  <div class="row" id="placeBtns"><span class="lab">관측 지점</span></div>
+  <div class="row">
+    <span class="lab">보기</span>
+    <label class="ck"><input type="checkbox" id="ckTilt"> 자전축이 기울어지지 않았다면? (0°)</label>
+    <label class="ck"><input type="checkbox" id="ckLines" checked> 적도·회귀선·극권</label>
+    <label class="ck"><input type="checkbox" id="ckGhost" checked> 절기 위치의 지구</label>
+  </div>
+</div>
+
+<div class="charts">
+  <div class="chart"><h3>1년 동안 태양의 남중 고도</h3><svg id="cAlt" viewBox="0 0 520 210"></svg></div>
+  <div class="chart"><h3>1년 동안 낮의 길이</h3><svg id="cDay" viewBox="0 0 520 210"></svg></div>
+</div>
+
+<div class="why">
+  <h2>계절은 왜 바뀔까?</h2>
+  <ol>
+    <li>지구의 자전축은 공전 궤도면에 수직인 방향에서 <b>23.5° 기울어져</b> 있고, 공전하는 동안 늘 같은 방향(북극성 쪽)을 가리킵니다.</li>
+    <li>그래서 공전 궤도의 위치에 따라 북반구가 태양 쪽으로 기울기도 하고(하지 무렵), 태양 반대쪽으로 기울기도 합니다(동지 무렵).</li>
+    <li>북반구가 태양 쪽으로 기울면 <b>태양의 남중 고도가 높아지고 낮이 길어집니다</b>. 햇빛이 땅에 수직에 가깝게 비춰 좁은 넓이에 모이고, 오래 비추니 기온이 올라가 여름이 됩니다.</li>
+    <li>지구와 태양 사이의 거리는 계절의 원인이 아닙니다. 지구는 오히려 1월 초에 태양과 가장 가깝습니다. 또 남반구는 북반구와 계절이 반대입니다.</li>
+    <li>자전축이 기울어지지 않았다면 1년 내내 남중 고도와 낮의 길이가 같아 계절 변화가 거의 없습니다. ‘자전축이 기울어지지 않았다면?’을 켜서 확인해 보세요.</li>
+  </ol>
+</div>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const D=Math.PI/180, EPS0=23.44;
+const SEASONS=[['춘분',79,'3월 21일'],['하지',171,'6월 21일'],['추분',265,'9월 23일'],['동지',355,'12월 22일']];
+const PLACES=[['서울',37.6],['적도',0],['북극권',66.6],['시드니',-33.9]];
+const MD=[31,28,31,30,31,30,31,31,30,31,30,31];
+let day=171, lat=37.6, place='서울', playing=false, viewAz=0;
+
+const eps=()=>$('ckTilt').checked?0:EPS0;
+const dateTxt=d=>{let m=0;d=Math.round(d);while(m<11&&d>=MD[m]){d-=MD[m];m++}return `${m+1}월 ${d+1}일`};
+const decl=d=>Math.asin(Math.sin(eps()*D)*Math.sin(((d-79)/365.25)*2*Math.PI))/D; // 태양 적위
+const noonAlt=(d,p)=>90-Math.abs(p-decl(d));
+function dayLen(d,p){const x=-Math.tan(p*D)*Math.tan(decl(d)*D);if(x<=-1)return 24;if(x>=1)return 0;return 2*Math.acos(x)/D/15}
+const dist=d=>1-0.0167*Math.cos(2*Math.PI*(d-3)/365.25);
+function season(d,p){const m=+dateTxt(d).split('월')[0];let s=m>=3&&m<=5?'봄':m>=6&&m<=8?'여름':m>=9&&m<=11?'가을':'겨울';
+  if(p<0)s={봄:'가을',여름:'겨울',가을:'봄',겨울:'여름'}[s];return s}
+const hm=h=>{const t=Math.round(h*60);return `${Math.floor(t/60)}시간 ${t%60}분`};
+
+// ---------- 왼쪽: 공전 (캔버스) ----------
+const cv=$('orbit'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1;
+const EL=24*D; // 내려다보는 각
+const ORB=225;
+function basis(){const a=viewAz*D;const right=[Math.cos(a),Math.sin(a),0],fwd=[-Math.sin(a)*Math.cos(EL),Math.cos(a)*Math.cos(EL),-Math.sin(EL)],up=[-Math.sin(a)*Math.sin(EL),Math.cos(a)*Math.sin(EL),Math.cos(EL)];return {right,fwd,up}}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// 지구 위치: 하지에 +X, 반시계(북쪽에서 볼 때)로 공전
+const earthPos=d=>{const t=(d-171)/365.25*2*Math.PI;return [Math.cos(t)*ORB,Math.sin(t)*ORB,0]};
+const axis=()=>[-Math.sin(eps()*D),0,Math.cos(eps()*D)];
+let B, CX, CY, S=1;
+function proj(p){return [CX+dot(p,B.right)*S, CY-dot(p,B.up)*S, dot(p,B.fwd)]}
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+function drawEarth(px,py,rad,P,big){
+  const r=Math.round(rad*dpr),N=2*r+2;off.width=N;off.height=N;
+  const img=octx.createImageData(N,N),a=img.data,ax=axis(),L=Math.hypot(P[0],P[1],P[2]),sd=[-P[0]/L,-P[1]/L,-P[2]/L];
+  const back=[-B.fwd[0],-B.fwd[1],-B.fwd[2]], lines=$('ckLines').checked, e=eps(), th=1.4/r;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const u=(x-r-0.5)/r,v=-(y-r-0.5)/r,q=u*u+v*v;if(q>1)continue;const w=Math.sqrt(1-q);
+    const n=[B.right[0]*u+B.up[0]*v+back[0]*w,B.right[1]*u+B.up[1]*v+back[1]*w,B.right[2]*u+B.up[2]*v+back[2]*w];
+    const lit=dot(n,sd),la=Math.asin(Math.max(-1,Math.min(1,dot(n,ax))));
+    let R=60,G=130,Bl=215;
+    // 위도에 따른 간단한 색 (극지방 흰색)
+    if(Math.abs(la)>70*D){R=225;G=235;Bl=245}
+    let line=0,lc=[255,255,255];
+    if(lines){
+      if(Math.abs(la)<th*1.2){line=1}
+      else if(e>0&&(Math.abs(la-e*D)<th||Math.abs(la+e*D)<th)){line=0.8;lc=[255,210,90]}
+      else if(e>0&&(Math.abs(la-(90-e)*D)<th||Math.abs(la+(90-e)*D)<th)){line=0.8;lc=[160,220,255]}
+    }
+    if(big&&Math.abs(la-lat*D)<th*1.6){line=1;lc=[255,70,60]}
+    if(line){R+=(lc[0]-R)*line;G+=(lc[1]-G)*line;Bl+=(lc[2]-Bl)*line}
+    const s=0.16+0.84*Math.max(0,Math.min(1,(lit+0.04)/0.16))*(0.55+0.45*Math.max(0,lit));
+    const o=(y*N+x)*4;a[o]=R*s;a[o+1]=G*s;a[o+2]=Bl*s;a[o+3]=255*Math.min(1,(1-Math.sqrt(q))*r+0.3);
+  }
+  octx.putImageData(img,0,0);ctx.drawImage(off,px-(r+1)/dpr,py-(r+1)/dpr,N/dpr,N/dpr);
+}
+let ghostHits=[];
+function drawOrbit(){
+  const rc=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);
+  if(rc.width!==W){W=rc.width;H=rc.height;cv.width=W*dpr;cv.height=H*dpr}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  B=basis();S=W/640;CX=W/2;CY=H*0.53;
+  // 별
+  let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(let k=0;k<140;k++){ctx.fillStyle=`rgba(255,255,255,${0.2+rnd()*0.5})`;ctx.fillRect(rnd()*W,rnd()*H,1.2,1.2)}
+  // 궤도
+  const pts=[];for(let k=0;k<=180;k++){const t=k/180*2*Math.PI;pts.push(proj([Math.cos(t)*ORB,Math.sin(t)*ORB,0]))}
+  ctx.strokeStyle='rgba(170,190,240,0.5)';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  // 월 표시
+  ctx.font=`${12}px 'Noto Sans KR',sans-serif`;ctx.textAlign='center';
+  let acc=0;for(let m=0;m<12;m++){const p=earthPos(acc+14),q=proj([p[0]*1.13,p[1]*1.13,0]);ctx.fillStyle='rgba(190,205,240,0.75)';ctx.fillText(`${m+1}월`,q[0],q[1]+4);acc+=MD[m]}
+  // 물체를 깊이 순으로 (멀리 있는 것 먼저)
+  const items=[];
+  const sunP=proj([0,0,0]);
+  items.push({z:sunP[2],draw:()=>{const g=ctx.createRadialGradient(sunP[0],sunP[1],0,sunP[0],sunP[1],70*S);g.addColorStop(0,'#fff7d6');g.addColorStop(0.35,'#ffc93c');g.addColorStop(0.6,'rgba(255,150,40,0.35)');g.addColorStop(1,'rgba(255,120,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(sunP[0],sunP[1],70*S,0,7);ctx.fill();ctx.fillStyle='#fff3c4';ctx.font=`700 14px 'Noto Sans KR',sans-serif`;ctx.fillText('태양',sunP[0],sunP[1]-40*S)}});
+  ghostHits=[];
+  if($('ckGhost').checked)for(const [nm,d] of SEASONS){const P=earthPos(d),q=proj(P);ghostHits.push({x:q[0],y:q[1],d});
+    items.push({z:q[2],draw:()=>{ctx.globalAlpha=0.6;drawEarth(q[0],q[1],15*S,P,false);ctx.globalAlpha=1;ctx.fillStyle='#ffe2a8';ctx.font=`700 13px 'Noto Sans KR',sans-serif`;ctx.fillText(nm,q[0],q[1]-22*S)}})}
+  const P=earthPos(day),q=proj(P);
+  items.push({z:q[2]-1,draw:()=>{
+    // 햇빛 방향 화살표
+    const sp=proj([0,0,0]),dx=q[0]-sp[0],dy=q[1]-sp[1],l=Math.hypot(dx,dy)||1;
+    ctx.strokeStyle='rgba(255,210,90,0.55)';ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(sp[0]+dx/l*60*S,sp[1]+dy/l*60*S);ctx.lineTo(q[0]-dx/l*46*S,q[1]-dy/l*46*S);ctx.stroke();ctx.setLineDash([]);
+    drawEarth(q[0],q[1],40*S,P,true);
+    // 자전축
+    const ax=axis(),a1=proj([P[0]+ax[0]*70,P[1]+ax[1]*70,P[2]+ax[2]*70]),a2=proj([P[0]-ax[0]*62,P[1]-ax[1]*62,P[2]-ax[2]*62]);
+    ctx.strokeStyle='#ff6b5b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(a2[0],a2[1]);ctx.lineTo(a1[0],a1[1]);ctx.stroke();
+    ctx.fillStyle='#ff9b90';ctx.font=`700 12px 'Noto Sans KR',sans-serif`;ctx.fillText('북극성 방향',a1[0],a1[1]-8);
+  }});
+  items.sort((a,b)=>b.z-a.z).forEach(i=>i.draw());
+  // 수직선 대비 기울기 표시
+  ctx.textAlign='left';ctx.fillStyle='rgba(220,228,250,0.9)';ctx.font=`13px 'Noto Sans KR',sans-serif`;
+  ctx.fillText(`자전축 기울기 ${eps().toFixed(1)}° · 빨간 선: ${place}의 위도`,12,H-28);
+}
+// 끌어서 돌리기, 클릭으로 절기 선택
+let drag=null,moved=0;
+cv.addEventListener('pointerdown',e=>{drag=e.clientX;moved=0;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(drag===null)return;const dx=e.clientX-drag;drag=e.clientX;moved+=Math.abs(dx);viewAz=(viewAz-dx*0.4)%360;drawOrbit()});
+cv.addEventListener('pointerup',e=>{drag=null;if(moved<5){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=30;for(const g of ghostHits){const d=Math.hypot(g.x-x,g.y-y);if(d<bd){bd=d;best=g}}if(best){stop();day=best.d;$('day').value=day;update()}}});
+
+// ---------- 오른쪽: 정오의 태양 (SVG) ----------
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+function drawSky(){
+  const s=$('sky');s.replaceChildren();
+  const ox=170,oy=420,R=300,h=noonAlt(day,lat),sunSouth=lat>=decl(day);
+  const side=lat>=0?(sunSouth?'남':'북'):(sunSouth?'남':'북');
+  s.append(el('rect',{x:0,y:oy,width:600,height:140,fill:'#8fb27a'}));
+  s.append(el('line',{x1:0,y1:oy,x2:600,y2:oy,stroke:'#111827','stroke-width':3}));
+  s.append(el('text',{x:586,y:oy+26,'text-anchor':'end','font-size':17,'font-weight':900,fill:'#1f2937'},side));
+  s.append(el('text',{x:14,y:oy+26,'font-size':17,'font-weight':900,fill:'#1f2937'},side==='남'?'북':'남'));
+  s.append(el('path',{d:`M${ox+R} ${oy}A${R} ${R} 0 0 0 ${ox} ${oy-R}`,fill:'none',stroke:'currentColor',opacity:.25,'stroke-dasharray':'3 6'}));
+  // 절기별 정오 태양 위치(흐리게)
+  for(const [nm0,d] of SEASONS){if(nm0==='추분')continue;const nm=nm0==='춘분'?'춘분·추분':nm0;const hh=noonAlt(d,lat);if(hh<=0)continue;const x=ox+R*Math.cos(hh*D),y=oy-R*Math.sin(hh*D);
+    s.append(el('circle',{cx:x,cy:y,r:9,fill:'#f5b53d',opacity:.35}));s.append(el('text',{x:x+14,y:y+4,'font-size':12,fill:'currentColor',opacity:.65},nm))}
+  if(h>0.5){
+    const sx=ox+R*Math.cos(h*D),sy=oy-R*Math.sin(h*D);
+    // 햇빛 다발: 폭 60, 땅에 퍼지는 넓이 = 60 / sin(h)
+    const w=60,gx=340,L=w/Math.sin(h*D),dx=-Math.cos(h*D),dy=Math.sin(h*D),back=260;
+    const a1=[gx-L/2,oy],a2=[gx+L/2,oy];
+    const poly=`${a1[0]-dx*back},${a1[1]-dy*back} ${a2[0]-dx*back},${a2[1]-dy*back} ${a2[0]},${a2[1]} ${a1[0]},${a1[1]}`;
+    s.append(el('polygon',{points:poly,fill:'#ffd25c',opacity:.35}));
+    s.append(el('line',{x1:Math.max(0,a1[0]),y1:oy,x2:Math.min(600,a2[0]),y2:oy,stroke:'#e0791f','stroke-width':8,'stroke-linecap':'round'}));
+    s.append(el('text',{x:gx,y:oy+56,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#1f2937'},`같은 양의 햇빛이 비추는 땅 넓이 ×${(1/Math.sin(h*D)).toFixed(2)}`));
+    // 고도 각
+    s.append(el('line',{x1:ox,y1:oy,x2:sx,y2:sy,stroke:'#e0791f','stroke-width':2.5}));
+    const r2=70,ex=ox+r2*Math.cos(h*D),ey=oy-r2*Math.sin(h*D);
+    s.append(el('path',{d:`M${ox+r2} ${oy}A${r2} ${r2} 0 0 0 ${ex} ${ey}`,fill:'none',stroke:'#e0791f','stroke-width':3}));
+    s.append(el('text',{x:ox+r2+12,y:oy-14,'font-size':22,'font-weight':900,fill:'#c25e0e'},`${h.toFixed(1)}°`));
+    const g=el('radialGradient',{id:'sg'});g.append(el('stop',{offset:'0','stop-color':'#fff6c8'}));g.append(el('stop',{offset:'.55','stop-color':'#ffc83a'}));g.append(el('stop',{offset:'1','stop-color':'#ffb02e','stop-opacity':'0'}));
+    const defs=el('defs');defs.append(g);s.append(defs);
+    s.append(el('circle',{cx:sx,cy:sy,r:34,fill:'url(#sg)'}));
+    s.append(el('text',{x:sx,y:sy-38,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#c25e0e'},'정오의 태양'));
+  } else {
+    s.append(el('text',{x:300,y:220,'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#c25e0e'},'정오에도 태양이 지평선 위로 뜨지 않음'));
+    s.append(el('text',{x:300,y:250,'text-anchor':'middle','font-size':15,fill:'currentColor'},'(극야)'));
+  }
+  // 관측자
+  const g=el('g',{transform:`translate(${ox} ${oy})`});
+  g.append(el('rect',{x:-5,y:-30,width:10,height:30,rx:3,fill:'#2f4f8a'}));
+  g.append(el('path',{d:'M-11 -30 L11 -30 L9 -58 L-9 -58Z',fill:'#f5f7fb',stroke:'#9aa6bd'}));
+  g.append(el('circle',{cx:0,cy:-70,r:12,fill:'#f1c9a0'}));
+  s.append(g);
+  $('skyTag').textContent=`${place}에서 본 정오의 태양`;
+}
+
+// ---------- 1년 그래프 ----------
+function chart(id,fn,ymin,ymax,unit,color){
+  const s=$(id);s.replaceChildren();const L=44,Rr=510,T=12,Bt=180;
+  const X=d=>L+(Rr-L)*d/364,Y=v=>Bt-(Bt-T)*(v-ymin)/(ymax-ymin);
+  for(let v=ymin;v<=ymax;v+=(ymax-ymin)/4){s.append(el('line',{x1:L,y1:Y(v),x2:Rr,y2:Y(v),stroke:'currentColor',opacity:.12}));s.append(el('text',{x:L-6,y:Y(v)+4,'text-anchor':'end','font-size':11,fill:'currentColor',opacity:.65},Math.round(v)+unit))}
+  let acc=0;for(let m=0;m<12;m++){s.append(el('text',{x:X(acc+15),y:200,'text-anchor':'middle','font-size':11,fill:'currentColor',opacity:.65},`${m+1}월`));acc+=MD[m]}
+  for(const [nm,d] of SEASONS){s.append(el('line',{x1:X(d),y1:T,x2:X(d),y2:Bt,stroke:'currentColor',opacity:.18,'stroke-dasharray':'3 4'}));s.append(el('text',{x:X(d)+3,y:T+10,'font-size':11,fill:'currentColor',opacity:.6},nm))}
+  let d='';for(let k=0;k<=364;k+=2)d+=(k?'L':'M')+X(k).toFixed(1)+' '+Y(fn(k)).toFixed(1);
+  s.append(el('path',{d,fill:'none',stroke:color,'stroke-width':3}));
+  const v=fn(day);s.append(el('line',{x1:X(day),y1:T,x2:X(day),y2:Bt,stroke:color,opacity:.5}));
+  s.append(el('circle',{cx:X(day),cy:Y(v),r:6,fill:color,stroke:'#fff','stroke-width':2}));
+}
+
+// ---------- 갱신 ----------
+function update(){
+  const h=noonAlt(day,lat),dl=dayLen(day,lat),se=season(day,lat);
+  $('vSeason').textContent=se;$('vDate').textContent=`${dateTxt(day)} · ${lat>=0?'북':'남'}반구`;
+  $('vAlt').textContent=h>0?`${h.toFixed(1)}°`:'뜨지 않음';
+  $('vDay').textContent=hm(dl);
+  $('vEnergy').textContent=h>0?Math.round(Math.sin(h*D)*100):0;
+  $('vDist').textContent=`${dist(day).toFixed(3)} AU`;
+  const sol=SEASONS.find(s=>Math.abs(s[1]-day)<2);
+  let m=`${sol?`<b>${sol[0]}</b> 무렵 · `:''}${place}의 태양 남중 고도는 <b>${h>0?h.toFixed(1)+'°':'0° 미만'}</b>, 낮의 길이는 <b>${hm(dl)}</b>입니다. `;
+  if(eps()===0)m+='자전축이 기울어지지 않으면 날짜를 바꿔도 남중 고도와 낮의 길이가 그대로입니다. 계절 변화가 생기지 않습니다.';
+  else if(lat>0)m+=decl(day)>1?'북반구가 태양 쪽으로 기울어 햇빛을 많이, 오래 받습니다.':decl(day)<-1?'북반구가 태양 반대쪽으로 기울어 햇빛을 비스듬히, 짧게 받습니다.':'태양이 적도를 수직으로 비춰 낮과 밤의 길이가 거의 같습니다.';
+  else if(lat<0)m+=decl(day)<-1?'남반구가 태양 쪽으로 기울어 이때 남반구는 여름입니다.':decl(day)>1?'남반구가 태양 반대쪽으로 기울어 이때 남반구는 겨울입니다.':'낮과 밤의 길이가 거의 같습니다.';
+  else m+='적도는 1년 내내 낮의 길이가 12시간으로 거의 같습니다.';
+  $('msg').innerHTML=m;
+  for(const b of document.querySelectorAll('#seasonBtns button'))b.classList.toggle('on',+b.dataset.d===day);
+  for(const b of document.querySelectorAll('#placeBtns button'))b.classList.toggle('on',b.dataset.n===place);
+  drawOrbit();drawSky();
+  chart('cAlt',k=>Math.max(0,noonAlt(k,lat)),0,90,'°','#e0791f');
+  chart('cDay',k=>dayLen(k,lat),0,24,'시간','#3b6fd8');
+}
+for(const [nm,d,t] of SEASONS){const b=document.createElement('button');b.textContent=`${nm} (${t})`;b.dataset.d=d;b.onclick=()=>{stop();day=d;$('day').value=d;update()};$('seasonBtns').append(b)}
+for(const [nm,p] of PLACES){const b=document.createElement('button');b.textContent=`${nm} ${Math.abs(p)}°${p>0?'N':p<0?'S':''}`;b.dataset.n=nm;b.onclick=()=>{place=nm;lat=p;update()};$('placeBtns').append(b)}
+$('day').oninput=e=>{stop();day=+e.target.value;update()};
+for(const id of ['ckTilt','ckLines','ckGhost'])$(id).onchange=update;
+function stop(){playing=false;$('play').textContent='▶ 1년 공전';$('play').classList.remove('on')}
+let last=0,fday=day;
+$('play').onclick=()=>{if(playing){stop();return}playing=true;fday=day;$('play').textContent='❚❚ 멈춤';$('play').classList.add('on');last=performance.now();requestAnimationFrame(tick)};
+function tick(t){if(!playing)return;const dt=Math.min(0.1,(t-last)/1000);last=t;fday=(fday+dt*30)%365;day=Math.floor(fday)%365;$('day').value=day;update();requestAnimationFrame(tick)}
+addEventListener('resize',()=>{W=0;drawOrbit()});
+update();
+})();
+</script>
+</body>
+</html>
