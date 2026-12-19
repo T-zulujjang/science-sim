@@ -2,10 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="프리즘으로 들어오는 빛의 입사각에 따라 분리되는 빛의 파장과 스펙트럼이 어떻게 달라지는지 관찰하는 시뮬레이션입니다.">
+<meta name="description" content="프리즘으로 들어오는 빛의 입사각과 관찰 슬릿의 위치에 따라 가시광선뿐 아니라 적외선과 자외선의 파장까지 확인하는 스펙트럼 시뮬레이션입니다.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="프리즘 빛의 분산과 스펙트럼">
-<meta property="og:description" content="프리즘으로 들어오는 빛의 입사각에 따라 분리되는 빛의 파장과 스펙트럼이 어떻게 달라지는지 관찰하는 시뮬레이션입니다.">
+<meta property="og:title" content="프리즘 빛의 분산과 스펙트럼 (적외선·가시광선·자외선)">
+<meta property="og:description" content="프리즘으로 들어오는 빛의 입사각과 관찰 슬릿의 위치에 따라 가시광선·적외선·자외선의 파장을 확인합니다.">
 <meta property="og:url" content="https://t-zulujjang.github.io/science-sim/prism-spectrum.html">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>프리즘 빛의 분산과 스펙트럼</title>
@@ -14,20 +14,23 @@
 :root{
   --bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;
   --accent:#4f46e5;--chip:#f3f5f8;--bench:#090d1a;--bench-line:#1e293b;
+  --ir:#f43f5e;--uv:#a855f7;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
     --accent:#818cf8;--chip:#262b35;--bench:#070a14;--bench-line:#1f2937;
+    --ir:#fb7185;--uv:#c084fc;
   }
 }
 :root[data-theme="dark"]{
   --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
   --accent:#818cf8;--chip:#262b35;--bench:#070a14;--bench-line:#1f2937;
+  --ir:#fb7185;--uv:#c084fc;
 }
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
-main{max-width:1200px;margin:0 auto;padding:18px 16px 36px}
+main{max-width:1220px;margin:0 auto;padding:18px 16px 36px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 .back{font-size:13px;font-weight:700;color:var(--sub);text-decoration:none;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
 .back:hover{border-color:var(--accent);color:var(--accent)}
@@ -35,35 +38,49 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 36px}
 h1{font-size:28px;font-weight:900;margin:4px 0 6px}
 .lead{margin:0 0 14px;color:var(--sub);font-size:15px;line-height:1.55}
 
-.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,0.85fr);gap:12px;align-items:stretch}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,0.92fr);gap:12px;align-items:stretch}
 .box{position:relative;border-radius:16px;overflow:hidden;background:var(--bench);border:1px solid var(--bench-line)}
 #bench{display:block;width:100%;aspect-ratio:780/500;touch-action:none;cursor:grab}
 #bench:active{cursor:grabbing}
 .tag{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);color:#eef2ff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;pointer-events:none}
 .hint{position:absolute;left:12px;bottom:10px;color:#94a3b8;font-size:12px;pointer-events:none}
 
-.screen-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.screen-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .screen-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .screen-head h2{font-size:16px;font-weight:900;margin:0}
 .screen-sub{font-size:12px;color:var(--sub)}
 .spec-wrap{background:#070a14;border-radius:12px;padding:10px;border:1px solid #1e293b}
 #specCanvas{display:block;width:100%;height:auto;border-radius:8px;touch-action:none;cursor:ew-resize}
-.slit-readout{display:flex;align-items:center;gap:12px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.swatch{width:42px;height:42px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:#111;flex-shrink:0;box-shadow:inset 0 0 10px rgba(0,0,0,.35)}
-.slit-info{display:flex;flex-direction:column;gap:2px}
-.slit-info .lbl{font-size:12px;font-weight:700;color:var(--sub)}
-.slit-info .val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
-.slit-info .extra{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 
-.mini-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.mini-table th,.mini-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
+.slit-readout{display:flex;align-items:center;gap:12px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.swatch{width:46px;height:46px;border-radius:11px;border:2px solid rgba(255,255,255,.25);background:#111;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;letter-spacing:.03em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.slit-info{display:flex;flex-direction:column;gap:2px;flex:1}
+.slit-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.slit-info .lbl{font-size:12px;font-weight:700;color:var(--sub)}
+.band-pill{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--line);color:var(--ink)}
+.band-pill.ir{background:rgba(244,63,94,.18);color:var(--ir);border:1px solid rgba(244,63,94,.45)}
+.band-pill.vis{background:rgba(79,70,229,.15);color:var(--accent);border:1px solid rgba(79,70,229,.35)}
+.band-pill.uv{background:rgba(168,85,247,.18);color:var(--uv);border:1px solid rgba(168,85,247,.45)}
+.slit-info .val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.slit-info .extra{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;line-height:1.4}
+
+.slit-jumps{display:flex;flex-wrap:wrap;gap:6px}
+.slit-jumps button{font-size:12px;padding:5px 9px;min-height:30px;border-radius:8px;flex:1;white-space:nowrap}
+.slit-jumps button.ir-btn{border-color:rgba(244,63,94,.45);color:var(--ir)}
+.slit-jumps button.uv-btn{border-color:rgba(168,85,247,.45);color:var(--uv)}
+
+.mini-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mini-table th,.mini-table td{padding:4.5px 5px;border-bottom:1px solid var(--line);text-align:right}
 .mini-table th:first-child,.mini-table td:first-child{text-align:left}
-.mini-table th{font-size:12px;color:var(--sub);font-weight:700}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.mini-table th{font-size:11.5px;color:var(--sub);font-weight:700}
+.mini-table tr.band-ir td:first-child{color:var(--ir);font-weight:700}
+.mini-table tr.band-uv td:first-child{color:var(--uv);font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.dashed{border:1.5px dashed currentColor;background:transparent!important}
 
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.stat b{display:block;font-size:22px;font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-size:21px;font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--sub);font-weight:700}
 .stat.accent b{color:var(--accent)}
 
@@ -77,9 +94,9 @@ button{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);
 button:hover{border-color:var(--accent)}
 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.slider{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.slider{flex:1;min-width:210px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
 .slider input{flex:1;accent-color:var(--accent);height:28px}
-.slider output{min-width:56px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+.slider output{min-width:64px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
 label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:32px;user-select:none}
 label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 
@@ -88,7 +105,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 .why ol{margin:0;padding-left:20px;line-height:1.75;font-size:14.5px}
 .why li+li{margin-top:4px}
 
-@media (max-width:940px){
+@media (max-width:960px){
   .stage{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   h1{font-size:22px}
@@ -99,41 +116,52 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 <body>
 <main>
   <div class="topbar">
-    <div class="kicker">Ⅱ. 물질과 규칙성 · 빛의 분산과 분광기</div>
+    <div class="kicker">Ⅱ. 물질과 규칙성 · 빛의 분산과 전자기파 스펙트럼</div>
     <a class="back" href="index.html">← 목록으로</a>
   </div>
   <h1>프리즘 빛의 분산과 스펙트럼</h1>
-  <p class="lead">광원을 위아래로 드래그하거나 입사각을 조절해 보세요. 프리즘으로 들어오는 빛의 각도에 따라 각 파장이 꺾이는 정도와 관찰 슬릿에 들어오는 빛의 파장이 달라집니다.</p>
+  <p class="lead">왼쪽 광원(입사각)과 오른쪽 <b>관찰 슬릿 위치</b>를 움직여 보세요. 가시광선(380~700 nm)은 물론, 빨강 바깥쪽의 <b>적외선(700~1400 nm)</b>과 보라 바깥쪽의 <b>자외선(280~380 nm)</b> 파장까지 직접 확인할 수 있습니다.</p>
 
   <div class="stage">
     <div class="box">
-      <canvas id="bench" width="780" height="500" role="img" aria-label="프리즘에 입사한 빛이 파장별로 굴절되어 오른쪽 스크린에 스펙트럼으로 분리되는 광학 실험 화면"></canvas>
-      <div class="tag">프리즘 광학 실험대</div>
-      <div class="hint">왼쪽 광원이나 오른쪽 관찰 슬릿(◎)을 드래그해 보세요</div>
+      <canvas id="bench" width="780" height="500" role="img" aria-label="프리즘에 입사한 빛이 적외선, 가시광선, 자외선으로 굴절·분리되어 오른쪽 스크린과 관찰 슬릿에 도달하는 광학 실험 화면"></canvas>
+      <div class="tag">프리즘 광학 실험대 (IR · 가시광선 · UV)</div>
+      <div class="hint">왼쪽 광원(입사각) 또는 오른쪽 관찰 슬릿(◎)을 드래그해 보세요</div>
     </div>
 
-    <aside class="screen-card" aria-label="스크린 스펙트럼 및 관찰 슬릿">
+    <aside class="screen-card" aria-label="스크린 스펙트럼 및 관찰 슬릿 검출기">
       <div class="screen-head">
-        <h2>스크린에 맺힌 스펙트럼</h2>
-        <span class="screen-sub" id="modeBadge">백색광 · 연속 스펙트럼</span>
+        <h2>스크린 스펙트럼 &amp; 슬릿 검출기</h2>
+        <span class="screen-sub" id="modeBadge">백색광 · IR~UV 연속</span>
       </div>
 
       <div class="spec-wrap">
-        <canvas id="specCanvas" width="380" height="128" role="img" aria-label="스크린 위치별 분리된 스펙트럼 띠와 관찰 슬릿 위치"></canvas>
+        <canvas id="specCanvas" width="390" height="148" role="img" aria-label="적외선, 가시광선, 자외선 영역과 관찰 슬릿 위치가 표시된 스펙트럼 띠"></canvas>
       </div>
 
       <div class="slit-readout">
         <div class="swatch" id="slitSwatch"></div>
         <div class="slit-info">
-          <span class="lbl">관찰 슬릿(고정 위치)에 들어오는 빛</span>
+          <div class="slit-top">
+            <span class="lbl">슬릿 검출 파장</span>
+            <span class="band-pill" id="bandPill">-</span>
+          </div>
           <span class="val" id="slitVal">-</span>
-          <span class="extra" id="slitExtra">입사각을 바꾸면 슬릿을 통과하는 파장이 바뀝니다</span>
+          <span class="extra" id="slitExtra">슬릿을 옮기거나 입사각을 바꿔 파장을 측정해 보세요</span>
         </div>
       </div>
 
-      <table class="mini-table" aria-label="주요 파장별 굴절률과 편향각">
+      <div class="slit-jumps" aria-label="슬릿 위치 바로 이동">
+        <button type="button" class="ir-btn" data-jump="980">적외선 (IR)</button>
+        <button type="button" data-jump="650">빨강</button>
+        <button type="button" data-jump="530">초록</button>
+        <button type="button" data-jump="410">보라</button>
+        <button type="button" class="uv-btn" data-jump="320">자외선 (UV)</button>
+      </div>
+
+      <table class="mini-table" aria-label="영역별 대표 파장의 굴절률과 편향각">
         <thead>
-          <tr><th>빛의 색 (파장)</th><th>굴절률 n</th><th>출사각</th><th>편향각 δ</th></tr>
+          <tr><th>영역 · 색 (파장)</th><th>굴절률 n</th><th>출사각</th><th>편향각 δ</th></tr>
         </thead>
         <tbody id="rayRows"></tbody>
       </table>
@@ -141,9 +169,9 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   </div>
 
   <div class="stats" aria-label="주요 측정값">
-    <div class="stat accent"><span>입사각 (θ₁)</span><b id="stInc">50.0°</b></div>
-    <div class="stat"><span>관찰 슬릿 파장</span><b id="stSlit">-</b></div>
-    <div class="stat"><span>스펙트럼 벌어짐 (Δδ)</span><b id="stSpread">-</b></div>
+    <div class="stat accent"><span>입사각 (θ₁)</span><b id="stInc">52.0°</b></div>
+    <div class="stat"><span>슬릿 검출 파장</span><b id="stSlit">-</b></div>
+    <div class="stat"><span>IR↔UV 전체 벌어짐</span><b id="stSpread">-</b></div>
     <div class="stat"><span>스크린 도달 파장</span><b id="stRange">-</b></div>
   </div>
 
@@ -153,28 +181,28 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     <div class="row">
       <span class="lab">입사각 θ₁</span>
       <div class="slider">
-        <input id="slInc" type="range" min="15" max="85" step="0.5" value="50">
-        <output id="outInc" for="slInc">50.0°</output>
+        <input id="slInc" type="range" min="15" max="85" step="0.5" value="52">
+        <output id="outInc" for="slInc">52.0°</output>
       </div>
-      <span class="lab" style="min-width:68px">관찰 슬릿</span>
-      <div class="slider" style="min-width:190px">
-        <input id="slSlit" type="range" min="10" max="95" step="0.5" value="65">
-        <output id="outSlit" for="slSlit">65%</output>
+      <span class="lab" style="min-width:68px">슬릿 위치</span>
+      <div class="slider" style="min-width:200px">
+        <input id="slSlit" type="range" min="5" max="95" step="0.2" value="56">
+        <output id="outSlit" for="slSlit">56.0%</output>
       </div>
     </div>
 
     <div class="row">
       <span class="lab">추천 장면</span>
-      <button type="button" data-preset="50">표준 분산 (50°)</button>
-      <button type="button" data-preset="43.5">최대 벌어짐 (43.5°)</button>
-      <button type="button" data-preset="39.5">단파장 전반사 (39.5°)</button>
+      <button type="button" data-preset="52">표준 분산 (52°)</button>
+      <button type="button" data-preset="46">자외선 넓게 펴기 (46°)</button>
+      <button type="button" data-preset="42">자외선 전반사 (42°)</button>
       <button type="button" data-preset="74">큰 입사각 (74°)</button>
       <button type="button" data-preset="28">전체 전반사 (28°)</button>
     </div>
 
     <div class="row">
       <span class="lab">광원 종류</span>
-      <button type="button" class="on" data-source="white">백색광 (연속)</button>
+      <button type="button" class="on" data-source="white">태양광·백색광 (IR·가시·UV)</button>
       <button type="button" data-source="hydrogen">수소 방출선 (H)</button>
       <button type="button" data-source="helium">헬륨 방출선 (He)</button>
       <button type="button" data-source="mono">단색광 (파장 선택)</button>
@@ -183,7 +211,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     <div class="row" id="monoRow" hidden>
       <span class="lab">단색 파장</span>
       <div class="slider">
-        <input id="slMono" type="range" min="400" max="700" step="2" value="530">
+        <input id="slMono" type="range" min="280" max="1400" step="5" value="530">
         <output id="outMono" for="slMono">530 nm</output>
       </div>
     </div>
@@ -197,6 +225,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 
     <div class="row">
       <span class="lab">표시 옵션</span>
+      <label class="ck"><input id="ckInvis" type="checkbox" checked> 적외선(IR)·자외선(UV) 광선 표시</label>
       <label class="ck"><input id="ckNormal" type="checkbox" checked> 법선·입사각 표시</label>
       <label class="ck"><input id="ckTir" type="checkbox" checked> 내부 전반사 광선 표시</label>
       <label class="ck"><input id="ckSlit" type="checkbox" checked> 관찰 슬릿 표시</label>
@@ -204,12 +233,12 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   </section>
 
   <section class="why" aria-label="원리 설명">
-    <h2>왜 입사각에 따라 분리되는 빛의 파장이 달라질까요?</h2>
+    <h2>왜 슬릿 위치와 입사각에 따라 적외선·가시광선·자외선의 파장이 다르게 측정될까요?</h2>
     <ol>
-      <li><b>파장마다 굴절률이 다릅니다.</b> 유리 프리즘에서 파장이 짧은 보라색(400 nm)은 파장이 긴 빨간색(700 nm)보다 굴절률이 크므로 경계면에서 더 크게 꺾입니다.</li>
-      <li><b>입사각이 바뀌면 출사각과 분리 폭이 변합니다.</b> 프리즘에 들어오는 입사각 θ₁을 바꾸면 내부 굴절각과 두 번째 면의 출사각이 함께 변해, 스크린에 맺히는 스펙트럼의 위치와 벌어짐 폭(Δδ)이 달라집니다.</li>
-      <li><b>고정된 관찰 슬릿에서 보이는 파장이 바뀝니다.</b> 분광기나 단색화 장치처럼 관찰 위치(슬릿)가 정해져 있을 때, 빛이 들어오는 각도(또는 프리즘의 각도)를 돌리면 슬릿을 통과해 눈에 들어오는 빛의 파장이 빨강 ↔ 보라로 바뀝니다.</li>
-      <li><b>입사각이 너무 작으면 짧은 파장부터 전반사됩니다.</b> 두 번째 면에 부딪히는 각도가 임계각보다 커지면 빛이 프리즘 밖으로 나오지 못하고 안쪽으로 반사(전반사)됩니다. 굴절률이 큰 보라·파랑 빛의 임계각이 더 작기 때문에, 입사각을 줄이면 보라색부터 먼저 사라지고 긴 파장(빨강·주황)만 남게 됩니다.</li>
+      <li><b>파장이 길수록 덜 꺾이고, 짧을수록 많이 꺾입니다.</b> 프리즘의 굴절률은 파장이 긴 <b>적외선(700~1400 nm)</b>에서 가장 작고, <b>가시광선(380~700 nm)</b>을 거쳐 파장이 짧은 <b>자외선(280~380 nm)</b>으로 갈수록 커집니다.</li>
+      <li><b>눈에 보이지 않는 빛도 프리즘 양쪽 바깥에 분리됩니다.</b> 빨간색 바깥쪽(위쪽)에는 열작용이 강한 <b>적외선</b>이, 보라색 바깥쪽(아래쪽)에는 에너지가 큰 <b>자외선</b>이 도달합니다. 슬릿(검출기)을 위아래로 움직이면 각 위치에 해당하는 정확한 파장(nm)을 읽어낼 수 있습니다.</li>
+      <li><b>입사각을 바꾸면 스펙트럼 전체가 이동하고 벌어짐이 달라집니다.</b> 관찰 슬릿을 고정한 채 빛이 들어오는 입사각 θ₁을 조절하면, 슬릿을 통과하는 빛이 적외선 ↔ 가시광선 ↔ 자외선으로 차례로 바뀝니다.</li>
+      <li><b>입사각이 작아지면 자외선부터 가장 먼저 전반사됩니다.</b> 굴절률이 가장 큰 자외선의 임계각이 가장 작기 때문에, 입사각을 줄이면 자외선 → 보라 → 파랑 순서로 프리즘 내부에서 전반사되어 스크린에서 먼저 사라집니다.</li>
     </ol>
   </section>
 </main>
@@ -221,34 +250,42 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   var specCv = document.getElementById('specCanvas');
   var sctx = specCv.getContext('2d');
 
-  // 코시 분산식 n(λ) = A + B / λ² (λ: μm)
+  // 쇼트(Schott) 분산 근사식: n(λ) = A + B/λ² - C·λ² (λ: μm)
+  // 280 nm (UV) ~ 1400 nm (IR) 전 구간에서 단조 감소 (dn/dλ < 0)
   var MATERIALS = {
-    crown: { name: '크라운 유리', A: 1.504, B: 0.0046, glass: 'rgba(175, 220, 255, 0.16)' },
-    flint: { name: '플린트 유리', A: 1.552, B: 0.0175, glass: 'rgba(165, 205, 255, 0.19)' },
-    high:  { name: '고분산 유리', A: 1.550, B: 0.0305, glass: 'rgba(180, 195, 255, 0.22)' }
+    crown: { name: '크라운 유리', A: 1.500, B: 0.0055, C: 0.014, glass: 'rgba(175, 220, 255, 0.16)' },
+    flint: { name: '플린트 유리', A: 1.555, B: 0.0125, C: 0.030, glass: 'rgba(165, 205, 255, 0.19)' },
+    high:  { name: '고분산 유리', A: 1.565, B: 0.0195, C: 0.038, glass: 'rgba(180, 195, 255, 0.22)' }
   };
 
   var SOURCES = {
-    white:    { name: '백색광 · 연속 스펙트럼', kind: 'continuous' },
-    hydrogen: { name: '수소(H) · 발머 선스펙트럼', kind: 'lines', lines: [656, 486, 434, 410] },
-    helium:   { name: '헬륨(He) · 방출 선스펙트럼', kind: 'lines', lines: [668, 588, 502, 492, 471, 447] },
-    mono:     { name: '단색광 · 단일 파장', kind: 'mono' }
+    white:    { name: '태양광·백색광 · IR~UV 연속', kind: 'continuous' },
+    hydrogen: { name: '수소(H) · 파셴(IR)·발머(가시/UV)', kind: 'lines', lines: [1282, 1094, 656, 486, 434, 410, 365] },
+    helium:   { name: '헬륨(He) · IR·가시·UV 선스펙트럼', kind: 'lines', lines: [1083, 668, 588, 502, 492, 471, 447, 319] },
+    mono:     { name: '단색광 · 단일 파장 선택', kind: 'mono' }
   };
 
   var KEY_RAYS = [
-    { name: '빨강', nm: 680 },
-    { name: '노랑', nm: 580 },
-    { name: '초록', nm: 530 },
-    { name: '파랑', nm: 465 },
-    { name: '보라', nm: 405 }
+    { name: '적외선', nm: 1000, band: 'ir' },
+    { name: '빨강',   nm: 660,  band: 'vis' },
+    { name: '초록',   nm: 530,  band: 'vis' },
+    { name: '파랑',   nm: 460,  band: 'vis' },
+    { name: '보라',   nm: 400,  band: 'vis' },
+    { name: '자외선', nm: 320,  band: 'uv' }
   ];
 
+  var WL_MIN = 280;   // 근자외선 하한 (nm)
+  var WL_UV  = 380;   // 자외선/가시광선 경계 (nm)
+  var WL_IR  = 700;   // 가시광선/적외선 경계 (nm)
+  var WL_MAX = 1400;  // 근적외선 상한 (nm)
+
   var state = {
-    incDeg: 50,      // 첫 번째 면 입사각 (도)
-    slitFrac: 0.65,  // 스크린 상 슬릿 위치 (0~1, 위→아래)
+    incDeg: 52,       // 첫 번째 면 입사각 (도)
+    slitFrac: 0.56,   // 스크린 상 슬릿 위치 (0~1, 위→아래)
     source: 'white',
     monoNm: 530,
     mat: 'flint',
+    showInvisible: true,
     showNormal: true,
     showTir: true,
     showSlit: true
@@ -256,31 +293,24 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 
   // 논리 좌표계 (780 x 500)
   var W = 780, H = 500;
-  // 정삼각형 프리즘 (꼭지각 60°)
   var PRISM_SIDE = 196;
   var PRISM_H = PRISM_SIDE * Math.sqrt(3) / 2;
-  var CX = 310, BASE_Y = 232;
+  var CX = 305, BASE_Y = 224;
   var APEX = { x: CX, y: BASE_Y - PRISM_H };
   var BL   = { x: CX - PRISM_SIDE / 2, y: BASE_Y };
   var BR   = { x: CX + PRISM_SIDE / 2, y: BASE_Y };
-  var SCREEN_X = 680;
-  var SCREEN_Y0 = 32;
-  var SCREEN_Y1 = 468;
+  var SCREEN_X = 676;
+  var SCREEN_Y0 = 30;
+  var SCREEN_Y1 = 470;
 
-  // 입사점: 왼쪽 빗면(APEX → BL)의 중앙 부근
   var HIT1 = {
     x: APEX.x + (BL.x - APEX.x) * 0.46,
     y: APEX.y + (BL.y - APEX.y) * 0.46
   };
 
-  // 왼쪽 빗면 단위 방향벡터 (APEX → BL): (-1/2, +√3/2)
-  // 외향 법선 (왼쪽-위쪽을 향함): (-√3/2, -1/2) → 각도 -150° (210°)
   var N1_OUT = { x: -Math.sqrt(3) / 2, y: -0.5 };
   var N1_IN  = { x:  Math.sqrt(3) / 2, y:  0.5 };
-  // 오른쪽 빗면 (APEX → BR): (+1/2, +√3/2)
-  // 외향 법선 (오른쪽-위쪽): (+√3/2, -1/2)
   var N2_OUT = { x:  Math.sqrt(3) / 2, y: -0.5 };
-  // 밑면 외향 법선 (아래쪽): (0, 1)
 
   function $(id){ return document.getElementById(id); }
   function rad(d){ return d * Math.PI / 180; }
@@ -289,30 +319,24 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   function refractiveIndex(nm){
     var m = MATERIALS[state.mat];
     var um = nm / 1000;
-    return m.A + m.B / (um * um);
+    return m.A + m.B / (um * um) - m.C * (um * um);
   }
 
-  // 파장(nm) → sRGB 색상 (CIE 근사)
-  function wlToRgb(nm){
-    var r = 0, g = 0, b = 0;
-    if (nm >= 380 && nm < 440){ r = -(nm - 440) / 60; g = 0; b = 1; }
-    else if (nm >= 440 && nm < 490){ r = 0; g = (nm - 440) / 50; b = 1; }
-    else if (nm >= 490 && nm < 510){ r = 0; g = 1; b = -(nm - 510) / 20; }
-    else if (nm >= 510 && nm < 580){ r = (nm - 510) / 70; g = 1; b = 0; }
-    else if (nm >= 580 && nm < 645){ r = 1; g = -(nm - 645) / 65; b = 0; }
-    else if (nm >= 645 && nm <= 750){ r = 1; g = 0; b = 0; }
-    var factor = 1;
-    if (nm >= 380 && nm < 420) factor = 0.42 + 0.58 * (nm - 380) / 40;
-    else if (nm > 700 && nm <= 750) factor = 0.42 + 0.58 * (750 - nm) / 50;
-    var gamma = 0.8;
-    function adj(c){ return c <= 0 ? 0 : Math.round(255 * Math.pow(c * factor, gamma)); }
-    return [adj(r), adj(g), adj(b)];
+  function wlBand(nm){
+    if (nm > WL_IR) return 'ir';
+    if (nm < WL_UV) return 'uv';
+    return 'vis';
   }
-  function wlCss(nm, a){
-    var c = wlToRgb(nm);
-    return a === undefined ? 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' : 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+
+  function wlBandLabel(nm){
+    if (nm > WL_IR) return '적외선 (IR)';
+    if (nm < WL_UV) return '자외선 (UV)';
+    return '가시광선';
   }
+
   function wlName(nm){
+    if (nm > WL_IR) return '적외선';
+    if (nm < WL_UV) return '자외선';
     if (nm < 435) return '보라';
     if (nm < 475) return '파랑';
     if (nm < 500) return '청록';
@@ -322,7 +346,41 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     return '빨강';
   }
 
-  // 두 직선(반직선 P + t*D 와 선분 A→B) 교차 계산
+  function wlNote(nm){
+    if (nm > WL_IR) return '눈에 보이지 않음 · 열작용이 강해 온도계·적외선 센서로 검출';
+    if (nm < WL_UV) return '눈에 보이지 않음 · 에너지가 커 형광 물질·자외선 센서로 검출';
+    return '사람의 눈으로 색을 구별할 수 있는 가시광선 영역';
+  }
+
+  // 파장(nm) → 시각화용 RGB (IR/UV는 눈에 보이지 않음을 표현하는 은은한 의사색상)
+  function wlToRgb(nm){
+    if (nm > WL_IR){
+      var fIr = Math.max(0.28, 1 - (nm - WL_IR) / (WL_MAX - WL_IR) * 0.65);
+      return [Math.round(235 * fIr), Math.round(45 * fIr), Math.round(75 * fIr)];
+    }
+    if (nm < WL_UV){
+      var fUv = Math.max(0.35, 1 - (WL_UV - nm) / (WL_UV - WL_MIN) * 0.55);
+      return [Math.round(168 * fUv), Math.round(75 * fUv), Math.round(248 * fUv)];
+    }
+    var r = 0, g = 0, b = 0;
+    if (nm >= 380 && nm < 440){ r = -(nm - 440) / 60; g = 0; b = 1; }
+    else if (nm >= 440 && nm < 490){ r = 0; g = (nm - 440) / 50; b = 1; }
+    else if (nm >= 490 && nm < 510){ r = 0; g = 1; b = -(nm - 510) / 20; }
+    else if (nm >= 510 && nm < 580){ r = (nm - 510) / 70; g = 1; b = 0; }
+    else if (nm >= 580 && nm < 645){ r = 1; g = -(nm - 645) / 65; b = 0; }
+    else if (nm >= 645 && nm <= 700){ r = 1; g = 0; b = 0; }
+    var factor = 1;
+    if (nm < 415) factor = 0.55 + 0.45 * (nm - 380) / 35;
+    else if (nm > 675) factor = 0.68 + 0.32 * (700 - nm) / 25;
+    var gamma = 0.8;
+    function adj(c){ return c <= 0 ? 0 : Math.round(255 * Math.pow(c * factor, gamma)); }
+    return [adj(r), adj(g), adj(b)];
+  }
+  function wlCss(nm, a){
+    var c = wlToRgb(nm);
+    return a === undefined ? 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' : 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
+
   function raySeg(P, D, A, B){
     var vx = B.x - A.x, vy = B.y - A.y;
     var denom = D.x * vy - D.y * vx;
@@ -336,25 +394,19 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     return null;
   }
 
-  // 입사광 방향벡터 계산 (HIT1을 향해 아래→오른쪽 위로 입사)
-  // N1_IN = (cos(-30°)? No, (√3/2, +1/2) = 각도 +30°)
-  // 광선이 왼쪽 아래에서 올라오며 입사하면 N1_IN보다 반시계(위쪽)로 θ1만큼 회전: 각도 30° - θ1
   function incidentDir(incDeg){
     var ang = rad(30 - incDeg);
     return { x: Math.cos(ang), y: Math.sin(ang) };
   }
 
-  // 단일 파장 광선 추적 (정확한 스넬의 법칙)
   function traceRay(nm, incDeg){
     var n = refractiveIndex(nm);
     var t1 = rad(incDeg);
     var sinT2 = Math.sin(t1) / n;
     var t2 = Math.asin(Math.max(-1, Math.min(1, sinT2)));
-    // 내부 광선 방향: N1_IN(30°)에서 반시계로 t2 → 30° - t2
     var angIn = rad(30) - t2;
     var dIn = { x: Math.cos(angIn), y: Math.sin(angIn) };
 
-    // 오른쪽 빗면(APEX→BR) 또는 밑면(BL→BR)과 교점 찾기
     var hitRight = raySeg(HIT1, dIn, APEX, BR);
     var hitBase  = raySeg(HIT1, dIn, BL, BR);
 
@@ -364,20 +416,16 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     var hit2 = hitRight;
     if (!hit2) return null;
 
-    // 정삼각형 프리즘(A=60°) 오른쪽 면 입사각: t3 = 60° - t2
     var t3 = rad(60) - t2;
     var sinT4 = n * Math.sin(t3);
 
     if (sinT4 >= 1.0){
-      // 오른쪽 면에서 전반사! 반사 방향 계산: R = dIn - 2*(dIn·N2_OUT)*N2_OUT
       var dot = dIn.x * N2_OUT.x + dIn.y * N2_OUT.y;
       var dRef = { x: dIn.x - 2 * dot * N2_OUT.x, y: dIn.y - 2 * dot * N2_OUT.y };
       var hit3 = raySeg(hit2, dRef, BL, BR);
       var out3 = null;
       if (hit3){
-        // 밑면에서 빠져나가는 방향 (단순 스넬)
-        var nBaseIn = { x: 0, y: 1 };
-        var cosI = dRef.x * nBaseIn.x + dRef.y * nBaseIn.y;
+        var cosI = dRef.y;
         var sinI = Math.sqrt(Math.max(0, 1 - cosI * cosI));
         var sinO = n * sinI;
         if (sinO < 1){
@@ -393,13 +441,10 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     }
 
     var t4 = Math.asin(sinT4);
-    // 오른쪽 면 외향 법선 N2_OUT = (√3/2, -1/2) = 각도 -30°
-    // 출사광선은 법선보다 시계 방향(아래쪽)으로 t4 회전: -30° + t4
     var angOut = rad(-30) + t4;
     var dOut = { x: Math.cos(angOut), y: Math.sin(angOut) };
     var devDeg = incDeg + deg(t4) - 60;
 
-    // 스크린(x = SCREEN_X) 도달 y좌표
     var screenY = null;
     if (dOut.x > 1e-4){
       var ts = (SCREEN_X - hit2.x) / dOut.x;
@@ -414,11 +459,19 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   function getActiveWavelengths(){
     if (state.source === 'white'){
       var arr = [];
-      for (var wl = 400; wl <= 700; wl += 3) arr.push(wl);
+      if (state.showInvisible){
+        for (var u = WL_MIN; u < WL_UV; u += 4) arr.push(u);
+      }
+      for (var v = WL_UV; v <= WL_IR; v += 3) arr.push(v);
+      if (state.showInvisible){
+        for (var ir = WL_IR + 12; ir <= WL_MAX; ir += 14) arr.push(ir);
+      }
       return arr;
     }
     if (state.source === 'mono') return [state.monoNm];
-    return SOURCES[state.source].lines.slice();
+    return SOURCES[state.source].lines.filter(function(nm){
+      return state.showInvisible || wlBand(nm) === 'vis';
+    });
   }
 
   function resizeCanvas(cv, logicalW, logicalH){
@@ -444,12 +497,11 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   }
 
   // 광학 실험대 그리기
-  function drawBench(traces){
+  function drawBench(traces, slitHit){
     var scale = resizeCanvas(bench, W, H);
     ctx.save();
     ctx.scale(scale, scale);
 
-    // 배경 격자
     ctx.fillStyle = '#090d1a';
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
@@ -461,7 +513,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
     }
 
-    // 오른쪽 스크린
+    // 오른쪽 스크린 몸체
     ctx.fillStyle = '#111827';
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2;
@@ -473,7 +525,43 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 12px "Noto Sans KR",sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('스크린', SCREEN_X + 4, SCREEN_Y0 - 15);
+    ctx.fillText('스크린', SCREEN_X + 4, SCREEN_Y0 - 13);
+
+    // 스크린 옆 IR / 가시 / UV 영역 가이드 표시
+    if (state.showInvisible && state.source === 'white'){
+      var t1400 = traceRay(WL_MAX, state.incDeg);
+      var t700  = traceRay(WL_IR, state.incDeg);
+      var t380  = traceRay(WL_UV, state.incDeg);
+      var t280  = traceRay(WL_MIN, state.incDeg);
+
+      function drawZoneBracket(yA, yB, label, color){
+        if (yA === null || yB === null) return;
+        var top = Math.max(SCREEN_Y0, Math.min(yA, yB));
+        var bot = Math.min(SCREEN_Y1, Math.max(yA, yB));
+        if (bot - top < 8) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(SCREEN_X + 18, top + 2);
+        ctx.lineTo(SCREEN_X + 23, top + 2);
+        ctx.lineTo(SCREEN_X + 23, bot - 2);
+        ctx.lineTo(SCREEN_X + 18, bot - 2);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = '700 11px "Noto Sans KR",sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, SCREEN_X + 28, (top + bot) / 2);
+        ctx.restore();
+      }
+      if (!t1400.tir && !t700.tir) drawZoneBracket(t1400.screenY, t700.screenY, '적외선', '#fb7185');
+      if (!t700.tir && !t380.tir)  drawZoneBracket(t700.screenY, t380.screenY, '가시광선', '#cbd5e1');
+      if (!t380.tir){
+        var uvEnd = (!t280.tir && t280.screenY !== null) ? t280.screenY : SCREEN_Y1;
+        drawZoneBracket(t380.screenY, uvEnd, '자외선', '#c084fc');
+      }
+    }
 
     // 프리즘 몸체
     var mat = MATERIALS[state.mat];
@@ -495,11 +583,10 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.stroke();
     ctx.restore();
 
-    // 프리즘 라벨
     ctx.fillStyle = 'rgba(203, 225, 255, 0.65)';
     ctx.font = '700 12px "Noto Sans KR",sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(mat.name + ' (60°)', CX, BASE_Y + 22);
+    ctx.fillText(mat.name + ' (60°)', CX, BASE_Y + 20);
 
     // 법선 및 입사각 표시
     if (state.showNormal){
@@ -507,60 +594,58 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       ctx.setLineDash([5, 5]);
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
       ctx.lineWidth = 1.4;
-      // 1면 법선
       ctx.beginPath();
-      ctx.moveTo(HIT1.x + N1_OUT.x * 95, HIT1.y + N1_OUT.y * 95);
-      ctx.lineTo(HIT1.x + N1_IN.x * 75, HIT1.y + N1_IN.y * 75);
+      ctx.moveTo(HIT1.x + N1_OUT.x * 92, HIT1.y + N1_OUT.y * 92);
+      ctx.lineTo(HIT1.x + N1_IN.x * 72, HIT1.y + N1_IN.y * 72);
       ctx.stroke();
 
-      // 2면 법선 (중간 파장 기준)
       var midRay = traceRay(540, state.incDeg);
       if (midRay && midRay.hit2 && midRay.face !== 'base'){
         ctx.beginPath();
-        ctx.moveTo(midRay.hit2.x - N2_OUT.x * 55, midRay.hit2.y - N2_OUT.y * 55);
-        ctx.lineTo(midRay.hit2.x + N2_OUT.x * 85, midRay.hit2.y + N2_OUT.y * 85);
+        ctx.moveTo(midRay.hit2.x - N2_OUT.x * 52, midRay.hit2.y - N2_OUT.y * 52);
+        ctx.lineTo(midRay.hit2.x + N2_OUT.x * 82, midRay.hit2.y + N2_OUT.y * 82);
         ctx.stroke();
       }
       ctx.restore();
 
-      // 입사각 θ₁ 호(arc)
-      var angNormalOut = Math.atan2(N1_OUT.y, N1_OUT.x); // -150° (+210°)
+      var angNormalOut = Math.atan2(N1_OUT.y, N1_OUT.x);
       var d = incidentDir(state.incDeg);
-      var angToSrc = Math.atan2(-d.y, -d.x); // HIT1 → 광원 방향
+      var angToSrc = Math.atan2(-d.y, -d.x);
       ctx.save();
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(HIT1.x, HIT1.y, 44, angToSrc, angNormalOut, false);
+      ctx.arc(HIT1.x, HIT1.y, 42, angToSrc, angNormalOut, false);
       ctx.stroke();
 
-      var midAng = (angToSrc + angNormalOut) / 2;
-      // wrap 보정
       var diff = angNormalOut - angToSrc;
       if (diff < 0) diff += Math.PI * 2;
-      midAng = angToSrc + diff / 2;
+      var midAng = angToSrc + diff / 2;
       ctx.fillStyle = '#fde68a';
       ctx.font = '700 13px "Noto Sans KR",sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('θ₁=' + state.incDeg.toFixed(1) + '°', HIT1.x + Math.cos(midAng) * 68, HIT1.y + Math.sin(midAng) * 68);
+      ctx.fillText('θ₁=' + state.incDeg.toFixed(1) + '°', HIT1.x + Math.cos(midAng) * 66, HIT1.y + Math.sin(midAng) * 66);
       ctx.restore();
     }
 
-    // 입사광선 그리기
+    // 입사광선
     var src = sourcePos();
     ctx.save();
     ctx.lineCap = 'round';
     var beamColor = state.source === 'mono' ? wlCss(state.monoNm) : '#ffffff';
     var beamGlow = state.source === 'mono' ? wlCss(state.monoNm, 0.35) : 'rgba(255,255,255,0.28)';
+    if (state.source === 'mono' && wlBand(state.monoNm) !== 'vis'){
+      ctx.setLineDash([8, 6]);
+    }
     ctx.strokeStyle = beamGlow;
     ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(HIT1.x, HIT1.y); ctx.stroke();
     ctx.strokeStyle = beamColor;
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(HIT1.x, HIT1.y); ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 입사 진행 방향 화살촉
     var dIn0 = incidentDir(state.incDeg);
     var mx = (src.x + HIT1.x) * 0.5, my = (src.y + HIT1.y) * 0.5;
     ctx.fillStyle = beamColor;
@@ -572,19 +657,21 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.fill();
     ctx.restore();
 
-    // 분산 광선들 그리기 (additive 느낌)
+    // 분산 광선들
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var isCont = state.source === 'white';
-    var alphaIn = isCont ? 0.24 : 0.85;
-    var alphaOut = isCont ? 0.34 : 0.95;
-    var lwOut = isCont ? 3.2 : (state.source === 'mono' ? 4.2 : 3.2);
 
     traces.forEach(function(tr){
       if (!tr || !tr.hit2) return;
-      // 프리즘 내부 광선
+      var band = wlBand(tr.nm);
+      var isInvis = band !== 'vis';
+      var alphaIn = isCont ? (isInvis ? 0.11 : 0.22) : (isInvis ? 0.55 : 0.85);
+      var alphaOut = isCont ? (isInvis ? 0.16 : 0.34) : (isInvis ? 0.72 : 0.95);
+
+      ctx.setLineDash(isInvis ? [5, 5] : []);
       ctx.strokeStyle = wlCss(tr.nm, alphaIn);
-      ctx.lineWidth = isCont ? 2.2 : 3;
+      ctx.lineWidth = isCont ? (isInvis ? 1.6 : 2.2) : 2.8;
       ctx.beginPath();
       ctx.moveTo(HIT1.x, HIT1.y);
       ctx.lineTo(tr.hit2.x, tr.hit2.y);
@@ -592,44 +679,43 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 
       if (tr.tir){
         if (state.showTir && tr.hit3){
-          ctx.strokeStyle = wlCss(tr.nm, isCont ? 0.14 : 0.55);
-          ctx.lineWidth = isCont ? 1.8 : 2.4;
+          ctx.strokeStyle = wlCss(tr.nm, isCont ? (isInvis ? 0.08 : 0.14) : 0.5);
+          ctx.lineWidth = isCont ? 1.6 : 2.3;
           ctx.beginPath();
           ctx.moveTo(tr.hit2.x, tr.hit2.y);
           ctx.lineTo(tr.hit3.x, tr.hit3.y);
           if (tr.out3){
-            ctx.lineTo(tr.hit3.x + tr.out3.x * 75, tr.hit3.y + tr.out3.y * 75);
+            ctx.lineTo(tr.hit3.x + tr.out3.x * 85, tr.hit3.y + tr.out3.y * 85);
           }
           ctx.stroke();
         }
         return;
       }
 
-      // 프리즘 출사 광선 → 스크린까지 (또는 화면 끝까지)
       var endX = SCREEN_X;
       var endY = tr.screenY;
       if (endY === null || endY < 0 || endY > H){
-        // 화면 경계까지만 그림
-        var tMax = 450;
+        var tMax = 440;
         endX = tr.hit2.x + tr.dOut.x * tMax;
         endY = tr.hit2.y + tr.dOut.y * tMax;
       }
       ctx.strokeStyle = wlCss(tr.nm, alphaOut);
-      ctx.lineWidth = lwOut;
+      ctx.lineWidth = isCont ? (isInvis ? 2.2 : 3.2) : (state.source === 'mono' ? 4.2 : 3.0);
       ctx.beginPath();
       ctx.moveTo(tr.hit2.x, tr.hit2.y);
       ctx.lineTo(endX, endY);
       ctx.stroke();
 
-      // 스크린 위 발광 스팟
       if (tr.screenY !== null && tr.screenY >= SCREEN_Y0 && tr.screenY <= SCREEN_Y1){
-        ctx.fillStyle = wlCss(tr.nm, isCont ? 0.55 : 0.95);
+        ctx.setLineDash([]);
+        ctx.fillStyle = wlCss(tr.nm, isCont ? (isInvis ? 0.30 : 0.55) : (isInvis ? 0.72 : 0.95));
         ctx.fillRect(SCREEN_X - 4, tr.screenY - (isCont ? 3 : 2), 16, isCont ? 6 : 4);
       }
     });
+    ctx.setLineDash([]);
     ctx.restore();
 
-    // 전반사 안내 배지 (프리즘 안)
+    // 전반사 안내 배지
     var tirCount = traces.filter(function(t){ return t && t.tir; }).length;
     if (tirCount > 0){
       ctx.save();
@@ -637,46 +723,60 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       ctx.strokeStyle = 'rgba(248, 113, 113, 0.7)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(CX - 62, BASE_Y - 34, 124, 24, 999);
+      ctx.roundRect(CX - 66, BASE_Y - 34, 132, 24, 999);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fca5a5';
       ctx.font = '700 12px "Noto Sans KR",sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tirCount === traces.length ? '전체 전반사 발생' : '짧은 파장 전반사', CX, BASE_Y - 22);
+      ctx.fillText(tirCount === traces.length ? '전체 전반사 발생' : '짧은 파장(UV) 전반사', CX, BASE_Y - 22);
       ctx.restore();
     }
 
-    // 관찰 슬릿 마커 (스크린 위)
+    // 관찰 슬릿 마커 + 실시간 파장 말풍선
     if (state.showSlit){
       var sy = slitY();
+      var hitCol = slitHit ? wlCss(slitHit.nm) : '#38bdf8';
       ctx.save();
+      // 슬릿 원형 핸들
       ctx.strokeStyle = '#ffffff';
       ctx.fillStyle = '#0f172a';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(SCREEN_X + 4, sy, 10, 0, Math.PI * 2);
+      ctx.arc(SCREEN_X + 4, sy, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = hitCol;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(SCREEN_X - 14, sy);
-      ctx.lineTo(SCREEN_X - 4, sy);
+      ctx.moveTo(SCREEN_X - 16, sy);
+      ctx.lineTo(SCREEN_X - 5, sy);
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = hitCol;
       ctx.beginPath();
-      ctx.arc(SCREEN_X + 4, sy, 3.5, 0, Math.PI * 2);
+      ctx.arc(SCREEN_X + 4, sy, 4.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#e0f2fe';
-      ctx.font = '700 11px "Noto Sans KR",sans-serif';
-      ctx.textAlign = 'right';
+      // 슬릿 왼쪽에 실시간 파장 배지
+      var pillTxt = slitHit ? (Math.round(slitHit.nm) + ' nm · ' + wlName(slitHit.nm)) : '빛 없음';
+      ctx.font = '700 12px "Noto Sans KR",sans-serif';
+      var tw = ctx.measureText(pillTxt).width + 18;
+      var px = SCREEN_X - 20 - tw;
+      var py = Math.max(16, Math.min(H - 40, sy - 13));
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+      ctx.strokeStyle = slitHit ? hitCol : '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(px, py, tw, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('슬릿', SCREEN_X - 18, sy);
+      ctx.fillText(pillTxt, px + tw / 2, py + 13);
       ctx.restore();
     }
 
@@ -691,7 +791,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.roundRect(-24, -13, 34, 26, 7);
     ctx.fill();
     ctx.stroke();
-    // 렌즈 앞부분
     ctx.fillStyle = beamColor;
     ctx.beginPath();
     ctx.roundRect(8, -8, 6, 16, 3);
@@ -706,9 +805,9 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.restore();
   }
 
-  // 오른쪽 스펙트럼 확대 띠 그리기 (가로형: 왼쪽=스크린 위쪽, 오른쪽=스크린 아래쪽)
+  // 오른쪽 스펙트럼 확대 띠 그리기 (IR | 가시광선 | UV)
   function drawSpectrumStrip(traces, slitHit){
-    var sw = 380, sh = 128;
+    var sw = 390, sh = 148;
     var scale = resizeCanvas(specCv, sw, sh);
     sctx.save();
     sctx.scale(scale, scale);
@@ -716,8 +815,13 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     sctx.fillStyle = '#070a14';
     sctx.fillRect(0, 0, sw, sh);
 
-    var padL = 16, padR = 16, barY = 26, barH = 54;
+    var padL = 14, padR = 14, barY = 34, barH = 56;
     var barW = sw - padL - padR;
+
+    function yToX(sy){
+      var f = (sy - SCREEN_Y0) / (SCREEN_Y1 - SCREEN_Y0);
+      return padL + f * barW;
+    }
 
     // 스펙트럼 박스 배경
     sctx.fillStyle = '#02040a';
@@ -728,20 +832,49 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     sctx.fill();
     sctx.stroke();
 
-    // 방향 라벨
-    sctx.fillStyle = '#94a3b8';
-    sctx.font = '700 11px "Noto Sans KR",sans-serif';
-    sctx.textAlign = 'left';
-    sctx.fillText('스크린 위쪽 (덜 꺾임)', padL, 16);
-    sctx.textAlign = 'right';
-    sctx.fillText('스크린 아래쪽 (많이 꺾임)', sw - padR, 16);
+    // IR / 가시 / UV 상단 영역 표시
+    var t1400 = traceRay(WL_MAX, state.incDeg);
+    var t700  = traceRay(WL_IR, state.incDeg);
+    var t380  = traceRay(WL_UV, state.incDeg);
+    var t280  = traceRay(WL_MIN, state.incDeg);
 
-    function yToX(sy){
-      var f = (sy - SCREEN_Y0) / (SCREEN_Y1 - SCREEN_Y0);
-      return padL + f * barW;
+    function drawTopZone(tA, tB, title, color, fill){
+      if (!tA || tA.tir || tA.screenY === null) return;
+      var yA = Math.max(SCREEN_Y0, Math.min(SCREEN_Y1, tA.screenY));
+      var yB = (!tB || tB.tir || tB.screenY === null) ? SCREEN_Y1 : Math.max(SCREEN_Y0, Math.min(SCREEN_Y1, tB.screenY));
+      var x1 = yToX(Math.min(yA, yB));
+      var x2 = yToX(Math.max(yA, yB));
+      if (x2 - x1 < 6) return;
+      sctx.fillStyle = fill;
+      sctx.fillRect(x1, barY - 18, x2 - x1, 14);
+      sctx.strokeStyle = color;
+      sctx.lineWidth = 1;
+      sctx.beginPath();
+      sctx.moveTo(x1, barY - 4); sctx.lineTo(x1, barY + barH);
+      sctx.moveTo(x2, barY - 4); sctx.lineTo(x2, barY + barH);
+      sctx.stroke();
+      if (x2 - x1 >= 26){
+        sctx.fillStyle = color;
+        sctx.font = '700 10.5px "Noto Sans KR",sans-serif';
+        sctx.textAlign = 'center';
+        sctx.fillText(title, (x1 + x2) / 2, barY - 8);
+      }
     }
 
-    // 도달한 광선들을 띠에 투영
+    if (state.showInvisible){
+      drawTopZone(t1400, t700, '적외선', '#fb7185', 'rgba(244,63,94,0.16)');
+      drawTopZone(t700, t380, '가시광선', '#e2e8f0', 'rgba(226,232,240,0.12)');
+      drawTopZone(t380, t280, '자외선', '#c084fc', 'rgba(168,85,247,0.16)');
+    } else {
+      sctx.fillStyle = '#94a3b8';
+      sctx.font = '700 11px "Noto Sans KR",sans-serif';
+      sctx.textAlign = 'left';
+      sctx.fillText('덜 꺾임 (긴 파장)', padL, 20);
+      sctx.textAlign = 'right';
+      sctx.fillText('많이 꺾임 (짧은 파장)', sw - padR, 20);
+    }
+
+    // 도달한 광선 투영
     sctx.save();
     sctx.beginPath();
     sctx.roundRect(padL + 1, barY + 1, barW - 2, barH - 2, 5);
@@ -752,33 +885,62 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     });
 
     if (state.source === 'white' && onScreen.length > 1){
-      // 연속 스펙트럼은 인접 파장 사이를 부드럽게 채움
       onScreen.sort(function(a, b){ return a.screenY - b.screenY; });
       for (var i = 0; i < onScreen.length - 1; i++){
         var a = onScreen[i], b = onScreen[i + 1];
         var x1 = yToX(a.screenY), x2 = yToX(b.screenY);
+        var midNm = (a.nm + b.nm) / 2;
+        var band = wlBand(midNm);
+        var alpha = band === 'vis' ? 0.96 : 0.34;
         var grd = sctx.createLinearGradient(x1, 0, x2, 0);
-        grd.addColorStop(0, wlCss(a.nm, 0.95));
-        grd.addColorStop(1, wlCss(b.nm, 0.95));
+        grd.addColorStop(0, wlCss(a.nm, alpha));
+        grd.addColorStop(1, wlCss(b.nm, alpha));
         sctx.fillStyle = grd;
         sctx.fillRect(Math.min(x1, x2) - 0.5, barY + 1, Math.abs(x2 - x1) + 1.5, barH - 2);
+      }
+      // IR / UV 구간에 비가시 빗금 패턴 오버레이
+      if (state.showInvisible){
+        sctx.strokeStyle = 'rgba(7, 10, 20, 0.48)';
+        sctx.lineWidth = 2;
+        function hatch(tA, tB){
+          if (!tA || tA.tir || tA.screenY === null) return;
+          var xA = yToX(Math.max(SCREEN_Y0, tA.screenY));
+          var xB = (!tB || tB.tir || tB.screenY === null) ? (padL + barW) : yToX(Math.min(SCREEN_Y1, tB.screenY));
+          if (xB - xA < 3) return;
+          sctx.save();
+          sctx.beginPath(); sctx.rect(xA, barY, xB - xA, barH); sctx.clip();
+          for (var hx = xA - barH; hx < xB + barH; hx += 8){
+            sctx.beginPath(); sctx.moveTo(hx, barY + barH); sctx.lineTo(hx + barH, barY); sctx.stroke();
+          }
+          sctx.restore();
+        }
+        hatch(t1400, t700);
+        hatch(t380, t280);
       }
     } else {
       onScreen.forEach(function(tr){
         var x = yToX(tr.screenY);
-        sctx.fillStyle = wlCss(tr.nm, 0.28);
+        var isInvis = wlBand(tr.nm) !== 'vis';
+        sctx.fillStyle = wlCss(tr.nm, isInvis ? 0.22 : 0.30);
         sctx.fillRect(x - 4, barY + 1, 8, barH - 2);
-        sctx.fillStyle = wlCss(tr.nm, 1);
-        sctx.fillRect(x - 1.5, barY + 1, 3, barH - 2);
+        sctx.fillStyle = wlCss(tr.nm, isInvis ? 0.85 : 1);
+        if (isInvis){
+          for (var dy = barY + 3; dy < barY + barH - 3; dy += 8){
+            sctx.fillRect(x - 1.5, dy, 3, 5);
+          }
+        } else {
+          sctx.fillRect(x - 1.5, barY + 1, 3, barH - 2);
+        }
       });
     }
     sctx.restore();
 
-    // 눈금 라벨 (대표 파장 위치 표시)
-    var ticks = state.source === 'white' ? [700, 600, 500, 400] : getActiveWavelengths();
-    sctx.font = '700 10.5px "Noto Sans KR",sans-serif';
+    // 파장 눈금
+    var ticks = state.source === 'white'
+      ? (state.showInvisible ? [1300, 950, 700, 530, 380, 300] : [700, 600, 500, 380])
+      : getActiveWavelengths();
+    sctx.font = '700 10px "Noto Sans KR",sans-serif';
     sctx.textAlign = 'center';
-    var lastLabelX = -999;
     var tickPts = [];
     ticks.forEach(function(nm){
       var tr = traceRay(nm, state.incDeg);
@@ -787,16 +949,18 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       }
     });
     tickPts.sort(function(a, b){ return a.x - b.x; });
+    var lastLabelX = -999;
     tickPts.forEach(function(pt){
-      sctx.strokeStyle = 'rgba(226, 232, 240, 0.6)';
+      sctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
       sctx.lineWidth = 1;
       sctx.beginPath();
       sctx.moveTo(pt.x, barY + barH);
       sctx.lineTo(pt.x, barY + barH + 5);
       sctx.stroke();
-      if (pt.x - lastLabelX >= 34){
-        sctx.fillStyle = '#cbd5e1';
-        sctx.fillText(pt.nm + 'nm', pt.x, barY + barH + 18);
+      if (pt.x - lastLabelX >= 33){
+        var b = wlBand(pt.nm);
+        sctx.fillStyle = b === 'ir' ? '#fda4af' : (b === 'uv' ? '#d8b4fe' : '#cbd5e1');
+        sctx.fillText(pt.nm, pt.x, barY + barH + 17);
         lastLabelX = pt.x;
       }
     });
@@ -805,17 +969,17 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       sctx.fillStyle = '#94a3b8';
       sctx.font = '700 13px "Noto Sans KR",sans-serif';
       sctx.textAlign = 'center';
-      sctx.fillText('스크린에 도달한 빛이 없습니다 (전반사 또는 범위 이탈)', sw / 2, barY + barH / 2 + 4);
+      sctx.fillText('스크린에 도달한 빛이 없습니다 (전반사)', sw / 2, barY + barH / 2 + 4);
     }
 
-    // 관찰 슬릿 위치선
+    // 슬릿 위치선
     if (state.showSlit){
       var sx = padL + state.slitFrac * barW;
       sctx.strokeStyle = '#ffffff';
-      sctx.lineWidth = 2;
+      sctx.lineWidth = 2.2;
       sctx.beginPath();
       sctx.moveTo(sx, barY - 4);
-      sctx.lineTo(sx, barY + barH + 4);
+      sctx.lineTo(sx, barY + barH + 5);
       sctx.stroke();
 
       sctx.fillStyle = slitHit ? wlCss(slitHit.nm) : '#38bdf8';
@@ -827,15 +991,15 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       sctx.fill();
     }
 
-    sctx.fillStyle = '#64748b';
+    sctx.fillStyle = '#94a3b8';
     sctx.font = '500 11px "Noto Sans KR",sans-serif';
     sctx.textAlign = 'center';
-    sctx.fillText('스펙트럼 띠를 좌우로 드래그해 관찰 슬릿 위치를 옮길 수 있습니다', sw / 2, sh - 8);
+    sctx.fillText('띠를 좌우로 클릭·드래그하면 슬릿 위치에 따른 파장(nm)을 읽을 수 있습니다', sw / 2, sh - 8);
 
     sctx.restore();
   }
 
-  // 관찰 슬릿에 도달하는 파장 찾기
+  // 슬릿 위치에서 검출되는 정확한 파장 계산
   function findSlitHit(traces){
     var sy = slitY();
     var valid = traces.filter(function(t){
@@ -849,14 +1013,18 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       for (var i = 0; i < valid.length - 1; i++){
         var a = valid[i], b = valid[i + 1];
         if (sy >= a.screenY && sy <= b.screenY){
-          var f = (sy - a.screenY) / Math.max(1e-6, b.screenY - a.screenY);
-          var nm = a.nm + f * (b.nm - a.nm);
-          return traceRay(nm, state.incDeg);
+          // 이진 탐색으로 정밀 파장 역산 (a.nm > b.nm)
+          var lo = Math.min(a.nm, b.nm), hi = Math.max(a.nm, b.nm);
+          for (var iter = 0; iter < 14; iter++){
+            var mid = (lo + hi) / 2;
+            var tm = traceRay(mid, state.incDeg);
+            if (!tm || tm.tir || tm.screenY === null){ lo = mid; continue; }
+            if (tm.screenY > sy) lo = mid; else hi = mid;
+          }
+          return traceRay((lo + hi) / 2, state.incDeg);
         }
       }
-      // 경계 여유 5px 이내
-      var closest = Math.abs(sy - valid[0].screenY) < Math.abs(sy - valid[valid.length - 1].screenY) ? valid[0] : valid[valid.length - 1];
-      return closest;
+      return Math.abs(sy - valid[0].screenY) < Math.abs(sy - valid[valid.length - 1].screenY) ? valid[0] : valid[valid.length - 1];
     } else {
       var best = null, bestD = 9;
       valid.forEach(function(t){
@@ -870,34 +1038,49 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   function updateUI(traces, slitHit){
     $('modeBadge').textContent = SOURCES[state.source].name;
     $('outInc').textContent = state.incDeg.toFixed(1) + '°';
-    $('outSlit').textContent = Math.round(state.slitFrac * 100) + '%';
-    $('outMono').textContent = state.monoNm + ' nm';
+    $('outSlit').textContent = (state.slitFrac * 100).toFixed(1) + '%';
+    $('outMono').textContent = state.monoNm + ' nm (' + wlName(state.monoNm) + ')';
     $('stInc').textContent = state.incDeg.toFixed(1) + '°';
 
-    // 슬릿 판독값
+    // 슬릿 판독창
+    var swEl = $('slitSwatch');
+    var bpEl = $('bandPill');
     if (slitHit){
       var nmRound = Math.round(slitHit.nm);
+      var band = wlBand(slitHit.nm);
       var col = wlCss(slitHit.nm);
-      $('slitSwatch').style.background = col;
-      $('slitSwatch').style.boxShadow = '0 0 18px ' + wlCss(slitHit.nm, 0.7);
+      var freqTHz = (299792.458 / slitHit.nm).toFixed(0); // c / λ (THz)
+      var ev = (1239.84 / slitHit.nm).toFixed(2);         // hc / λ (eV)
+
+      swEl.style.background = band === 'vis' ? col : 'repeating-linear-gradient(135deg,' + wlCss(slitHit.nm, 0.72) + ' 0 6px,#0b1020 6px 12px)';
+      swEl.style.boxShadow = '0 0 16px ' + wlCss(slitHit.nm, 0.55);
+      swEl.textContent = band === 'ir' ? 'IR' : (band === 'uv' ? 'UV' : '');
+
+      bpEl.className = 'band-pill ' + band;
+      bpEl.textContent = wlBandLabel(slitHit.nm);
+
       $('slitVal').textContent = nmRound + ' nm (' + wlName(slitHit.nm) + ')';
-      $('slitExtra').textContent = '굴절률 n = ' + slitHit.n.toFixed(3) + ' · 편향각 δ = ' + slitHit.devDeg.toFixed(1) + '°';
+      $('slitExtra').textContent = 'n = ' + slitHit.n.toFixed(3) + ' · 편향각 ' + slitHit.devDeg.toFixed(1) + '° · ' + freqTHz + ' THz (' + ev + ' eV) — ' + wlNote(slitHit.nm);
+
       $('stSlit').textContent = nmRound + ' nm (' + wlName(slitHit.nm) + ')';
-      $('stSlit').style.color = col;
+      $('stSlit').style.color = band === 'ir' ? 'var(--ir)' : (band === 'uv' ? 'var(--uv)' : col);
     } else {
-      $('slitSwatch').style.background = '#111827';
-      $('slitSwatch').style.boxShadow = 'none';
+      swEl.style.background = '#111827';
+      swEl.style.boxShadow = 'none';
+      swEl.textContent = '';
+      bpEl.className = 'band-pill';
+      bpEl.textContent = '검출 없음';
       $('slitVal').textContent = '빛이 닿지 않음';
-      $('slitExtra').textContent = '입사각을 바꾸거나 슬릿을 스펙트럼 안으로 옮겨 보세요';
+      $('slitExtra').textContent = '슬릿을 스펙트럼 영역(IR·가시·UV) 안으로 옮기거나 입사각을 조절해 보세요';
       $('stSlit').textContent = '도달 안 함';
       $('stSlit').style.color = '';
     }
 
-    // 도달 파장 범위 및 벌어짐 계산 (연속 기준 400~700nm로 항상 계산해 교육적 비교)
-    var redT = traceRay(700, state.incDeg);
-    var vioT = traceRay(400, state.incDeg);
+    // 도달 파장 범위 계산 (280~1400 nm 기준)
+    var minCheck = state.showInvisible ? WL_MIN : WL_UV;
+    var maxCheck = state.showInvisible ? WL_MAX : WL_IR;
     var reached = [];
-    for (var w = 400; w <= 700; w += 2){
+    for (var w = minCheck; w <= maxCheck; w += 4){
       var tr = traceRay(w, state.incDeg);
       if (tr && !tr.tir) reached.push(tr);
     }
@@ -913,30 +1096,45 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       $('stRange').textContent = minNm + ' ~ ' + maxNm + ' nm';
     }
 
-    // 주요 파장 표 갱신
+    // 주요 파장 표 갱신 (IR ~ UV)
     var html = '';
     KEY_RAYS.forEach(function(k){
+      if (!state.showInvisible && k.band !== 'vis') return;
       var tr = traceRay(k.nm, state.incDeg);
       var exitTxt = tr.tir ? '<span style="color:#ef4444;font-weight:700">전반사</span>' : tr.t4.toFixed(1) + '°';
       var devTxt  = tr.tir ? '-' : tr.devDeg.toFixed(1) + '°';
-      html += '<tr><td><i class="dot" style="background:' + wlCss(k.nm) + '"></i>' + k.name + ' (' + k.nm + ' nm)</td>'
+      var rowCls  = k.band === 'ir' ? 'band-ir' : (k.band === 'uv' ? 'band-uv' : '');
+      var dotCls  = k.band === 'vis' ? 'dot' : 'dot dashed';
+      var dotSty  = k.band === 'vis' ? ('background:' + wlCss(k.nm)) : ('color:' + wlCss(k.nm));
+      html += '<tr class="' + rowCls + '"><td><i class="' + dotCls + '" style="' + dotSty + '"></i>' + k.name + ' (' + k.nm + ' nm)</td>'
             + '<td>' + tr.n.toFixed(3) + '</td><td>' + exitTxt + '</td><td>' + devTxt + '</td></tr>';
     });
     $('rayRows').innerHTML = html;
 
     // 상황 설명 메시지
+    var uvT = traceRay(WL_MIN, state.incDeg);
+    var vT  = traceRay(WL_UV, state.incDeg);
+    var rT  = traceRay(WL_IR, state.incDeg);
+    var irT = traceRay(WL_MAX, state.incDeg);
     var msg = '';
+
     if (reached.length === 0){
-      msg = '입사각이 <b>' + state.incDeg.toFixed(1) + '°</b>로 너무 작아 모든 가시광선이 프리즘 두 번째 면에서 임계각보다 크게 부딪혀 <b>전반사</b>됩니다. 입사각을 키워 보세요.';
-    } else if (vioT.tir && !redT.tir){
+      msg = '입사각이 <b>' + state.incDeg.toFixed(1) + '°</b>로 너무 작아 적외선·가시광선·자외선 모두 프리즘 내부에서 <b>전반사</b>됩니다. 입사각을 키워 보세요.';
+    } else if (state.showInvisible && uvT.tir && !rT.tir){
       var cutNm = reached[0].nm;
-      msg = '입사각 <b>' + state.incDeg.toFixed(1) + '°</b>에서는 굴절률이 큰 짧은 파장(<b>400 ~ ' + (cutNm - 2) + ' nm</b>)이 먼저 전반사되어 사라지고, 긴 파장(<b>' + cutNm + ' ~ 700 nm</b>)만 프리즘을 빠져나옵니다.';
+      msg = '입사각 <b>' + state.incDeg.toFixed(1) + '°</b>에서는 굴절률이 큰 짧은 파장(<b>' + WL_MIN + ' ~ ' + (cutNm - 4) + ' nm, ' + (cutNm <= WL_UV ? '자외선 일부' : '자외선 및 단파장 가시광선') + '</b>)이 먼저 전반사되고, <b>' + cutNm + ' ~ ' + WL_MAX + ' nm</b> 빛만 스크린에 도달합니다.';
     } else {
-      var sp = (vioT.devDeg - redT.devDeg).toFixed(1);
-      msg = '입사각 <b>' + state.incDeg.toFixed(1) + '°</b>에서 빨강(700 nm)은 <b>' + redT.devDeg.toFixed(1) + '°</b>, 보라(400 nm)는 <b>' + vioT.devDeg.toFixed(1) + '°</b> 꺾여 총 <b>' + sp + '°</b> 벌어집니다. '
-          + (slitHit
-              ? '현재 관찰 슬릿에는 <b>' + Math.round(slitHit.nm) + ' nm (' + wlName(slitHit.nm) + ')</b> 빛이 들어오고 있습니다.'
-              : '입사각을 조금 조절하면 관찰 슬릿에 다른 파장의 빛이 차례로 들어오는 모습을 볼 수 있습니다.');
+      var slitMsg = '';
+      if (slitHit){
+        var snm = Math.round(slitHit.nm);
+        slitMsg = ' 현재 슬릿 위치(' + (state.slitFrac * 100).toFixed(1) + '%)에서는 <b>' + snm + ' nm (' + wlBandLabel(slitHit.nm) + (wlBand(slitHit.nm) === 'vis' ? ' · ' + wlName(slitHit.nm) : '') + ')</b>이 측정됩니다.';
+      } else {
+        slitMsg = ' 슬릿을 위아래로 움직여 적외선(700~1400 nm), 가시광선(380~700 nm), 자외선(280~380 nm)의 파장을 확인해 보세요.';
+      }
+      var spreadInfo = (!uvT.tir && !irT.tir && state.showInvisible)
+        ? '적외선(1400 nm)은 <b>' + irT.devDeg.toFixed(1) + '°</b>, 자외선(280 nm)은 <b>' + uvT.devDeg.toFixed(1) + '°</b> 꺾여 넓게 분리됩니다.'
+        : '빨강(700 nm)은 <b>' + rT.devDeg.toFixed(1) + '°</b>, 보라(380 nm)는 <b>' + vT.devDeg.toFixed(1) + '°</b> 꺾여 분리됩니다.';
+      msg = '입사각 <b>' + state.incDeg.toFixed(1) + '°</b>에서 ' + spreadInfo + slitMsg;
     }
     $('msg').innerHTML = msg;
   }
@@ -945,24 +1143,43 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     var wls = getActiveWavelengths();
     var traces = wls.map(function(nm){ return traceRay(nm, state.incDeg); });
     var slitHit = findSlitHit(traces);
-    drawBench(traces);
+    drawBench(traces, slitHit);
     drawSpectrumStrip(traces, slitHit);
     updateUI(traces, slitHit);
   }
 
+  // 특정 파장 위치로 슬릿 점프
+  function jumpSlitToNm(nm){
+    if (wlBand(nm) !== 'vis' && !state.showInvisible){
+      state.showInvisible = true;
+      $('ckInvis').checked = true;
+    }
+    if (state.source !== 'white'){
+      state.source = 'white';
+      document.querySelectorAll('[data-source]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-source') === 'white'); });
+      $('monoRow').hidden = true;
+    }
+    var tr = traceRay(nm, state.incDeg);
+    if (!tr || tr.tir || tr.screenY === null || tr.screenY < SCREEN_Y0 || tr.screenY > SCREEN_Y1){
+      // 현재 입사각에서 도달하지 않으면 표준 각도(52°)로 이동 후 점프
+      state.incDeg = 52;
+      $('slInc').value = 52;
+      tr = traceRay(nm, state.incDeg);
+    }
+    if (tr && !tr.tir && tr.screenY !== null){
+      var f = (tr.screenY - SCREEN_Y0) / (SCREEN_Y1 - SCREEN_Y0);
+      f = Math.max(0.05, Math.min(0.95, Math.round(f * 500) / 500));
+      state.slitFrac = f;
+      $('slSlit').value = (f * 100).toFixed(1);
+    }
+    render();
+  }
+
   // 입력 이벤트 연결
-  $('slInc').addEventListener('input', function(){
-    state.incDeg = parseFloat(this.value);
-    render();
-  });
-  $('slSlit').addEventListener('input', function(){
-    state.slitFrac = parseFloat(this.value) / 100;
-    render();
-  });
-  $('slMono').addEventListener('input', function(){
-    state.monoNm = parseInt(this.value, 10);
-    render();
-  });
+  $('slInc').addEventListener('input', function(){ state.incDeg = parseFloat(this.value); render(); });
+  $('slSlit').addEventListener('input', function(){ state.slitFrac = parseFloat(this.value) / 100; render(); });
+  $('slMono').addEventListener('input', function(){ state.monoNm = parseInt(this.value, 10); render(); });
+  $('ckInvis').addEventListener('change', function(){ state.showInvisible = this.checked; render(); });
   $('ckNormal').addEventListener('change', function(){ state.showNormal = this.checked; render(); });
   $('ckTir').addEventListener('change', function(){ state.showTir = this.checked; render(); });
   $('ckSlit').addEventListener('change', function(){ state.showSlit = this.checked; render(); });
@@ -972,6 +1189,12 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       state.incDeg = parseFloat(btn.getAttribute('data-preset'));
       $('slInc').value = state.incDeg;
       render();
+    });
+  });
+
+  document.querySelectorAll('[data-jump]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      jumpSlitToNm(parseFloat(btn.getAttribute('data-jump')));
     });
   });
 
@@ -992,7 +1215,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     });
   });
 
-  // 캔버스 포인터 드래그 (광원 각도 조절 & 슬릿 위치 조절)
+  // 캔버스 포인터 드래그
   var dragMode = null;
   function benchCoords(e){
     var r = bench.getBoundingClientRect();
@@ -1000,14 +1223,11 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   }
   bench.addEventListener('pointerdown', function(e){
     var p = benchCoords(e);
-    var src = sourcePos();
     var sy = slitY();
-    if (state.showSlit && Math.abs(p.x - SCREEN_X) < 34 && Math.abs(p.y - sy) < 34){
+    if (state.showSlit && (Math.abs(p.x - SCREEN_X) < 55 || (p.x > SCREEN_X - 130 && Math.abs(p.y - sy) < 30))){
       dragMode = 'slit';
-    } else if (p.x < CX){
+    } else if (p.x < CX + 20){
       dragMode = 'source';
-    } else if (state.showSlit && p.x > SCREEN_X - 55){
-      dragMode = 'slit';
     } else {
       return;
     }
@@ -1023,10 +1243,9 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
 
   function handleBenchDrag(p){
     if (dragMode === 'source'){
-      // HIT1에서 포인터까지의 각도 → 입사각 환산
       var dx = HIT1.x - p.x, dy = HIT1.y - p.y;
       if (dx * dx + dy * dy < 100) return;
-      var angDeg = deg(Math.atan2(dy, dx)); // 입사 방향 각도 = 30 - incDeg
+      var angDeg = deg(Math.atan2(dy, dx));
       var inc = 30 - angDeg;
       inc = Math.max(15, Math.min(85, Math.round(inc * 2) / 2));
       state.incDeg = inc;
@@ -1034,22 +1253,22 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       render();
     } else if (dragMode === 'slit'){
       var f = (p.y - SCREEN_Y0) / (SCREEN_Y1 - SCREEN_Y0);
-      f = Math.max(0.10, Math.min(0.95, Math.round(f * 200) / 200));
+      f = Math.max(0.05, Math.min(0.95, Math.round(f * 500) / 500));
       state.slitFrac = f;
-      $('slSlit').value = Math.round(f * 1000) / 10;
+      $('slSlit').value = (f * 100).toFixed(1);
       render();
     }
   }
 
-  // 오른쪽 스펙트럼 띠 드래그로도 슬릿 이동
+  // 스펙트럼 띠 클릭/드래그로 슬릿 이동
   var specDrag = false;
   function handleSpecDrag(e){
     var r = specCv.getBoundingClientRect();
-    var x = (e.clientX - r.left) / r.width * 380;
-    var f = (x - 16) / (380 - 32);
-    f = Math.max(0.10, Math.min(0.95, Math.round(f * 200) / 200));
+    var x = (e.clientX - r.left) / r.width * 390;
+    var f = (x - 14) / (390 - 28);
+    f = Math.max(0.05, Math.min(0.95, Math.round(f * 500) / 500));
     state.slitFrac = f;
-    $('slSlit').value = Math.round(f * 1000) / 10;
+    $('slSlit').value = (f * 100).toFixed(1);
     render();
   }
   specCv.addEventListener('pointerdown', function(e){
