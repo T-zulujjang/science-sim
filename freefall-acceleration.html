@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="자유 낙하하는 물체의 매 1초간 이동 거리 막대를 시간–거리 그래프와 시간–속도 그래프로 이동시켜 등가속도 운동을 직관적으로 확인하는 시뮬레이션입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="자유 낙하와 등가속도 운동 그래프">
+<meta property="og:description" content="각 1초 구간의 낙하 거리 막대가 자유 낙하 장면, 시간–거리 그래프, 시간–속도 그래프 사이를 이동하며 등가속도 운동을 증명합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/freefall-acceleration.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자유 낙하와 등가속도 운동 그래프</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;
+  --accent:#2563eb;--pink:#ec4899;--violet:#6366f1;--chip:#f3f5f8;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+    --accent:#60a5fa;--pink:#f472b6;--violet:#818cf8;--chip:#262b35;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+  --accent:#60a5fa;--pink:#f472b6;--violet:#818cf8;--chip:#262b35;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:18px 16px 38px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.back{font-size:13px;font-weight:700;color:var(--sub);text-decoration:none;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:1.55}
+
+.stage-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#cv{display:block;width:100%;aspect-ratio:1120/540;border-radius:10px;cursor:pointer;touch-action:none}
+
+.morph-box{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.morph-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.morph-title{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.morph-badge{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:rgba(37,99,235,.14);color:var(--accent)}
+.morph-slider-wrap{display:flex;align-items:center;gap:12px}
+.morph-slider-wrap input[type=range]{flex:1;accent-color:var(--accent);height:30px;cursor:pointer}
+.morph-stops{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;font-weight:700;color:var(--sub);margin-top:-6px}
+.morph-stops span:nth-child(1){text-align:left}
+.morph-stops span:nth-child(2){text-align:center}
+.morph-stops span:nth-child(3){text-align:right}
+
+.btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{font:inherit;font-weight:700;font-size:13.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 13px;cursor:pointer;min-height:38px;transition:border-color .12s,background .12s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.magic{background:linear-gradient(135deg,#ec4899,#6366f1);border-color:transparent;color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:74px}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;min-height:32px;user-select:none}
+label.ck input{width:17px;height:17px;accent-color:var(--accent)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:21px;font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub);font-weight:700}
+.stat.accent b{color:var(--accent)}
+
+.msg{font-size:15px;line-height:1.65;margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:12px 14px}
+.msg b{color:var(--accent)}
+
+.bottom-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);gap:12px;margin-top:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.panel h2{font-size:16px;font-weight:900;margin:0}
+table.dtbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.dtbl th,table.dtbl td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right}
+table.dtbl th{color:var(--sub);font-weight:800;font-size:12px;background:var(--chip)}
+table.dtbl th:first-child,table.dtbl td:first-child{text-align:left}
+table.dtbl tbody tr{cursor:pointer;transition:background .1s}
+table.dtbl tbody tr:hover,table.dtbl tbody tr.hi{background:rgba(37,99,235,.12);font-weight:700}
+.c-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.why ol{margin:0;padding-left:20px;line-height:1.75;font-size:14.5px}
+.why li+li{margin-top:5px}
+
+@media (max-width:940px){
+  .bottom-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="kicker">Ⅲ. 역학 시스템 · 자유 낙하와 등가속도 직선 운동</div>
+    <a class="back" href="index.html">← 목록으로</a>
+  </div>
+  <h1>자유 낙하와 등가속도 운동 그래프</h1>
+  <p class="lead">공이 매 1초마다 떨어진 구간 막대를 <b>자유 낙하 장면 ↔ 시간–거리 그래프 ↔ 시간–속도 그래프</b>로 옮겨 보세요. 같은 길이의 막대가 시간–속도 그래프에서 <b>일직선</b>을 이루는 모습으로 등가속도 운동을 확인할 수 있습니다.</p>
+
+  <section class="stage-card" aria-label="자유 낙하 및 시간-거리·시간-속도 그래프 연동 화면">
+    <canvas id="cv" width="1120" height="540" role="img" aria-label="왼쪽 자유 낙하 절벽, 가운데 시간-거리 그래프, 오른쪽 시간-속도 그래프 사이를 각 1초 구간 막대가 이동하는 시뮬레이션"></canvas>
+
+    <div class="morph-box">
+      <div class="morph-top">
+        <div class="morph-title">
+          <span>색깔 막대(1초간 이동 거리 = 평균 속도) 위치 이동</span>
+          <span class="morph-badge" id="morphBadge">오른쪽: 시간–속도 그래프</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" data-pos="0">① 자유 낙하 구간</button>
+          <button type="button" data-pos="1">② 시간–거리 그래프</button>
+          <button type="button" class="on" data-pos="2">③ 시간–속도 그래프</button>
+          <button type="button" class="magic" id="btnTour">✨ 1→2→3 연속 이동</button>
+        </div>
+      </div>
+      <div class="morph-slider-wrap">
+        <input id="slMorph" type="range" min="0" max="200" step="1" value="200" aria-label="막대 위치 이동 슬라이더 (자유 낙하 ↔ 시간-거리 ↔ 시간-속도)">
+      </div>
+      <div class="morph-stops" aria-hidden="true">
+        <span>← 왼쪽 자유 낙하 구간 (Δs)</span>
+        <span>가운데 시간–거리 그래프 (계단 높이)</span>
+        <span>오른쪽 시간–속도 그래프 (v = gt) →</span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="primary" id="btnRun">▶ 낙하 실행</button>
+      <button type="button" id="btnReset">↺ 처음(0초)</button>
+      <span class="lab" style="min-width:60px;margin-left:6px">배속</span>
+      <button type="button" data-spd="1">1×</button>
+      <button type="button" class="on" data-spd="2">2×</button>
+      <button type="button" data-spd="3">3×</button>
+      <span class="lab" style="min-width:74px;margin-left:6px">중력 가속도</span>
+      <button type="button" class="on" data-g="9.8">지구 9.8 m/s²</button>
+      <button type="button" data-g="10">간편 10 m/s²</button>
+      <label class="ck" style="margin-left:auto"><input id="ckStep" type="checkbox" checked> 속도 증가(+g) 표시</label>
+      <label class="ck"><input id="ckVal" type="checkbox" checked> 수치 표시</label>
+    </div>
+  </section>
+
+  <div class="stats" aria-label="실시간 낙하 물리량">
+    <div class="stat"><span>경과 시간 (t)</span><b id="stT">9.0 s</b></div>
+    <div class="stat"><span>누적 낙하 거리 (s = ½gt²)</span><b id="stS">396.9 m</b></div>
+    <div class="stat accent"><span>현재 속력 (v = gt)</span><b id="stV">88.2 m/s</b></div>
+    <div class="stat accent"><span>매초 속도 증가량 (가속도 a)</span><b id="stA">+9.8 m/s² (일정)</b></div>
+  </div>
+
+  <p class="msg" id="msg"></p>
+
+  <div class="bottom-grid">
+    <section class="panel" aria-label="1초 구간별 낙하 거리와 평균 속도 표">
+      <h2>1초 구간별 이동 거리(Δs) = 평균 속도(v̄) <small style="font-size:12px;color:var(--sub);font-weight:600">행을 클릭하면 해당 막대 강조</small></h2>
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th>시간 구간</th>
+            <th>누적 거리 s</th>
+            <th>구간 거리 Δs</th>
+            <th>구간 평균 속도 v̄</th>
+            <th>속도 증가량 Δv̄</th>
+          </tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </section>
+
+    <section class="panel why" aria-label="등가속도 운동 그래프 원리">
+      <h2>왜 시간–속도 그래프가 직선이 될까요?</h2>
+      <ol>
+        <li><b>1초간 떨어진 거리 = 그 1초 동안의 평균 속도:</b> 시간 간격이 정확히 1초이므로, <code>평균 속도 = 이동 거리 ÷ 1초</code>가 되어 각 구간의 세로 막대 길이가 곧 <b>속도의 크기</b>가 됩니다.</li>
+        <li><b>자유 낙하 → 시간–거리 그래프:</b> 각 1초 구간의 막대를 시간 순서대로 쌓아 올리면 기울기가 점점 가팔라지는 <b>포물선(s = ½gt²)</b>이 됩니다.</li>
+        <li><b>시간–거리 → 시간–속도 그래프:</b> 같은 막대들을 바닥(0선)에 나란히 세워 비교하면, 이웃한 막대의 높이 차가 매초 <b>일정하게 +9.8 m/s씩</b> 커지므로 끝점이 완벽한 <b>직선(v = gt)</b>을 이룹니다.</li>
+        <li><b>결론:</b> 시간–속도 그래프의 기울기(= 가속도)가 <b>9.8 m/s²로 일정</b>하므로, 자유 낙하는 <b>등가속도 직선 운동</b>입니다!</li>
+      </ol>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+
+  var N_SEC = 9; // 0 ~ 9초
+  var BAR_COLORS = [
+    '#f472b6', '#ec4899', '#d946ef', '#c084fc', '#a855f7',
+    '#9333ea', '#818cf8', '#6366f1', '#4f46e5'
+  ];
+
+  var state = {
+    g: 9.8,
+    t: 9,              // 현재 낙하 경과 시간 (0 ~ 9 s)
+    falling: false,
+    speed: 2,
+    morph: 2,          // 0 = 왼쪽 자유낙하, 1 = 가운데 시간-거리, 2 = 오른쪽 시간-속도
+    morphTarget: null, // 버튼 클릭 시 부드러운 보간 목표
+    tourPhase: 0,      // 연속 시연 상태 (0=꺼짐, 1=0→1, 2=잠시대기, 3=1→2)
+    tourWait: 0,
+    showStep: true,
+    showVal: true,
+    hoverIdx: -1       // 강조된 구간 인덱스 (0~8)
+  };
+
+  var W = 1120, H = 540;
+  function $(id){ return document.getElementById(id); }
+  function isDark(){ return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
+
+  // 3개 영역 모두 완전히 동일한 세로 축척 (0 ~ yMax) 사용!
+  function getLayout(){
+    var yMax = state.g > 9.9 ? 420 : 400;
+    var top = 46, bottom = 468;
+    var plotH = bottom - top;
+    var pxPerUnit = plotH / yMax;
+
+    // 1) 왼쪽 절벽 영역 (x: 16 ~ 270), 공 낙하선 x = 224
+    var cliff = { x0: 16, edgeX: 184, ballX: 226, top: top, bottom: bottom };
+    // 2) 가운데 시간-거리 그래프 (x: 368 ~ 668)
+    var distG = { x0: 374, x1: 662, top: top, bottom: bottom, w: 288 };
+    // 3) 오른쪽 시간-속도 그래프 (x: 786 ~ 1086)
+    var velG  = { x0: 792, x1: 1080, top: top, bottom: bottom, w: 288 };
+
+    return {
+      yMax: yMax, top: top, bottom: bottom, plotH: plotH, pxPerUnit: pxPerUnit,
+      cliff: cliff, distG: distG, velG: velG,
+      // 절벽 y: 위가 0 m, 아래가 yMax m
+      cliffY: function(m){ return top + m * pxPerUnit; },
+      // 그래프 y: 아래가 0, 위가 yMax
+      graphY: function(val){ return bottom - val * pxPerUnit; },
+      distX: function(sec){ return distG.x0 + (sec / N_SEC) * distG.w; },
+      velX:  function(sec){ return velG.x0  + (sec / N_SEC) * velG.w; }
+    };
+  }
+
+  function resizeCanvas(){
+    var w = cv.clientWidth || W;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var tw = Math.round(w * dpr);
+    var th = Math.round(w * (H / W) * dpr);
+    if (cv.width !== tw || cv.height !== th){ cv.width = tw; cv.height = th; }
+    return tw / W;
+  }
+
+  function easeInOut(u){
+    return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  }
+
+  // k번째(0~8, 즉 k초~k+1초) 막대의 세 위치 좌표 반환 (길이 hPx는 세 곳 모두 100% 동일!)
+  function getBarPos(k, L){
+    var s0 = 0.5 * state.g * k * k;
+    var s1 = 0.5 * state.g * (k + 1) * (k + 1);
+    var ds = s1 - s0; // = 평균 속도 v_avg (Δt = 1 s)
+    var hPx = ds * L.pxPerUnit;
+
+    // 위치 0: 왼쪽 자유 낙하 구간 (공 낙하선 바로 오른쪽에 나란히)
+    var p0 = { x: L.cliff.ballX + 16, cy: (L.cliffY(s0) + L.cliffY(s1)) / 2 };
+    // 위치 1: 가운데 시간-거리 그래프의 k+1초 수직 계단 구간 (s0 ~ s1)
+    var p1 = { x: L.distX(k + 1), cy: (L.graphY(s0) + L.graphY(s1)) / 2 };
+    // 위치 2: 오른쪽 시간-속도 그래프의 k+0.5초 바닥(0 ~ ds) 막대
+    var p2 = { x: L.velX(k + 0.5), cy: (L.graphY(0) + L.graphY(ds)) / 2 };
+
+    var x, cy;
+    if (state.morph <= 1){
+      var u = easeInOut(state.morph);
+      x = p0.x + (p1.x - p0.x) * u;
+      cy = p0.cy + (p1.cy - p0.cy) * u;
+    } else {
+      var u2 = easeInOut(state.morph - 1);
+      x = p1.x + (p2.x - p1.x) * u2;
+      cy = p1.cy + (p2.cy - p1.cy) * u2;
+    }
+
+    return {
+      k: k, s0: s0, s1: s1, ds: ds, hPx: hPx,
+      x: x, yTop: cy - hPx / 2, yBot: cy + hPx / 2, cy: cy,
+      p0: p0, p1: p1, p2: p2
+    };
+  }
+
+  function drawCliff(L, dark){
+    var c = L.cliff;
+    // 하늘/배경 박스
+    ctx.save();
+    ctx.fillStyle = dark ? '#111827' : '#f8fafc';
+    ctx.strokeStyle = dark ? '#2b3340' : '#e2e8f0';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(c.x0, 14, 268, H - 28, 12); ctx.fill(); ctx.stroke();
+
+    // 절벽 바위 (공 출발선인 top 아래로)
+    var cliffTop = L.top + 38;
+    ctx.fillStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.beginPath();
+    ctx.moveTo(c.x0 + 8, cliffTop);
+    ctx.lineTo(c.edgeX, cliffTop);
+    ctx.lineTo(c.edgeX - 10, cliffTop + 42);
+    ctx.lineTo(c.edgeX - 4, cliffTop + 115);
+    ctx.lineTo(c.edgeX - 18, cliffTop + 210);
+    ctx.lineTo(c.edgeX - 12, c.bottom + 36);
+    ctx.lineTo(c.x0 + 8, c.bottom + 36);
+    ctx.closePath();
+    ctx.fill();
+
+    // 절벽 잔디 윗면
+    ctx.fillStyle = dark ? '#15803d' : '#4ade80';
+    ctx.fillRect(c.x0 + 8, cliffTop - 5, c.edgeX - c.x0 - 8, 7);
+
+    // 나무 (심플 일러스트)
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(c.x0 + 36, cliffTop - 52, 10, 48);
+    ctx.fillStyle = dark ? '#16a34a' : '#22c55e';
+    ctx.beginPath(); ctx.arc(c.x0 + 41, cliffTop - 64, 22, 0, Math.PI * 2); ctx.fill();
+
+    // 공을 떨어뜨리는 사람 실루엣 (간단하고 깔끔하게)
+    var px = c.edgeX - 24, py = cliffTop;
+    // 몸통/다리
+    ctx.strokeStyle = dark ? '#e2e8f0' : '#334155';
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px - 6, py - 4); ctx.lineTo(px - 2, py - 24);
+    ctx.moveTo(px + 6, py - 4); ctx.lineTo(px + 2, py - 24);
+    ctx.stroke();
+    // 상체
+    ctx.fillStyle = dark ? '#38bdf8' : '#2563eb';
+    ctx.beginPath(); ctx.roundRect(px - 10, py - 48, 20, 26, 6); ctx.fill();
+    // 머리
+    ctx.fillStyle = '#fdba74';
+    ctx.beginPath(); ctx.arc(px, py - 58, 10, 0, Math.PI * 2); ctx.fill();
+    // 뻗은 팔 (공 위치까지)
+    ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(px + 8, py - 41); ctx.lineTo(c.ballX - 5, L.top); ctx.stroke();
+
+    // 낙하 수직 가이드 눈금 (0, 100, 200, 300, 400 m)
+    ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.28)';
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1;
+    ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+    ctx.font = '700 10.5px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (var m = 0; m <= L.yMax; m += 100){
+      var my = L.cliffY(m);
+      ctx.beginPath(); ctx.moveTo(c.ballX - 10, my); ctx.lineTo(c.ballX + 44, my); ctx.stroke();
+      ctx.fillText(m + 'm', c.ballX - 13, my);
+    }
+    ctx.setLineDash([]);
+
+    // 제목
+    ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+    ctx.font = '800 13px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('자유 낙하 (매 1초 위치)', c.x0 + 134, H - 24);
+
+    // 매 1초 스트로보 공 점 (0 ~ floor(t))
+    var maxSec = Math.floor(state.t + 1e-6);
+    for (var s = 0; s <= maxSec; s++){
+      var sy = L.cliffY(0.5 * state.g * s * s);
+      ctx.fillStyle = dark ? '#f8fafc' : '#111827';
+      ctx.beginPath(); ctx.arc(c.ballX, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // 현재 실시간 낙하 공 (빨간 공)
+    var curY = L.cliffY(0.5 * state.g * state.t * state.t);
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(c.ballX, curY, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawGrid(box, L, titleY, unitY, dark){
+    ctx.save();
+    // 모눈 격자 (가로 9칸 = 1초 간격, 세로 20단위 간격)
+    var stepY = 20;
+    for (var v = 0; v <= L.yMax; v += stepY){
+      var y = L.graphY(v);
+      var major = (v % 100 === 0);
+      ctx.strokeStyle = major
+        ? (dark ? 'rgba(74, 222, 128, 0.34)' : 'rgba(34, 197, 94, 0.55)')
+        : (dark ? 'rgba(74, 222, 128, 0.14)' : 'rgba(74, 222, 128, 0.34)');
+      ctx.lineWidth = major ? 1.2 : 0.8;
+      ctx.beginPath(); ctx.moveTo(box.x0, y); ctx.lineTo(box.x1, y); ctx.stroke();
+    }
+    for (var s = 0; s <= N_SEC; s++){
+      var x = box.x0 + (s / N_SEC) * box.w;
+      ctx.strokeStyle = dark ? 'rgba(74, 222, 128, 0.18)' : 'rgba(74, 222, 128, 0.38)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(x, L.top); ctx.lineTo(x, L.bottom); ctx.stroke();
+    }
+
+    // 축선
+    ctx.strokeStyle = dark ? '#e2e8f0' : '#111827';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(box.x0, L.top); ctx.lineTo(box.x0, L.bottom); ctx.lineTo(box.x1, L.bottom);
+    ctx.stroke();
+
+    // Y축 눈금 (0, 100, 200, 300, 400)
+    ctx.fillStyle = dark ? '#cbd5e1' : '#1f2937';
+    ctx.font = '700 13px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (var m = 0; m <= L.yMax; m += 100){
+      ctx.fillText(m, box.x0 - 8, L.graphY(m));
+    }
+
+    // Y축 라벨
+    ctx.textAlign = 'center';
+    ctx.font = '800 14px "Noto Sans KR",sans-serif';
+    ctx.fillText(titleY, box.x0 - 52, (L.top + L.bottom) / 2 - 10);
+    ctx.font = '700 12.5px "Noto Sans KR",sans-serif';
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.fillText(unitY, box.x0 - 52, (L.top + L.bottom) / 2 + 10);
+
+    // X축 눈금 (1 ~ 9)
+    ctx.fillStyle = dark ? '#cbd5e1' : '#1f2937';
+    ctx.font = '700 13px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (var t = 1; t <= N_SEC; t++){
+      ctx.fillText(t, box.x0 + (t / N_SEC) * box.w, L.bottom + 7);
+    }
+    ctx.font = '800 13.5px "Noto Sans KR",sans-serif';
+    ctx.fillText('시간 (초)', box.x0 + box.w / 2, L.bottom + 28);
+
+    // 상단 그래프 제목
+    ctx.font = '800 14px "Noto Sans KR",sans-serif';
+    ctx.fillStyle = dark ? '#f8fafc' : '#111827';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(titleY === '거리' ? '시간 – 거리 그래프' : '시간 – 속도 그래프', box.x0 + box.w / 2, L.top - 12);
+
+    ctx.restore();
+  }
+
+  function draw(){
+    var scale = resizeCanvas();
+    var L = getLayout();
+    var dark = isDark();
+
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = dark ? '#161b24' : '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1) 왼쪽 절벽 + 자유 낙하 공
+    drawCliff(L, dark);
+
+    // 2) 가운데 시간-거리 그래프 & 오른쪽 시간-속도 그래프 격자
+    drawGrid(L.distG, L, '거리', '(m)', dark);
+    drawGrid(L.velG,  L, '속도', '(m/s)', dark);
+
+    var maxSec = Math.floor(state.t + 1e-6);
+
+    // 3) 시간-거리 그래프 포물선 꺾은선 & 점 (0 ~ floor(t))
+    ctx.save();
+    ctx.strokeStyle = dark ? '#e2e8f0' : '#111827';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (var s = 0; s <= maxSec; s++){
+      var px = L.distX(s), py = L.graphY(0.5 * state.g * s * s);
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    if (state.t > maxSec){
+      ctx.lineTo(L.distX(state.t), L.graphY(0.5 * state.g * state.t * state.t));
+    }
+    ctx.stroke();
+
+    // 포물선 위의 점
+    for (var s2 = 0; s2 <= maxSec; s2++){
+      var px2 = L.distX(s2), py2 = L.graphY(0.5 * state.g * s2 * s2);
+      ctx.fillStyle = dark ? '#f8fafc' : '#111827';
+      ctx.beginPath(); ctx.arc(px2, py2, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 4) 막대 위치에 따라 원래 자리에 연한 가이드(잔상) 표시
+    for (var k = 0; k < maxSec; k++){
+      var b = getBarPos(k, L);
+      var col = BAR_COLORS[k % BAR_COLORS.length];
+      var isHi = state.hoverIdx === k;
+
+      // 왼쪽 절벽 잔상
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = isHi ? 0.5 : 0.2;
+      ctx.lineWidth = isHi ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(b.p0.x, b.p0.cy - b.hPx / 2);
+      ctx.lineTo(b.p0.x, b.p0.cy + b.hPx / 2);
+      ctx.stroke();
+
+      // 가운데 시간-거리 계단 잔상 (가로 점선 + 세로선)
+      ctx.beginPath();
+      ctx.moveTo(b.p1.x, b.p1.cy - b.hPx / 2);
+      ctx.lineTo(b.p1.x, b.p1.cy + b.hPx / 2);
+      ctx.stroke();
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(L.distX(k), L.graphY(b.s0));
+      ctx.lineTo(b.p1.x, L.graphY(b.s0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 오른쪽 시간-속도 잔상
+      ctx.lineWidth = isHi ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(b.p2.x, b.p2.cy - b.hPx / 2);
+      ctx.lineTo(b.p2.x, b.p2.cy + b.hPx / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5) 이동하는 색깔 막대 본체 그리기 (길이 100% 보존!)
+    for (var k2 = 0; k2 < maxSec; k2++){
+      var bm = getBarPos(k2, L);
+      var c2 = BAR_COLORS[k2 % BAR_COLORS.length];
+      var hi = state.hoverIdx === k2;
+
+      ctx.save();
+      // 하이라이트 후광
+      if (hi){
+        ctx.strokeStyle = c2;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bm.x, bm.yTop); ctx.lineTo(bm.x, bm.yBot); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // 막대 본체
+      ctx.strokeStyle = c2;
+      ctx.lineWidth = hi ? 6.5 : 4.6;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(bm.x, bm.yTop);
+      ctx.lineTo(bm.x, bm.yBot);
+      ctx.stroke();
+
+      // 양 끝 캡 점 (원래 그림의 검은 상단 점 + 색깔 하단 점 느낌!)
+      ctx.fillStyle = c2;
+      ctx.beginPath(); ctx.arc(bm.x, bm.yBot, hi ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = dark ? '#f8fafc' : '#111827';
+      ctx.beginPath(); ctx.arc(bm.x, bm.yTop, hi ? 5.0 : 3.8, 0, Math.PI * 2); ctx.fill();
+
+      // 수치 라벨 표시
+      if (state.showVal && (hi || (state.morph < 0.15 && bm.hPx >= 18) || (state.morph > 1.85 && k2 % 2 === 0) || (state.morph > 0.85 && state.morph < 1.15 && k2 >= 4))){
+        ctx.font = (hi ? '800 12px' : '700 10.5px') + ' "Noto Sans KR",sans-serif';
+        ctx.fillStyle = hi ? c2 : (dark ? '#cbd5e1' : '#334155');
+        ctx.textBaseline = 'middle';
+        if (state.morph < 0.5){
+          ctx.textAlign = 'left';
+          ctx.fillText(bm.ds.toFixed(1) + 'm', bm.x + 8, bm.cy);
+        } else if (state.morph < 1.5){
+          ctx.textAlign = 'left';
+          ctx.fillText('+' + bm.ds.toFixed(1), bm.x + 6, bm.cy);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(bm.ds.toFixed(1), bm.x, bm.yTop - 13);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 6) 오른쪽 시간–속도 그래프에 막대가 도착했을 때: 직선 연결선 & +g 증가 계단 표시!
+    if (maxSec >= 2 && state.morph > 1.65){
+      var alphaLine = Math.min(1, (state.morph - 1.65) / 0.35);
+      ctx.save();
+      ctx.globalAlpha = alphaLine;
+      ctx.strokeStyle = dark ? '#f8fafc' : '#111827';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (var k3 = 0; k3 < maxSec; k3++){
+        var bv = getBarPos(k3, L);
+        if (k3 === 0) ctx.moveTo(bv.p2.x, bv.p2.cy - bv.hPx / 2);
+        else ctx.lineTo(bv.p2.x, bv.p2.cy - bv.hPx / 2);
+      }
+      ctx.stroke();
+
+      // 매초 속도 증가량 (+g) 계단 보조선
+      if (state.showStep){
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 3]);
+        for (var k4 = 0; k4 < maxSec - 1; k4++){
+          var a = getBarPos(k4, L), bNext = getBarPos(k4 + 1, L);
+          var yA = a.p2.cy - a.hPx / 2;
+          var yB = bNext.p2.cy - bNext.hPx / 2;
+          ctx.beginPath();
+          ctx.moveTo(a.p2.x, yA);
+          ctx.lineTo(bNext.p2.x, yA);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        // 기울기 설명 배지
+        var lastB = getBarPos(maxSec - 1, L);
+        var tipX = lastB.p2.x - 16, tipY = lastB.p2.cy - lastB.hPx / 2 - 36;
+        ctx.fillStyle = dark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.12)';
+        ctx.strokeStyle = 'rgba(239,68,68,0.6)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(Math.max(L.velG.x0 + 8, tipX - 118), Math.max(L.top + 8, tipY - 14), 132, 28, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = dark ? '#fca5a5' : '#b91c1c';
+        ctx.font = '800 12px "Noto Sans KR",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('매초 +' + state.g.toFixed(1) + ' m/s 일정!', Math.max(L.velG.x0 + 74, tipX - 52), Math.max(L.top + 22, tipY));
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function updateUI(){
+    var sNow = 0.5 * state.g * state.t * state.t;
+    var vNow = state.g * state.t;
+    $('stT').textContent = state.t.toFixed(1) + ' s';
+    $('stS').textContent = sNow.toFixed(1) + ' m';
+    $('stV').textContent = vNow.toFixed(1) + ' m/s';
+    $('stA').textContent = '+' + state.g.toFixed(1) + ' m/s² (일정)';
+
+    $('slMorph').value = Math.round(state.morph * 100);
+
+    var badgeTxt = state.morph < 0.25 ? '① 왼쪽: 자유 낙하 구간 (Δs)'
+      : (state.morph < 0.75 ? '이동 중: 자유 낙하 ↔ 시간–거리'
+      : (state.morph < 1.25 ? '② 가운데: 시간–거리 그래프'
+      : (state.morph < 1.75 ? '이동 중: 시간–거리 ↔ 시간–속도'
+      : '③ 오른쪽: 시간–속도 그래프 (직선!)')));
+    $('morphBadge').textContent = badgeTxt;
+
+    document.querySelectorAll('[data-pos]').forEach(function(b){
+      var p = parseFloat(b.getAttribute('data-pos'));
+      b.classList.toggle('on', Math.abs(state.morph - p) < 0.15);
+    });
+
+    // 해설 문구
+    if (state.morph < 0.35){
+      $('msg').innerHTML = '<b>① 자유 낙하 구간:</b> 공이 매 1초마다 떨어진 거리(색깔 막대)가 <b>' + (0.5 * state.g).toFixed(1) + ' m → ' + (1.5 * state.g).toFixed(1) + ' m → ' + (2.5 * state.g).toFixed(1) + ' m …</b>로 점점 길어집니다. 슬라이더를 오른쪽으로 움직여 이 막대들을 그래프로 옮겨 보세요!';
+    } else if (state.morph < 1.45){
+      $('msg').innerHTML = '<b>② 시간–거리 그래프:</b> 자유 낙하 구간의 색깔 막대를 시간별로 쌓아 올리면 기울기가 점점 커지는 <b>포물선(s = ½gt²)</b>이 됩니다. 이제 오른쪽 <b>시간–속도 그래프</b>로 옮겨 막대 길이를 바닥에서 나란히 비교해 보세요!';
+    } else {
+      $('msg').innerHTML = '<b>③ 시간–속도 그래프:</b> 1초 동안 이동한 거리 막대를 바닥(0선)에 세우면 각 구간의 <b>평균 속도</b>가 됩니다. 막대 끝점이 <b>기울기 ' + state.g.toFixed(1) + ' m/s²의 직선</b>을 이루므로 자유 낙하는 <b>등가속도 운동</b>입니다!';
+    }
+
+    // 구간 표 갱신
+    var maxSec = Math.floor(state.t + 1e-6);
+    var html = '';
+    for (var k = 0; k < N_SEC; k++){
+      var s0 = 0.5 * state.g * k * k;
+      var s1 = 0.5 * state.g * (k + 1) * (k + 1);
+      var ds = s1 - s0;
+      var active = k < maxSec;
+      var cls = state.hoverIdx === k ? 'hi' : '';
+      var style = active ? '' : ' style="opacity:0.4"';
+      html += '<tr class="' + cls + '" data-row="' + k + '"' + style + '>'
+            + '<td><i class="c-dot" style="background:' + BAR_COLORS[k] + '"></i>' + k + ' ~ ' + (k + 1) + '초</td>'
+            + '<td>' + s1.toFixed(1) + ' m</td>'
+            + '<td><b>' + ds.toFixed(1) + ' m</b></td>'
+            + '<td><b>' + ds.toFixed(1) + ' m/s</b></td>'
+            + '<td>' + (k === 0 ? '-' : ('+' + state.g.toFixed(1) + ' m/s')) + '</td></tr>';
+    }
+    $('tblBody').innerHTML = html;
+  }
+
+  function syncRunBtn(){
+    $('btnRun').textContent = state.falling ? '⏸ 정지' : (state.t >= N_SEC - 1e-3 ? '▶ 다시 낙하' : '▶ 낙하 실행');
+  }
+
+  // 이벤트 연결
+  $('btnRun').addEventListener('click', function(){
+    if (state.falling){
+      state.falling = false;
+    } else {
+      if (state.t >= N_SEC - 1e-3) state.t = 0;
+      state.falling = true;
+      lastTs = performance.now();
+    }
+    syncRunBtn();
+  });
+
+  $('btnReset').addEventListener('click', function(){
+    state.falling = false;
+    state.tourPhase = 0;
+    state.morphTarget = null;
+    state.t = 0;
+    state.morph = 0;
+    syncRunBtn();
+    updateUI();
+    draw();
+  });
+
+  $('slMorph').addEventListener('input', function(){
+    state.tourPhase = 0;
+    state.morphTarget = null;
+    state.morph = parseInt(this.value, 10) / 100;
+    updateUI();
+    draw();
+  });
+
+  document.querySelectorAll('[data-pos]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.tourPhase = 0;
+      if (state.t < 1) { state.t = N_SEC; state.falling = false; syncRunBtn(); }
+      state.morphTarget = parseFloat(btn.getAttribute('data-pos'));
+    });
+  });
+
+  $('btnTour').addEventListener('click', function(){
+    state.falling = false;
+    state.t = N_SEC;
+    syncRunBtn();
+    state.morph = 0;
+    state.morphTarget = null;
+    state.tourPhase = 1; // 0 → 1 → 잠깐 멈춤 → 2
+    state.tourWait = 0.35;
+    updateUI();
+    draw();
+  });
+
+  document.querySelectorAll('[data-spd]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.speed = parseFloat(btn.getAttribute('data-spd'));
+      document.querySelectorAll('[data-spd]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+    });
+  });
+
+  document.querySelectorAll('[data-g]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.g = parseFloat(btn.getAttribute('data-g'));
+      document.querySelectorAll('[data-g]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      updateUI();
+      draw();
+    });
+  });
+
+  $('ckStep').addEventListener('change', function(){ state.showStep = this.checked; draw(); });
+  $('ckVal').addEventListener('change', function(){ state.showVal = this.checked; draw(); });
+
+  // 표 행 클릭/호버로 막대 강조
+  $('tblBody').addEventListener('click', function(e){
+    var tr = e.target.closest('tr[data-row]');
+    if (!tr) return;
+    var k = parseInt(tr.getAttribute('data-row'), 10);
+    state.hoverIdx = state.hoverIdx === k ? -1 : k;
+    updateUI();
+    draw();
+  });
+
+  // 캔버스 위 막대 클릭/드래그로도 막대 이동 & 구간 강조 가능!
+  var dragging = false, dragStartX = 0, dragStartMorph = 0;
+  function cvCoords(e){
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  cv.addEventListener('pointerdown', function(e){
+    var p = cvCoords(e);
+    var L = getLayout();
+    var maxSec = Math.floor(state.t + 1e-6);
+    var hit = -1;
+    for (var k = 0; k < maxSec; k++){
+      var b = getBarPos(k, L);
+      if (Math.abs(p.x - b.x) < 16 && p.y >= b.yTop - 10 && p.y <= b.yBot + 10){
+        hit = k; break;
+      }
+    }
+    state.hoverIdx = hit;
+    dragging = true;
+    dragStartX = p.x;
+    dragStartMorph = state.morph;
+    state.tourPhase = 0;
+    state.morphTarget = null;
+    cv.setPointerCapture(e.pointerId);
+    updateUI();
+    draw();
+  });
+  cv.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var p = cvCoords(e);
+    var dx = p.x - dragStartX;
+    if (Math.abs(dx) > 4){
+      state.morph = Math.max(0, Math.min(2, dragStartMorph + dx / 320));
+      updateUI();
+      draw();
+    }
+  });
+  cv.addEventListener('pointerup', function(){ dragging = false; });
+  cv.addEventListener('pointercancel', function(){ dragging = false; });
+  window.addEventListener('resize', draw);
+
+  var lastTs = performance.now();
+  function loop(now){
+    var dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    var dirty = false;
+
+    if (state.falling){
+      state.t += dt * state.speed;
+      if (state.t >= N_SEC){
+        state.t = N_SEC;
+        state.falling = false;
+        syncRunBtn();
+      }
+      dirty = true;
+    }
+
+    if (state.morphTarget !== null){
+      var diff = state.morphTarget - state.morph;
+      var step = dt * 1.45;
+      if (Math.abs(diff) <= step){
+        state.morph = state.morphTarget;
+        state.morphTarget = null;
+      } else {
+        state.morph += (diff > 0 ? 1 : -1) * step;
+      }
+      dirty = true;
+    }
+
+    if (state.tourPhase > 0){
+      if (state.tourWait > 0){
+        state.tourWait -= dt;
+      } else if (state.tourPhase === 1){
+        state.morph += dt * 0.72;
+        if (state.morph >= 1){ state.morph = 1; state.tourPhase = 2; state.tourWait = 0.75; }
+        dirty = true;
+      } else if (state.tourPhase === 2){
+        state.tourPhase = 3;
+      } else if (state.tourPhase === 3){
+        state.morph += dt * 0.72;
+        if (state.morph >= 2){ state.morph = 2; state.tourPhase = 0; }
+        dirty = true;
+      }
+    }
+
+    if (dirty){
+      updateUI();
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  syncRunBtn();
+  updateUI();
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
