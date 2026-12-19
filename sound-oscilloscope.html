@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="마이크로 들어온 소리를 오실로스코프 파형과 주파수 스펙트럼으로 실시간 시각화하고, 진동수·진폭·파형을 조절해 스피커로 소리를 내는 과학 시뮬레이션입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="소리 오실로스코프와 진동수 발생기">
+<meta property="og:description" content="마이크 입력 소리의 파형·진동수 실시간 관찰과 스피커 진동수 발생기 시뮬레이션">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/sound-oscilloscope.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소리 오실로스코프와 진동수 발생기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;
+  --accent:#0284c7;--mic:#10b981;--spk:#f59e0b;--danger:#ef4444;
+  --chip:#f3f5f8;--scope:#07111a;--scope-line:#163042;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+    --accent:#38bdf8;--mic:#34d399;--spk:#fbbf24;--danger:#f87171;
+    --chip:#262b35;--scope:#050c14;--scope-line:#183244;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+  --accent:#38bdf8;--mic:#34d399;--spk:#fbbf24;--danger:#f87171;
+  --chip:#262b35;--scope:#050c14;--scope-line:#183244;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:18px 16px 38px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.back{font-size:13px;font-weight:700;color:var(--sub);text-decoration:none;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 6px}
+.lead{margin:0 0 14px;color:var(--sub);font-size:15px;line-height:1.55}
+
+.action-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+.btn-big{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:800;font-size:15px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px;transition:transform .08s,border-color .15s,background .15s}
+.btn-big:active{transform:scale(.98)}
+.btn-big.mic-on{background:var(--mic);border-color:var(--mic);color:#04241a}
+.btn-big.spk-on{background:var(--spk);border-color:var(--spk);color:#2b1900}
+.btn-big.freeze-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-big:hover{border-color:var(--accent)}
+.status-pill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--sub)}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#64748b}
+.status-dot.live{background:var(--mic);box-shadow:0 0 8px var(--mic)}
+.status-dot.spk{background:var(--spk);box-shadow:0 0 8px var(--spk)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,0.85fr);gap:12px;align-items:stretch}
+.scope-box{position:relative;border-radius:16px;overflow:hidden;background:var(--scope);border:1px solid var(--scope-line);display:flex;flex-direction:column}
+#scopeCv{display:block;width:100%;aspect-ratio:780/410}
+.scope-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 4px;gap:8px;flex-wrap:wrap}
+.scope-title{color:#cbd5e1;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.scope-legend{display:flex;gap:12px;font-size:12px;color:#94a3b8;font-weight:700}
+.scope-legend span{display:inline-flex;align-items:center;gap:5px}
+.scope-legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.scope-foot{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px;gap:8px;font-size:12px;color:#94a3b8;border-top:1px solid rgba(148,163,184,.1)}
+
+.side-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.side-card h2{font-size:15px;font-weight:900;margin:0;display:flex;justify-content:space-between;align-items:center}
+.side-card h2 small{font-size:12px;font-weight:600;color:var(--sub)}
+.fft-wrap{background:var(--scope);border:1px solid var(--scope-line);border-radius:12px;padding:8px}
+#fftCv{display:block;width:100%;aspect-ratio:380/190}
+
+.meter-box{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.meter-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.meter-track{height:12px;background:rgba(148,163,184,.2);border-radius:999px;overflow:hidden}
+.meter-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);transition:width .06s linear}
+
+.mic-err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:var(--danger);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;line-height:1.5}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:22px;font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub);font-weight:700}
+.stat.accent b{color:var(--accent)}
+
+.msg{font-size:15px;line-height:1.65;margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:12px 14px}
+.msg b{color:var(--accent)}
+
+.panels{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,0.75fr);gap:12px;margin-top:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:16px;font-weight:900;margin:0;display:flex;align-items:center;gap:6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:70px}
+button{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer;min-height:36px;transition:border-color .12s,background .12s}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.slider{flex:1;min-width:190px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.slider input{flex:1;accent-color:var(--accent);height:28px}
+.slider output{min-width:74px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+.notes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.notes button{padding:6px 4px;font-size:12.5px;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.notes button small{font-size:10.5px;font-weight:500;opacity:.78;font-variant-numeric:tabular-nums}
+.fine-btns{display:flex;flex-wrap:wrap;gap:6px}
+.fine-btns button{font-size:12.5px;padding:5px 10px;min-height:32px}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:32px;user-select:none}
+label.ck input{width:17px;height:17px;accent-color:var(--accent)}
+
+.why{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.why h2{font-size:17px;font-weight:900;margin:0 0 8px}
+.why ol{margin:0;padding-left:20px;line-height:1.75;font-size:14.5px}
+.why li+li{margin-top:4px}
+
+@media (max-width:940px){
+  .stage,.panels{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .notes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .status-pill{margin-left:0}
+  h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="kicker">파동과 소리 · 오실로스코프와 진동수</div>
+    <a class="back" href="index.html">← 목록으로</a>
+  </div>
+  <h1>소리 오실로스코프와 진동수 발생기</h1>
+  <p class="lead"><b>마이크</b>로 들어오는 목소리·악기 소리를 실시간 오실로스코프 파형으로 관찰하고, <b>진동수 발생기</b>로 원하는 진동수(Hz)의 소리를 스피커로 직접 만들어 비교해 보세요.</p>
+
+  <div class="action-bar" role="toolbar" aria-label="마이크 및 스피커 제어">
+    <button type="button" class="btn-big" id="btnMic">🎙️ 마이크 켜기</button>
+    <button type="button" class="btn-big" id="btnSpk">🔊 스피커 소리 켜기</button>
+    <button type="button" class="btn-big" id="btnFreeze">⏸ 파형 멈추기</button>
+    <span class="status-pill"><i class="status-dot" id="stDot"></i><span id="stLabel">대기 중 · 진동수 미리보기</span></span>
+  </div>
+
+  <div id="micErr" class="mic-err" hidden></div>
+
+  <div class="stage">
+    <section class="scope-box" aria-label="실시간 오실로스코프">
+      <div class="scope-head">
+        <div class="scope-title">오실로스코프 (시간 – 진폭 파형)</div>
+        <div class="scope-legend">
+          <span><i style="background:#34d399"></i>마이크 입력</span>
+          <span><i style="background:#fbbf24"></i>스피커 파형</span>
+        </div>
+      </div>
+      <canvas id="scopeCv" width="780" height="410" role="img" aria-label="시간에 따른 소리의 진폭 변화를 보여주는 오실로스코프 화면"></canvas>
+      <div class="scope-foot">
+        <span id="scopeTimeInfo">화면 전체 시간: 10.0 ms (1칸 = 1.0 ms)</span>
+        <span id="scopeTrigInfo">트리거: 상승 영점 고정</span>
+      </div>
+    </section>
+
+    <aside class="side-card" aria-label="주파수 스펙트럼 및 음량 측정">
+      <h2>주파수 스펙트럼 (FFT)<small>0 ~ 2000 Hz</small></h2>
+      <div class="fft-wrap">
+        <canvas id="fftCv" width="380" height="190" role="img" aria-label="소리에 포함된 진동수 성분을 막대 그래프로 보여주는 스펙트럼"></canvas>
+      </div>
+
+      <div class="meter-box">
+        <div class="meter-row">
+          <span id="meterTitle">신호 크기 (진폭)</span>
+          <span id="meterVal" style="font-variant-numeric:tabular-nums">0%</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+        <div style="font-size:12px;color:var(--sub);line-height:1.45" id="meterHint">
+          스피커 소리를 켜거나 마이크에 소리를 내면 파형과 진동수가 실시간으로 표시됩니다.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="stats" aria-label="주요 음파 측정값">
+    <div class="stat accent"><span id="stFreqLbl">스피커 진동수 (f)</span><b id="stFreq">440.0 Hz</b></div>
+    <div class="stat"><span>주기 (T = 1/f)</span><b id="stPeriod">2.27 ms</b></div>
+    <div class="stat"><span>가장 가까운 음계</span><b id="stNote">라4 (A4)</b></div>
+    <div class="stat"><span>음파 파장 (λ, 20°C)</span><b id="stWave">78.0 cm</b></div>
+  </div>
+
+  <p class="msg" id="msg"></p>
+
+  <div class="panels">
+    <section class="panel" aria-label="스피커 진동수 발생기 조절">
+      <h2>🔊 스피커 진동수 발생기</h2>
+
+      <div class="row">
+        <span class="lab">진동수 f</span>
+        <div class="slider">
+          <input id="slFreq" type="range" min="50" max="2000" step="1" value="440">
+          <output id="outFreq" for="slFreq">440 Hz</output>
+        </div>
+      </div>
+
+      <div class="fine-btns" aria-label="진동수 미세 조절">
+        <button type="button" data-df="-100">-100 Hz</button>
+        <button type="button" data-df="-10">-10 Hz</button>
+        <button type="button" data-df="-1">-1 Hz</button>
+        <button type="button" data-df="+1">+1 Hz</button>
+        <button type="button" data-df="+10">+10 Hz</button>
+        <button type="button" data-df="+100">+100 Hz</button>
+        <button type="button" data-mul="0.5">÷2 (1옥타브↓)</button>
+        <button type="button" data-mul="2">×2 (1옥타브↑)</button>
+      </div>
+
+      <div class="notes" aria-label="음계 바로 선택">
+        <button type="button" data-note="261.63">도4<small>262 Hz</small></button>
+        <button type="button" data-note="293.66">레4<small>294 Hz</small></button>
+        <button type="button" data-note="329.63">미4<small>330 Hz</small></button>
+        <button type="button" data-note="349.23">파4<small>349 Hz</small></button>
+        <button type="button" data-note="392.00">솔4<small>392 Hz</small></button>
+        <button type="button" class="on" data-note="440.00">라4<small>440 Hz</small></button>
+        <button type="button" data-note="493.88">시4<small>494 Hz</small></button>
+        <button type="button" data-note="523.25">도5<small>523 Hz</small></button>
+      </div>
+
+      <div class="row">
+        <span class="lab">진폭(음량)</span>
+        <div class="slider">
+          <input id="slGain" type="range" min="0" max="100" step="1" value="35">
+          <output id="outGain" for="slGain">35%</output>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="lab">파형(음색)</span>
+        <button type="button" class="on" data-wave="sine">사인파 (순음)</button>
+        <button type="button" data-wave="triangle">삼각파</button>
+        <button type="button" data-wave="square">사각파</button>
+        <button type="button" data-wave="sawtooth">톱니파</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="오실로스코프 화면 설정">
+      <h2>📟 오실로스코프 설정</h2>
+
+      <div class="row">
+        <span class="lab">시간축 폭</span>
+        <button type="button" data-ms="2">2 ms</button>
+        <button type="button" data-ms="5">5 ms</button>
+        <button type="button" class="on" data-ms="10">10 ms</button>
+        <button type="button" data-ms="20">20 ms</button>
+        <button type="button" data-ms="50">50 ms</button>
+      </div>
+
+      <div class="row">
+        <span class="lab">마이크 감도</span>
+        <div class="slider">
+          <input id="slSens" type="range" min="0.5" max="4" step="0.1" value="1.5">
+          <output id="outSens" for="slSens">1.5×</output>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="ck"><input id="ckTrig" type="checkbox" checked> 트리거로 파형 고정</label>
+        <label class="ck"><input id="ckPeriod" type="checkbox" checked> 1주기(T) 구간 표시</label>
+        <label class="ck"><input id="ckOverlay" type="checkbox" checked> 마이크 켤 때 스피커 기준 파형 겹쳐 보기</label>
+      </div>
+
+      <div style="font-size:13px;color:var(--sub);line-height:1.6;background:var(--chip);border-radius:10px;padding:10px 12px;border:1px solid var(--line)">
+        <b>수업 활용 팁</b><br>
+        • <b>마이크만 켜기</b>: 목소리("아~", 휘파람), 소리굽쇠, 리코더 소리를 넣어 파형과 진동수를 측정해 보세요.<br>
+        • <b>마이크 + 스피커 동시 켜기</b>: 스피커 소리가 마이크로 들어오는 파형을 관찰하거나, 기준 음(예: 440 Hz)에 맞춰 목소리 높낮이를 맞추는 활동을 할 수 있습니다.
+      </div>
+    </section>
+  </div>
+
+  <section class="why" aria-label="소리의 3요소 원리 설명">
+    <h2>오실로스코프 파형에서 소리의 3요소를 어떻게 읽을까요?</h2>
+    <ol>
+      <li><b>진동수(f) → 소리의 높낮이:</b> 1초 동안 진동하는 횟수(Hz)가 클수록 화면의 파형이 <b>촘촘해지고 높은 소리</b>가 납니다. 진동수가 2배가 되면 한 옥타브 높은 음이 됩니다.</li>
+      <li><b>주기(T = 1/f)와 파장(λ = v/f):</b> 파형이 1번 반복되는 시간인 주기 T는 진동수에 반비례합니다. 공기(20°C, 음속 343 m/s)에서 440 Hz 소리는 주기가 약 2.27 ms, 파장이 약 78 cm입니다.</li>
+      <li><b>진폭 → 소리의 크기:</b> 중심선에서 파형의 마루(또는 골)까지의 높이가 진폭입니다. 음량 슬라이더를 올리거나 마이크에 크게 말할수록 파형의 위아래 폭이 커집니다.</li>
+      <li><b>파형 모양 → 소리의 음색:</b> 진동수가 같아도 사인파(순음)·삼각파·사각파·톱니파나 사람 목소리는 배음(정수배 진동수)의 비율이 달라 파형 모양과 주파수 스펙트럼이 다르게 나타납니다.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function(){
+  var scopeCv = document.getElementById('scopeCv');
+  var sctx = scopeCv.getContext('2d');
+  var fftCv = document.getElementById('fftCv');
+  var fctx = fftCv.getContext('2d');
+
+  var SOUND_SPEED = 343; // m/s (20°C 공기)
+  var NOTE_NAMES_KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+  var NOTE_NAMES_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+  var state = {
+    freq: 440,
+    gain: 0.35,
+    wave: 'sine',
+    windowMs: 10,
+    micSens: 1.5,
+    trigger: true,
+    showPeriod: true,
+    overlayRef: true,
+    micOn: false,
+    spkOn: false,
+    frozen: false
+  };
+
+  // Web Audio 객체
+  var audioCtx = null;
+  var osc = null, spkGain = null, spkAnalyser = null;
+  var micStream = null, micSrc = null, micAnalyser = null;
+
+  // 버퍼 (freeze 지원)
+  var FFT_SIZE = 4096;
+  var micTimeBuf = new Float32Array(FFT_SIZE);
+  var micFreqBuf = new Uint8Array(FFT_SIZE / 2);
+  var spkTimeBuf = new Float32Array(FFT_SIZE);
+  var spkFreqBuf = new Uint8Array(FFT_SIZE / 2);
+
+  var frozenMicTime = null, frozenMicFreq = null;
+  var frozenSpkTime = null, frozenSpkFreq = null;
+  var smoothMicFreq = 0;
+
+  function $(id){ return document.getElementById(id); }
+
+  function ensureAudio(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended'){
+      return audioCtx.resume();
+    }
+    return Promise.resolve();
+  }
+
+  function freqToNote(hz){
+    if (!hz || hz < 20 || hz > 8000) return '-';
+    var midi = Math.round(69 + 12 * Math.log2(hz / 440));
+    var idx = ((midi % 12) + 12) % 12;
+    var oct = Math.floor(midi / 12) - 1;
+    var exact = 440 * Math.pow(2, (midi - 69) / 12);
+    var cents = Math.round(1200 * Math.log2(hz / exact));
+    var cStr = Math.abs(cents) <= 5 ? '' : (cents > 0 ? ' +' + cents + '¢' : ' ' + cents + '¢');
+    return NOTE_NAMES_KO[idx] + oct + ' (' + NOTE_NAMES_EN[idx] + oct + ')' + cStr;
+  }
+
+  function formatWaveLen(hz){
+    if (!hz || hz <= 0) return '-';
+    var m = SOUND_SPEED / hz;
+    return m >= 1 ? m.toFixed(2) + ' m' : (m * 100).toFixed(1) + ' cm';
+  }
+
+  // 스피커 켜기/끄기
+  function startSpeaker(){
+    return ensureAudio().then(function(){
+      if (state.spkOn) return;
+      osc = audioCtx.createOscillator();
+      spkGain = audioCtx.createGain();
+      spkAnalyser = audioCtx.createAnalyser();
+      spkAnalyser.fftSize = FFT_SIZE;
+      spkAnalyser.smoothingTimeConstant = 0.72;
+
+      osc.type = state.wave;
+      osc.frequency.setValueAtTime(state.freq, audioCtx.currentTime);
+      spkGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      spkGain.gain.setTargetAtTime(Math.max(0.0001, state.gain * 0.45), audioCtx.currentTime, 0.02);
+
+      osc.connect(spkGain);
+      spkGain.connect(spkAnalyser);
+      spkAnalyser.connect(audioCtx.destination);
+      osc.start();
+
+      state.spkOn = true;
+      updateButtons();
+    });
+  }
+
+  function stopSpeaker(){
+    if (!state.spkOn) return;
+    state.spkOn = false;
+    var localOsc = osc, localGain = spkGain;
+    osc = null; spkGain = null;
+    if (localGain && audioCtx){
+      try {
+        localGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        localGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.015);
+      } catch(e){}
+    }
+    if (localOsc){
+      setTimeout(function(){
+        try { localOsc.stop(); localOsc.disconnect(); } catch(e){}
+      }, 80);
+    }
+    updateButtons();
+  }
+
+  function syncSpeakerParams(){
+    if (state.spkOn && osc && spkGain && audioCtx){
+      var now = audioCtx.currentTime;
+      osc.type = state.wave;
+      osc.frequency.setTargetAtTime(state.freq, now, 0.015);
+      spkGain.gain.setTargetAtTime(Math.max(0.0001, state.gain * 0.45), now, 0.02);
+    }
+  }
+
+  // 마이크 켜기/끄기
+  function startMic(){
+    $('micErr').hidden = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      showMicError('이 브라우저에서는 마이크 입력(getUserMedia)을 지원하지 않거나 보안 연결(HTTPS)이 아닙니다.');
+      return;
+    }
+    ensureAudio().then(function(){
+      var constraints = {
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      };
+      return navigator.mediaDevices.getUserMedia(constraints).catch(function(){
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      });
+    }).then(function(stream){
+      micStream = stream;
+      micSrc = audioCtx.createMediaStreamSource(stream);
+      micAnalyser = audioCtx.createAnalyser();
+      micAnalyser.fftSize = FFT_SIZE;
+      micAnalyser.smoothingTimeConstant = 0.72;
+      // 하울링 방지를 위해 micAnalyser는 destination에 연결하지 않음!
+      micSrc.connect(micAnalyser);
+      state.micOn = true;
+      smoothMicFreq = 0;
+      updateButtons();
+    }).catch(function(err){
+      var detail = (err && err.name === 'NotAllowedError')
+        ? '마이크 사용 권한이 거부되었습니다. 브라우저 주소창 옆 마이크 아이콘에서 권한을 허용해 주세요.'
+        : (err && err.name === 'NotFoundError')
+          ? '연결된 마이크 장치를 찾을 수 없습니다.'
+          : '마이크를 시작할 수 없습니다: ' + (err && err.message ? err.message : err);
+      showMicError(detail);
+    });
+  }
+
+  function stopMic(){
+    state.micOn = false;
+    if (micSrc){ try { micSrc.disconnect(); } catch(e){} micSrc = null; }
+    if (micStream){
+      micStream.getTracks().forEach(function(t){ t.stop(); });
+      micStream = null;
+    }
+    micAnalyser = null;
+    smoothMicFreq = 0;
+    updateButtons();
+  }
+
+  function showMicError(msg){
+    $('micErr').textContent = msg;
+    $('micErr').hidden = false;
+  }
+
+  function updateButtons(){
+    var bm = $('btnMic'), bs = $('btnSpk'), bf = $('btnFreeze');
+    bm.classList.toggle('mic-on', state.micOn);
+    bm.textContent = state.micOn ? '🎙️ 마이크 끄기 (입력 중)' : '🎙️ 마이크 켜기';
+
+    bs.classList.toggle('spk-on', state.spkOn);
+    bs.textContent = state.spkOn ? '🔇 스피커 소리 끄기' : '🔊 스피커 소리 켜기';
+
+    bf.classList.toggle('freeze-on', state.frozen);
+    bf.textContent = state.frozen ? '▶ 다시 실시간 보기' : '⏸ 파형 멈추기';
+
+    var dot = $('stDot'), lbl = $('stLabel');
+    dot.className = 'status-dot' + (state.micOn ? ' live' : (state.spkOn ? ' spk' : ''));
+    if (state.frozen){
+      lbl.textContent = '파형 고정됨 (정지 화면)';
+    } else if (state.micOn && state.spkOn){
+      lbl.textContent = '마이크 입력 + 스피커 재생 동시 실행';
+    } else if (state.micOn){
+      lbl.textContent = '마이크 소리 실시간 측정 중';
+    } else if (state.spkOn){
+      lbl.textContent = '스피커 ' + state.freq + ' Hz 출력 중';
+    } else {
+      lbl.textContent = '대기 중 · 진동수 파형 미리보기';
+    }
+  }
+
+  // 자기상관(Autocorrelation) 기반 실시간 기본 진동수(Pitch) 검출
+  function detectPitch(buf, sampleRate){
+    var n = buf.length;
+    var rms = 0;
+    for (var i = 0; i < n; i++) rms += buf[i] * buf[i];
+    rms = Math.sqrt(rms / n);
+    if (rms < 0.012) return { freq: 0, rms: rms };
+
+    // 탐색 범위: 55 Hz ~ 2200 Hz
+    var minLag = Math.max(8, Math.floor(sampleRate / 2200));
+    var maxLag = Math.min(Math.floor(n / 2), Math.floor(sampleRate / 55));
+
+    // DC 오프셋 제거
+    var mean = 0;
+    for (var m = 0; m < n; m++) mean += buf[m];
+    mean /= n;
+
+    // 정규화 자기상관 계산 (2048 샘플 창)
+    var win = Math.min(2048, n - maxLag);
+    var corr = new Float32Array(maxLag + 1);
+    var e0 = 0;
+    for (var k = 0; k < win; k++){
+      var v = buf[k] - mean;
+      e0 += v * v;
+    }
+    if (e0 < 1e-6) return { freq: 0, rms: rms };
+
+    for (var lag = minLag; lag <= maxLag; lag++){
+      var sum = 0, eLag = 0;
+      for (var j = 0; j < win; j++){
+        var a = buf[j] - mean;
+        var b = buf[j + lag] - mean;
+        sum += a * b;
+        eLag += b * b;
+      }
+      var denom = Math.sqrt(e0 * eLag);
+      corr[lag] = denom > 1e-8 ? sum / denom : 0;
+    }
+
+    // 첫 번째 뚜렷한 피크(최대값의 90% 이상 중 가장 짧은 lag) 선택 → 옥타브 오류 방지
+    var maxVal = 0;
+    for (var l = minLag; l <= maxLag; l++){
+      if (corr[l] > maxVal) maxVal = corr[l];
+    }
+    if (maxVal < 0.42) return { freq: 0, rms: rms };
+
+    var thresh = maxVal * 0.90;
+    var bestLag = -1;
+    for (var l2 = minLag + 1; l2 < maxLag; l2++){
+      if (corr[l2] >= thresh && corr[l2] >= corr[l2 - 1] && corr[l2] >= corr[l2 + 1]){
+        bestLag = l2;
+        break;
+      }
+    }
+    if (bestLag < 0) return { freq: 0, rms: rms };
+
+    // 포물선 보간으로 정밀도 향상
+    var y1 = corr[bestLag - 1], y2 = corr[bestLag], y3 = corr[bestLag + 1];
+    var shift = (y3 - y1) / (2 * (2 * y2 - y1 - y3) || 1);
+    if (Math.abs(shift) > 0.5) shift = 0;
+    return { freq: sampleRate / (bestLag + shift), rms: rms };
+  }
+
+  // 상승 영점 교차 트리거 인덱스 탐색
+  function findTriggerIndex(buf, samplesNeeded){
+    if (!state.trigger) return 0;
+    var limit = Math.max(1, buf.length - samplesNeeded - 2);
+    // 약간의 히스테리시스로 잡음 오작동 방지
+    var seenLow = false;
+    for (var i = 1; i < limit; i++){
+      if (buf[i] < -0.008) seenLow = true;
+      if (seenLow && buf[i - 1] <= 0 && buf[i] > 0){
+        return i;
+      }
+    }
+    for (var j = 1; j < limit; j++){
+      if (buf[j - 1] <= 0 && buf[j] > 0) return j;
+    }
+    return 0;
+  }
+
+  // 이론 파형 생성 (스피커 꺼짐 미리보기 / 겹쳐 보기용)
+  function evalWave(phase, type){
+    var p = phase - Math.floor(phase);
+    if (type === 'sine') return Math.sin(p * Math.PI * 2);
+    if (type === 'square') return p < 0.5 ? 1 : -1;
+    if (type === 'sawtooth') return 2 * p - 1;
+    // triangle
+    if (p < 0.25) return p * 4;
+    if (p < 0.75) return 2 - p * 4;
+    return p * 4 - 4;
+  }
+
+  function resizeCanvas(cv, lw, lh){
+    var w = cv.clientWidth || lw;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var tw = Math.round(w * dpr);
+    var th = Math.round(w * (lh / lw) * dpr);
+    if (cv.width !== tw || cv.height !== th){
+      cv.width = tw; cv.height = th;
+    }
+    return tw / lw;
+  }
+
+  // 오실로스코프 그리기
+  function drawScope(micBuf, spkBuf, sampleRate, detectedHz){
+    var W = 780, H = 410;
+    var scale = resizeCanvas(scopeCv, W, H);
+    sctx.save();
+    sctx.scale(scale, scale);
+
+    var padL = 48, padR = 16, padT = 18, padB = 34;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    var midY = padT + ph / 2;
+
+    // 배경
+    sctx.fillStyle = '#07111a';
+    sctx.fillRect(0, 0, W, H);
+
+    // 눈금 격자 (가로 10칸, 세로 8칸)
+    sctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+    sctx.lineWidth = 1;
+    for (var i = 0; i <= 10; i++){
+      var gx = padL + pw * (i / 10);
+      sctx.beginPath(); sctx.moveTo(gx, padT); sctx.lineTo(gx, padT + ph); sctx.stroke();
+    }
+    for (var j = 0; j <= 8; j++){
+      var gy = padT + ph * (j / 8);
+      sctx.beginPath(); sctx.moveTo(padL, gy); sctx.lineTo(padL + pw, gy); sctx.stroke();
+    }
+
+    // 중심축 (진폭 0)
+    sctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    sctx.lineWidth = 1.4;
+    sctx.beginPath(); sctx.moveTo(padL, midY); sctx.lineTo(padL + pw, midY); sctx.stroke();
+
+    // 축 라벨
+    sctx.fillStyle = '#94a3b8';
+    sctx.font = '700 11px "Noto Sans KR",sans-serif';
+    sctx.textAlign = 'center';
+    for (var tIdx = 0; tIdx <= 10; tIdx += 2){
+      var tMs = state.windowMs * (tIdx / 10);
+      sctx.fillText(tMs.toFixed(tMs < 10 && tMs % 1 !== 0 ? 1 : 0) + ' ms', padL + pw * (tIdx / 10), H - 12);
+    }
+    sctx.textAlign = 'right';
+    sctx.textBaseline = 'middle';
+    sctx.fillText('+1.0', padL - 7, padT + ph * 0.1);
+    sctx.fillText('0', padL - 7, midY);
+    sctx.fillText('-1.0', padL - 7, padT + ph * 0.9);
+
+    var ampPx = ph * 0.42;
+    var samplesShown = Math.max(16, Math.round(sampleRate * (state.windowMs / 1000)));
+
+    // 1) 스피커 기준/출력 파형 그리기
+    var drawSpk = !state.micOn || (state.overlayRef && state.spkOn) || state.overlayRef;
+    if (drawSpk){
+      sctx.save();
+      sctx.beginPath();
+      sctx.rect(padL, padT, pw, ph);
+      sctx.clip();
+
+      var isDashed = state.micOn; // 마이크 켜진 상태에선 기준선으로 점선 표시
+      if (isDashed) sctx.setLineDash([6, 5]);
+
+      // 글로우 + 본선
+      function strokeSpkPath(color, lw){
+        sctx.strokeStyle = color;
+        sctx.lineWidth = lw;
+        sctx.beginPath();
+        if (spkBuf && state.spkOn && !state.micOn){
+          var trig = findTriggerIndex(spkBuf, Math.min(samplesShown, spkBuf.length - 4));
+          var count = Math.min(samplesShown, spkBuf.length - trig);
+          for (var s = 0; s < count; s++){
+            var x = padL + (s / (samplesShown - 1)) * pw;
+            var v = Math.max(-1.1, Math.min(1.1, spkBuf[trig + s] * 2.1));
+            var y = midY - v * ampPx;
+            if (s === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+          }
+        } else {
+          // 이론 파형 (스피커 꺼짐 미리보기 또는 마이크 겹쳐 보기)
+          var steps = 360;
+          var amp = Math.max(0.04, state.gain);
+          for (var p = 0; p <= steps; p++){
+            var frac = p / steps;
+            var tSec = frac * (state.windowMs / 1000);
+            var val = evalWave(tSec * state.freq, state.wave) * amp;
+            var x2 = padL + frac * pw;
+            var y2 = midY - val * ampPx;
+            if (p === 0) sctx.moveTo(x2, y2); else sctx.lineTo(x2, y2);
+          }
+        }
+        sctx.stroke();
+      }
+
+      if (!isDashed){
+        strokeSpkPath('rgba(251, 191, 36, 0.25)', 7);
+        strokeSpkPath('#fbbf24', 2.6);
+      } else {
+        strokeSpkPath('rgba(251, 191, 36, 0.55)', 1.8);
+      }
+      sctx.setLineDash([]);
+      sctx.restore();
+    }
+
+    // 2) 마이크 입력 파형 그리기
+    if (state.micOn && micBuf){
+      sctx.save();
+      sctx.beginPath();
+      sctx.rect(padL, padT, pw, ph);
+      sctx.clip();
+
+      var mTrig = findTriggerIndex(micBuf, Math.min(samplesShown, micBuf.length - 4));
+      var mCount = Math.min(samplesShown, micBuf.length - mTrig);
+
+      function strokeMicPath(color, lw){
+        sctx.strokeStyle = color;
+        sctx.lineWidth = lw;
+        sctx.beginPath();
+        for (var s = 0; s < mCount; s++){
+          var x = padL + (s / (samplesShown - 1)) * pw;
+          var v = Math.max(-1.15, Math.min(1.15, micBuf[mTrig + s] * state.micSens * 2.2));
+          var y = midY - v * ampPx;
+          if (s === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        }
+        sctx.stroke();
+      }
+      strokeMicPath('rgba(52, 211, 153, 0.28)', 7);
+      strokeMicPath('#34d399', 2.5);
+      sctx.restore();
+    }
+
+    // 3) 1주기(T) 구간 브래킷 표시
+    var activeHz = state.micOn ? detectedHz : state.freq;
+    if (state.showPeriod && activeHz >= 40){
+      var periodMs = 1000 / activeHz;
+      var periodW = (periodMs / state.windowMs) * pw;
+      if (periodW >= 18 && periodW <= pw * 0.96){
+        var bx0 = padL;
+        var bx1 = padL + periodW;
+        var by = padT + 18;
+        var bCol = state.micOn ? '#34d399' : '#fbbf24';
+        sctx.save();
+        sctx.strokeStyle = bCol;
+        sctx.fillStyle = bCol;
+        sctx.lineWidth = 1.6;
+        sctx.beginPath();
+        sctx.moveTo(bx0, by + 6); sctx.lineTo(bx0, by); sctx.lineTo(bx1, by); sctx.lineTo(bx1, by + 6);
+        sctx.stroke();
+
+        // 점선 수직 가이드
+        sctx.setLineDash([4, 4]);
+        sctx.strokeStyle = state.micOn ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.4)';
+        sctx.beginPath(); sctx.moveTo(bx1, by + 6); sctx.lineTo(bx1, padT + ph); sctx.stroke();
+        sctx.setLineDash([]);
+
+        var txt = '1주기 T = ' + periodMs.toFixed(2) + ' ms';
+        sctx.font = '700 12px "Noto Sans KR",sans-serif';
+        var tw = sctx.measureText(txt).width + 12;
+        var tx = Math.min(padL + pw - tw - 4, Math.max(padL + 4, (bx0 + bx1) / 2 - tw / 2));
+        sctx.fillStyle = 'rgba(7, 17, 26, 0.88)';
+        sctx.beginPath(); sctx.roundRect(tx, by + 6, tw, 22, 6); sctx.fill();
+        sctx.strokeStyle = bCol;
+        sctx.lineWidth = 1;
+        sctx.stroke();
+        sctx.fillStyle = '#f8fafc';
+        sctx.textAlign = 'center';
+        sctx.textBaseline = 'middle';
+        sctx.fillText(txt, tx + tw / 2, by + 17);
+        sctx.restore();
+      }
+    }
+
+    sctx.restore();
+  }
+
+  // 주파수 스펙트럼(FFT) 그리기
+  function drawFFT(freqBuf, sampleRate, peakHz){
+    var W = 380, H = 190;
+    var scale = resizeCanvas(fftCv, W, H);
+    fctx.save();
+    fctx.scale(scale, scale);
+
+    var padL = 12, padR = 12, padT = 14, padB = 26;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    var MAX_HZ = 2000;
+
+    fctx.fillStyle = '#07111a';
+    fctx.fillRect(0, 0, W, H);
+
+    // 눈금
+    fctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+    fctx.lineWidth = 1;
+    fctx.fillStyle = '#94a3b8';
+    fctx.font = '700 10.5px "Noto Sans KR",sans-serif';
+    fctx.textAlign = 'center';
+    [0, 500, 1000, 1500, 2000].forEach(function(hz){
+      var x = padL + (hz / MAX_HZ) * pw;
+      fctx.beginPath(); fctx.moveTo(x, padT); fctx.lineTo(x, padT + ph); fctx.stroke();
+      fctx.fillText(hz + 'Hz', Math.min(W - 18, Math.max(18, x)), H - 8);
+    });
+
+    var barColor = state.micOn ? '#34d399' : '#fbbf24';
+
+    if (freqBuf && (state.micOn || state.spkOn)){
+      var nyquist = sampleRate / 2;
+      var binHz = nyquist / freqBuf.length;
+      var maxBin = Math.min(freqBuf.length - 1, Math.ceil(MAX_HZ / binHz));
+      var bars = 72;
+      var bw = pw / bars;
+      for (var b = 0; b < bars; b++){
+        var hz0 = (b / bars) * MAX_HZ;
+        var hz1 = ((b + 1) / bars) * MAX_HZ;
+        var i0 = Math.max(1, Math.floor(hz0 / binHz));
+        var i1 = Math.min(maxBin, Math.max(i0, Math.ceil(hz1 / binHz)));
+        var vMax = 0;
+        for (var k = i0; k <= i1; k++) if (freqBuf[k] > vMax) vMax = freqBuf[k];
+        var h = (vMax / 255) * ph;
+        if (h > 1){
+          fctx.fillStyle = barColor;
+          fctx.fillRect(padL + b * bw + 0.5, padT + ph - h, Math.max(1.5, bw - 1.2), h);
+        }
+      }
+    } else {
+      // 대기 미리보기: 선택된 파형의 이론 배음 스펙트럼 표시
+      var harmonics = [];
+      if (state.wave === 'sine') harmonics = [[1, 1.0]];
+      else if (state.wave === 'triangle') harmonics = [[1, 1.0], [3, 0.11], [5, 0.04], [7, 0.02]];
+      else if (state.wave === 'square') harmonics = [[1, 1.0], [3, 0.33], [5, 0.20], [7, 0.14], [9, 0.11]];
+      else harmonics = [[1, 1.0], [2, 0.50], [3, 0.33], [4, 0.25], [5, 0.20], [6, 0.16]];
+
+      harmonics.forEach(function(hm){
+        var hz = state.freq * hm[0];
+        if (hz > MAX_HZ) return;
+        var x = padL + (hz / MAX_HZ) * pw;
+        var h = hm[1] * Math.max(0.15, state.gain) * ph * 0.92;
+        fctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+        fctx.fillRect(x - 2.5, padT + ph - h, 5, h);
+      });
+    }
+
+    // 주 진동수 마커
+    if (peakHz >= 30 && peakHz <= MAX_HZ){
+      var px = padL + (peakHz / MAX_HZ) * pw;
+      fctx.strokeStyle = '#ffffff';
+      fctx.lineWidth = 1.4;
+      fctx.setLineDash([3, 3]);
+      fctx.beginPath(); fctx.moveTo(px, padT); fctx.lineTo(px, padT + ph); fctx.stroke();
+      fctx.setLineDash([]);
+      fctx.fillStyle = '#f8fafc';
+      fctx.font = '700 11px "Noto Sans KR",sans-serif';
+      fctx.textAlign = px > W - 75 ? 'right' : 'left';
+      fctx.fillText(Math.round(peakHz) + ' Hz', px + (px > W - 75 ? -5 : 5), padT + 12);
+    }
+
+    fctx.restore();
+  }
+
+  function updateReadouts(detectedHz, rms){
+    $('outFreq').textContent = state.freq + ' Hz';
+    $('outGain').textContent = Math.round(state.gain * 100) + '%';
+    $('outSens').textContent = state.micSens.toFixed(1) + '×';
+    $('scopeTimeInfo').textContent = '화면 전체 시간: ' + state.windowMs.toFixed(1) + ' ms (1칸 = ' + (state.windowMs / 10).toFixed(1) + ' ms)';
+    $('scopeTrigInfo').textContent = state.trigger ? '트리거: 상승 영점 고정' : '트리거: 꺼짐 (자유 주행)';
+
+    var dispHz = state.micOn ? detectedHz : state.freq;
+    $('stFreqLbl').textContent = state.micOn ? '마이크 측정 진동수 (f)' : '스피커 진동수 (f)';
+
+    if (dispHz >= 30){
+      $('stFreq').textContent = dispHz.toFixed(1) + ' Hz';
+      $('stPeriod').textContent = (1000 / dispHz).toFixed(2) + ' ms';
+      $('stNote').textContent = freqToNote(dispHz);
+      $('stWave').textContent = formatWaveLen(dispHz);
+    } else {
+      $('stFreq').textContent = '소리 대기 중';
+      $('stPeriod').textContent = '-';
+      $('stNote').textContent = '-';
+      $('stWave').textContent = '-';
+    }
+
+    // 음량 미터
+    var levelPct = state.micOn
+      ? Math.min(100, Math.round(rms * state.micSens * 340))
+      : (state.spkOn ? Math.round(state.gain * 100) : Math.round(state.gain * 100));
+    $('meterTitle').textContent = state.micOn ? '마이크 입력 크기 (진폭)' : (state.spkOn ? '스피커 출력 크기 (진폭)' : '설정된 진폭 (미리보기)');
+    $('meterVal').textContent = levelPct + '%';
+    $('meterFill').style.width = levelPct + '%';
+
+    // 동적 해설 메시지
+    var waveKo = { sine: '사인파(순음)', triangle: '삼각파', square: '사각파', sawtooth: '톱니파' }[state.wave];
+    if (state.micOn){
+      if (detectedHz >= 30){
+        $('msg').innerHTML = '마이크로 들어온 소리의 주 진동수는 <b>' + detectedHz.toFixed(1) + ' Hz</b> (<b>' + freqToNote(detectedHz) + '</b>), 주기 <b>' + (1000 / detectedHz).toFixed(2) + ' ms</b>입니다.'
+          + (state.spkOn ? ' 현재 스피커에서도 <b>' + state.freq + ' Hz</b> 소리가 함께 나오고 있습니다.' : ' 목소리를 높여 보거나 크게 말하며 파형의 간격과 높이가 어떻게 변하는지 관찰해 보세요.');
+      } else {
+        $('msg').innerHTML = '마이크가 켜져 있습니다. <b>"아~" 하고 소리를 내거나 휘파람·소리굽쇠</b>를 들려주면 오실로스코프에 파형과 진동수(Hz)가 실시간으로 나타납니다.';
+      }
+    } else if (state.spkOn){
+      $('msg').innerHTML = '스피커에서 <b>' + state.freq + ' Hz (' + freqToNote(state.freq) + ')</b>의 <b>' + waveKo + '</b> 소리가 나오고 있습니다. 1초에 <b>' + state.freq + '번</b> 진동하며, 1회 진동 시간(주기)은 <b>' + (1000 / state.freq).toFixed(2) + ' ms</b>입니다.';
+    } else {
+      $('msg').innerHTML = '현재 <b>' + state.freq + ' Hz (' + freqToNote(state.freq) + ') · ' + waveKo + '</b>의 예상 파형을 보고 있습니다. 상단의 <b>🔊 스피커 소리 켜기</b>를 누르면 이 진동수의 소리를 들을 수 있고, <b>🎙️ 마이크 켜기</b>를 누르면 실제 소리를 오실로스코프로 관찰할 수 있습니다.';
+    }
+  }
+
+  function setFreq(hz){
+    hz = Math.max(50, Math.min(2000, Math.round(hz)));
+    state.freq = hz;
+    $('slFreq').value = hz;
+    document.querySelectorAll('[data-note]').forEach(function(b){
+      var nh = Math.round(parseFloat(b.getAttribute('data-note')));
+      b.classList.toggle('on', Math.abs(nh - hz) <= 1);
+    });
+    syncSpeakerParams();
+    updateButtons();
+  }
+
+  // 이벤트 연결
+  $('btnMic').addEventListener('click', function(){
+    if (state.micOn) stopMic(); else startMic();
+  });
+  $('btnSpk').addEventListener('click', function(){
+    if (state.spkOn) stopSpeaker(); else startSpeaker();
+  });
+  $('btnFreeze').addEventListener('click', function(){
+    state.frozen = !state.frozen;
+    if (state.frozen){
+      frozenMicTime = new Float32Array(micTimeBuf);
+      frozenMicFreq = new Uint8Array(micFreqBuf);
+      frozenSpkTime = new Float32Array(spkTimeBuf);
+      frozenSpkFreq = new Uint8Array(spkFreqBuf);
+    }
+    updateButtons();
+  });
+
+  $('slFreq').addEventListener('input', function(){ setFreq(parseFloat(this.value)); });
+  $('slGain').addEventListener('input', function(){
+    state.gain = parseInt(this.value, 10) / 100;
+    syncSpeakerParams();
+  });
+  $('slSens').addEventListener('input', function(){ state.micSens = parseFloat(this.value); });
+  $('ckTrig').addEventListener('change', function(){ state.trigger = this.checked; });
+  $('ckPeriod').addEventListener('change', function(){ state.showPeriod = this.checked; });
+  $('ckOverlay').addEventListener('change', function(){ state.overlayRef = this.checked; });
+
+  document.querySelectorAll('[data-df]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setFreq(state.freq + parseFloat(btn.getAttribute('data-df'))); });
+  });
+  document.querySelectorAll('[data-mul]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setFreq(state.freq * parseFloat(btn.getAttribute('data-mul'))); });
+  });
+  document.querySelectorAll('[data-note]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      setFreq(parseFloat(btn.getAttribute('data-note')));
+    });
+  });
+  document.querySelectorAll('[data-wave]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.wave = btn.getAttribute('data-wave');
+      document.querySelectorAll('[data-wave]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      syncSpeakerParams();
+    });
+  });
+  document.querySelectorAll('[data-ms]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.windowMs = parseFloat(btn.getAttribute('data-ms'));
+      document.querySelectorAll('[data-ms]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+    });
+  });
+
+  // 메인 애니메이션 루프
+  var frame = 0;
+  function loop(){
+    var sr = audioCtx ? audioCtx.sampleRate : 48000;
+    var activeMicTime = null, activeMicFreq = null;
+    var activeSpkTime = null, activeSpkFreq = null;
+
+    if (!state.frozen){
+      if (state.micOn && micAnalyser){
+        micAnalyser.getFloatTimeDomainData(micTimeBuf);
+        micAnalyser.getByteFrequencyData(micFreqBuf);
+      }
+      if (state.spkOn && spkAnalyser){
+        spkAnalyser.getFloatTimeDomainData(spkTimeBuf);
+        spkAnalyser.getByteFrequencyData(spkFreqBuf);
+      }
+      activeMicTime = state.micOn ? micTimeBuf : null;
+      activeMicFreq = state.micOn ? micFreqBuf : null;
+      activeSpkTime = state.spkOn ? spkTimeBuf : null;
+      activeSpkFreq = state.spkOn ? spkFreqBuf : null;
+    } else {
+      activeMicTime = state.micOn ? frozenMicTime : null;
+      activeMicFreq = state.micOn ? frozenMicFreq : null;
+      activeSpkTime = state.spkOn ? frozenSpkTime : null;
+      activeSpkFreq = state.spkOn ? frozenSpkFreq : null;
+    }
+
+    var pitchRes = (state.micOn && activeMicTime) ? detectPitch(activeMicTime, sr) : { freq: 0, rms: 0 };
+    if (pitchRes.freq > 0){
+      smoothMicFreq = smoothMicFreq > 0 && Math.abs(pitchRes.freq - smoothMicFreq) / smoothMicFreq < 0.08
+        ? smoothMicFreq * 0.7 + pitchRes.freq * 0.3
+        : pitchRes.freq;
+    } else {
+      smoothMicFreq = 0;
+    }
+
+    drawScope(activeMicTime, activeSpkTime, sr, smoothMicFreq);
+    drawFFT(state.micOn ? activeMicFreq : activeSpkFreq, sr, state.micOn ? smoothMicFreq : state.freq);
+    if (frame++ % 3 === 0){
+      updateReadouts(smoothMicFreq, pitchRes.rms);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  updateButtons();
+  updateReadouts(0, 0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
