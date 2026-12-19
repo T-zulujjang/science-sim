@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="수평 방향으로 던진 물체의 위치를 일정한 시간 간격으로 점으로 표시하고, 수평 방향(등속 직선 운동)과 연직 방향(자유 낙하 운동)을 비교하는 시뮬레이션입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="수평 방향으로 던진 물체의 운동">
+<meta property="og:description" content="일정한 시간 간격 스트로보 점으로 수평 방향과 연직 방향 운동을 비교하고, 수평 속력이 다른 물체들의 동시 낙하를 관찰합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/horizontal-projectile.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수평 방향으로 던진 물체의 운동</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#eef1f5;--card:#fff;--ink:#1f2937;--sub:#5d6675;--line:#d9dee6;
+  --accent:#16a34a;--hx:#2563eb;--vy:#dc2626;--gv:#9333ea;--chip:#f3f5f8;
+  --sky-top:#e0f2fe;--sky-bot:#f8fafc;--ground:#cbd5e1;--ground-line:#64748b;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+    --accent:#4ade80;--hx:#60a5fa;--vy:#f87171;--gv:#c084fc;--chip:#262b35;
+    --sky-top:#0f172a;--sky-bot:#172033;--ground:#1e293b;--ground-line:#475569;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d;--card:#1e222a;--ink:#e8ebf0;--sub:#a0a8b6;--line:#333a46;
+  --accent:#4ade80;--hx:#60a5fa;--vy:#f87171;--gv:#c084fc;--chip:#262b35;
+  --sky-top:#0f172a;--sky-bot:#172033;--ground:#1e293b;--ground-line:#475569;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1220px;margin:0 auto;padding:18px 16px 38px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.back{font-size:13px;font-weight:700;color:var(--sub);text-decoration:none;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.kicker{font-size:13px;color:var(--sub);letter-spacing:.02em}
+h1{font-size:28px;font-weight:900;margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:1.55}
+
+.mode-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.mode-btn{font:inherit;font-weight:800;font-size:14.5px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:42px;transition:border-color .12s,background .12s}
+.mode-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mode-btn:hover{border-color:var(--accent)}
+.play-group{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.play-btn{font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+.play-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.play-btn:hover{border-color:#2563eb}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,0.82fr);gap:12px;align-items:stretch}
+.canvas-box{position:relative;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
+#cv{display:block;width:100%;aspect-ratio:820/520}
+.canvas-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 14px;font-size:12.5px;color:var(--sub);border-top:1px solid var(--line);background:var(--card)}
+.canvas-legend span{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.lg-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lg-line{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+.side-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.side-card h2{font-size:15.5px;font-weight:900;margin:0;display:flex;justify-content:space-between;align-items:center}
+.side-card h2 small{font-size:12px;font-weight:700;color:var(--sub)}
+.cmp-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp-pill{border-radius:10px;padding:8px 10px;border:1px solid var(--line);background:var(--chip)}
+.cmp-pill .t{font-size:11.5px;font-weight:800;margin-bottom:2px}
+.cmp-pill.hx .t{color:var(--hx)}
+.cmp-pill.vy .t{color:var(--vy)}
+.cmp-pill .v{font-size:13.5px;font-weight:900}
+.cmp-pill .s{font-size:11.5px;color:var(--sub);margin-top:2px}
+
+.tbl-wrap{flex:1;overflow-y:auto;max-height:360px;border:1px solid var(--line);border-radius:10px}
+table.dtbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.dtbl th,table.dtbl td{padding:5.5px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.dtbl th{position:sticky;top:0;background:var(--chip);color:var(--sub);font-weight:800;font-size:11.5px;z-index:1}
+table.dtbl th:first-child,table.dtbl td:first-child{text-align:center}
+table.dtbl tr.active{background:rgba(37,99,235,.10);font-weight:700}
+.bar-cell{width:54px}
+.mini-bar{height:8px;border-radius:4px;min-width:2px;margin-left:auto}
+.mini-bar.hx{background:var(--hx)}
+.mini-bar.vy{background:var(--vy)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:21px;font-weight:900;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub);font-weight:700}
+.stat.hx b{color:var(--hx)}
+.stat.vy b{color:var(--vy)}
+
+.msg{font-size:15px;line-height:1.65;margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:12px 14px}
+.msg b{color:var(--accent)}
+
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:11px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lab{font-size:13px;font-weight:700;color:var(--sub);min-width:78px}
+button{font:inherit;font-weight:700;font-size:13.5px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer;min-height:35px;transition:border-color .12s,background .12s}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.slider{flex:1;min-width:200px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.slider input{flex:1;accent-color:var(--accent);height:28px}
+.slider output{min-width:68px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+label.ck{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;min-height:30px;user-select:none}
+label.ck input{width:17px;height:17px;accent-color:var(--accent)}
+
+.why{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.why h2{font-size:17px;font-weight:900;margin:0 0 8px}
+.why ol{margin:0;padding-left:20px;line-height:1.75;font-size:14.5px}
+.why li+li{margin-top:4px}
+
+@media (max-width:960px){
+  .stage{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .play-group{margin-left:0}
+  h1{font-size:22px}
+  .lab{min-width:0;width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="kicker">Ⅲ. 역학 시스템 · 중력을 받는 물체의 운동</div>
+    <a class="back" href="index.html">← 목록으로</a>
+  </div>
+  <h1>수평 방향으로 던진 물체의 운동</h1>
+  <p class="lead">일정한 시간 간격(Δt)마다 물체의 위치를 점으로 찍어, <b>수평 방향(등속 직선 운동)</b>과 <b>연직 방향(자유 낙하 운동)</b>의 간격 변화를 한눈에 비교해 보세요.</p>
+
+  <div class="mode-bar">
+    <button type="button" class="mode-btn on" data-mode="single">① 수평·연직 분해 보기</button>
+    <button type="button" class="mode-btn" data-mode="multi">② 수평 속력별 동시 비교</button>
+    <div class="play-group">
+      <button type="button" class="play-btn primary" id="btnPlay">▶ 발사</button>
+      <button type="button" class="play-btn" id="btnStep">⏭ +Δt 한 칸</button>
+      <button type="button" class="play-btn" id="btnAll">● 전체 점 보기</button>
+      <button type="button" class="play-btn" id="btnReset">↺ 처음</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <section class="canvas-box" aria-label="수평 투사 스트로보 실험 화면">
+      <canvas id="cv" width="820" height="520" role="img" aria-label="일정한 시간 간격으로 찍힌 수평 투사 물체의 위치와 수평·연직 투영 점 비교 화면"></canvas>
+      <div class="canvas-legend" id="legend">
+        <span><i class="lg-dot" style="background:#22c55e"></i>수평 투사 물체</span>
+        <span><i class="lg-dot" style="background:#2563eb"></i>수평 투영 (등속 운동)</span>
+        <span><i class="lg-dot" style="background:#ef4444"></i>연직 투영 / 자유 낙하 (등가속도)</span>
+        <span><i class="lg-line" style="background:#2563eb"></i>수평 속도 vₓ</span>
+        <span><i class="lg-line" style="background:#ef4444"></i>연직 속도 vᵧ</span>
+      </div>
+    </section>
+
+    <aside class="side-card" aria-label="시간 간격별 수평·연직 이동 거리 비교">
+      <h2><span id="tblTitle">시간 간격별 이동 거리 비교</span><small id="tblDt">Δt = 0.5 s</small></h2>
+
+      <div class="cmp-summary" id="cmpSummary">
+        <div class="cmp-pill hx">
+          <div class="t">수평 방향 (x)</div>
+          <div class="v" id="sumHx">구간 간격 일정</div>
+          <div class="s">힘 없음 → 등속 직선 운동</div>
+        </div>
+        <div class="cmp-pill vy">
+          <div class="t">연직 방향 (y)</div>
+          <div class="v" id="sumVy">1 : 3 : 5 : 7 … 증가</div>
+          <div class="s">중력 작용 → 자유 낙하와 동일</div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="dtbl" aria-label="일정한 시간 간격별 수평 및 연직 구간 이동 거리 표">
+          <thead id="tblHead">
+            <tr>
+              <th>시간 t</th>
+              <th>수평 간격 Δx</th>
+              <th class="bar-cell">수평 막대</th>
+              <th>연직 간격 Δy</th>
+              <th class="bar-cell">연직 막대</th>
+            </tr>
+          </thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <div class="stats" aria-label="실시간 물리량">
+    <div class="stat"><span>경과 시간 / 총 낙하 시간</span><b id="stTime">0.00 s / 3.00 s</b></div>
+    <div class="stat hx"><span>수평 속력 (vₓ)</span><b id="stVx">15.0 m/s (일정)</b></div>
+    <div class="stat vy"><span>연직 속력 (vᵧ = gt)</span><b id="stVy">0.0 m/s</b></div>
+    <div class="stat"><span>수평 도달 거리 (R)</span><b id="stRange">45.0 m</b></div>
+  </div>
+
+  <p class="msg" id="msg"></p>
+
+  <section class="panel" aria-label="실험 조건 조절">
+    <div class="row">
+      <span class="lab">시간 탐색 t</span>
+      <div class="slider">
+        <input id="slTime" type="range" min="0" max="1000" step="1" value="1000">
+        <output id="outTime" for="slTime">3.00 s</output>
+      </div>
+      <span class="lab" style="min-width:64px">재생 배속</span>
+      <button type="button" data-speed="0.25">0.25×</button>
+      <button type="button" class="on" data-speed="0.5">0.5×</button>
+      <button type="button" data-speed="1">1×</button>
+    </div>
+
+    <div class="row" id="singleControls">
+      <span class="lab">수평 속력 v₀</span>
+      <div class="slider">
+        <input id="slV0" type="range" min="0" max="28" step="1" value="14">
+        <output id="outV0" for="slV0">14 m/s</output>
+      </div>
+      <span class="lab" style="min-width:68px">발사 높이 h</span>
+      <div class="slider">
+        <input id="slH" type="range" min="15" max="80" step="5" value="45">
+        <output id="outH" for="slH">45 m</output>
+      </div>
+    </div>
+
+    <div class="row" id="multiControls" hidden>
+      <span class="lab">발사 높이 h</span>
+      <div class="slider">
+        <input id="slH2" type="range" min="15" max="80" step="5" value="45">
+        <output id="outH2" for="slH2">45 m</output>
+      </div>
+      <span style="font-size:13px;color:var(--sub);font-weight:600">동시 발사: 자유 낙하(0) · 공 A(8 m/s) · 공 B(16 m/s) · 공 C(24 m/s)</span>
+    </div>
+
+    <div class="row">
+      <span class="lab">점 시간 간격</span>
+      <button type="button" data-dt="0.25">0.25 s</button>
+      <button type="button" data-dt="0.4">0.4 s</button>
+      <button type="button" class="on" data-dt="0.5">0.5 s</button>
+      <button type="button" data-dt="0.6">0.6 s</button>
+      <span class="lab" style="min-width:74px;margin-left:8px">중력 가속도</span>
+      <button type="button" class="on" data-g="9.8">지구 9.8 m/s²</button>
+      <button type="button" data-g="10">간편 10 m/s²</button>
+      <button type="button" data-g="1.6">달 1.6 m/s²</button>
+    </div>
+
+    <div class="row" id="optRow">
+      <span class="lab">표시 옵션</span>
+      <label class="ck"><input id="ckProj" type="checkbox" checked> 수평·연직 투영 점 &amp; 점선</label>
+      <label class="ck"><input id="ckFree" type="checkbox" checked> 자유 낙하 공(v₀=0) 동시 비교</label>
+      <label class="ck"><input id="ckVel" type="checkbox" checked> 속도 분해 화살표 (vₓ, vᵧ)</label>
+      <label class="ck"><input id="ckVtot" type="checkbox"> 운동 방향(합성 속도 v)</label>
+      <label class="ck"><input id="ckGrav" type="checkbox"> 중력 화살표</label>
+      <label class="ck"><input id="ckDim" type="checkbox" checked> 간격 수치(Δx, Δy) 표시</label>
+    </div>
+  </section>
+
+  <section class="why" aria-label="교과 핵심 원리">
+    <h2>수평 방향으로 던진 물체의 운동 핵심 정리</h2>
+    <ol>
+      <li><b>수평 방향 운동 (등속 직선 운동):</b> 공기 저항을 무시하면 수평 방향으로는 작용하는 힘이 없으므로 속력(vₓ = v₀)이 일정합니다. 따라서 같은 시간 간격 Δt 동안 이동한 <b>수평 간격 Δx가 모두 같습니다.</b></li>
+      <li><b>연직 방향 운동 (자유 낙하 운동):</b> 연직 아래 방향으로 일정한 중력이 작용하므로 속력(vᵧ = gt)이 매초 g씩 일정하게 증가합니다. 같은 시간 간격 동안 낙하한 <b>연직 간격 Δy가 1 : 3 : 5 : 7 … 의 비율로 점점 커집니다.</b></li>
+      <li><b>수평 속력이 다른 물체들의 비교:</b> 연직 방향 운동은 수평 속력과 무관하게 자유 낙하와 똑같으므로, 같은 높이에서 던지면 <b>지면에 떨어지는 데 걸린 시간은 모두 같습니다.</b> 다만 수평 속력이 클수록 <b>수평으로 더 멀리</b> 이동합니다.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function(){
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+
+  var MULTI_BALLS = [
+    { name: '자유 낙하', v0: 0,  col: '#94a3b8', stroke: '#475569' },
+    { name: '공 A (느림)', v0: 8,  col: '#22c55e', stroke: '#15803d' },
+    { name: '공 B (중간)', v0: 16, col: '#eab308', stroke: '#a16207' },
+    { name: '공 C (빠름)', v0: 24, col: '#3b82f6', stroke: '#1d4ed8' }
+  ];
+
+  var state = {
+    mode: 'single',   // 'single' | 'multi'
+    v0: 14,           // m/s
+    h: 45,            // m
+    g: 9.8,           // m/s^2
+    dt: 0.5,          // 점 표시 시간 간격 (s)
+    speed: 0.5,       // 재생 배속
+    t: 0,             // 현재 경과 시간 (s)
+    playing: false,
+    showProj: true,
+    showFree: true,
+    showVel: true,
+    showVtot: false,
+    showGrav: false,
+    showDim: true
+  };
+
+  var W = 820, H = 520;
+  function $(id){ return document.getElementById(id); }
+  function totalTime(){ return Math.sqrt(2 * state.h / state.g); }
+
+  // 좌표 변환 (항상 발사대 + 궤적 + 수평·연직 투영대가 깔끔히 보이도록)
+  function getLayout(){
+    var T = totalTime();
+    var maxV = state.mode === 'multi' ? 24 : Math.max(14, state.v0);
+    var maxRange = Math.max(25, maxV * T);
+    // 보기 좋은 최대 x 축 눈금
+    var xMax = Math.ceil((maxRange * 1.08) / 10) * 10;
+    var yMax = state.h;
+
+    var left = 72;
+    var right = state.mode === 'single' && state.showProj ? W - 92 : W - 44;
+    var top = 46;
+    var bottom = state.mode === 'single' && state.showProj ? H - 92 : H - 56;
+    var pw = right - left;
+    var ph = bottom - top;
+
+    return {
+      left: left, right: right, top: top, bottom: bottom, pw: pw, ph: ph,
+      xMax: xMax, yMax: yMax,
+      px: function(x){ return left + (x / xMax) * pw; },
+      py: function(yDown){ return top + (yDown / yMax) * ph; } // yDown: 발사점에서 아래로 떨어진 거리 (0 ~ h)
+    };
+  }
+
+  function resizeCanvas(){
+    var w = cv.clientWidth || W;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var tw = Math.round(w * dpr);
+    var th = Math.round(w * (H / W) * dpr);
+    if (cv.width !== tw || cv.height !== th){ cv.width = tw; cv.height = th; }
+    return tw / W;
+  }
+
+  function getStrobeTimes(curT){
+    var arr = [];
+    var n = Math.floor((curT + 1e-6) / state.dt);
+    for (var i = 0; i <= n; i++) arr.push(i * state.dt);
+    return arr;
+  }
+
+  function drawArrow(x0, y0, dx, dy, color, label, labelPos){
+    var len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    var x1 = x0 + dx, y1 = y0 + dy;
+    var ang = Math.atan2(dy, dx);
+    var hl = Math.min(10, len * 0.45);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1 - Math.cos(ang) * hl * 0.6, y1 - Math.sin(ang) * hl * 0.6);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - hl * Math.cos(ang - 0.45), y1 - hl * Math.sin(ang - 0.45));
+    ctx.lineTo(x1 - hl * Math.cos(ang + 0.45), y1 - hl * Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label){
+      ctx.font = '700 11.5px "Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var lx = labelPos ? labelPos.x : (x1 + Math.cos(ang) * 14);
+      var ly = labelPos ? labelPos.y : (y1 + Math.sin(ang) * 14);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = isDark() ? '#0f172a' : '#ffffff';
+      ctx.strokeText(label, lx, ly);
+      ctx.fillText(label, lx, ly);
+    }
+    ctx.restore();
+  }
+
+  function isDark(){
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function drawBall(x, y, r, fill, stroke, alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    // 입체 하이라이트
+    ctx.fillStyle = 'rgba(255,255,255,0.38)';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw(){
+    var scale = resizeCanvas();
+    var L = getLayout();
+    var T = totalTime();
+    var dark = isDark();
+
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    // 하늘 배경
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, dark ? '#0f172a' : '#e4f2fe');
+    bg.addColorStop(1, dark ? '#172033' : '#f8fafc');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 배경 모눈 격자 (수평 10m 단위, 연직 10m 단위)
+    ctx.strokeStyle = dark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.14)';
+    ctx.lineWidth = 1;
+    var xStep = L.xMax <= 40 ? 5 : (L.xMax <= 80 ? 10 : 20);
+    for (var gx = 0; gx <= L.xMax; gx += xStep){
+      var xPos = L.px(gx);
+      ctx.beginPath(); ctx.moveTo(xPos, L.top); ctx.lineTo(xPos, L.bottom); ctx.stroke();
+    }
+    var yStep = L.yMax <= 30 ? 5 : 10;
+    for (var gy = 0; gy <= L.yMax; gy += yStep){
+      var yPos = L.py(gy);
+      ctx.beginPath(); ctx.moveTo(L.left, yPos); ctx.lineTo(L.right, yPos); ctx.stroke();
+    }
+
+    // 바닥 지면
+    ctx.fillStyle = dark ? '#1e293b' : '#dbe3ec';
+    ctx.fillRect(0, L.bottom, W, H - L.bottom);
+    ctx.strokeStyle = dark ? '#64748b' : '#475569';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(0, L.bottom); ctx.lineTo(W, L.bottom); ctx.stroke();
+
+    // 왼쪽 발사 탁자 (높이 h)
+    ctx.fillStyle = dark ? '#785a3c' : '#c79a6b';
+    ctx.strokeStyle = dark ? '#a17c57' : '#8a623a';
+    ctx.lineWidth = 1.6;
+    // 탁자 상판
+    ctx.fillRect(14, L.top + 8, L.left - 14, 14);
+    ctx.strokeRect(14, L.top + 8, L.left - 14, 14);
+    // 탁자 다리
+    ctx.fillRect(L.left - 18, L.top + 22, 14, L.bottom - (L.top + 22));
+    ctx.strokeRect(L.left - 18, L.top + 22, 14, L.bottom - (L.top + 22));
+
+    // 높이 h 표시
+    ctx.save();
+    ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(28, L.top); ctx.lineTo(28, L.bottom);
+    ctx.moveTo(23, L.top); ctx.lineTo(33, L.top);
+    ctx.moveTo(23, L.bottom); ctx.lineTo(33, L.bottom);
+    ctx.stroke();
+    ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+    ctx.font = '700 12px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('h=' + state.h + 'm', 34, (L.top + L.bottom) / 2);
+    ctx.restore();
+
+    // X축 거리 눈금
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.font = '700 11px "Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+    for (var tx = 0; tx <= L.xMax; tx += xStep){
+      ctx.fillText(tx + 'm', L.px(tx), L.bottom + 15);
+    }
+
+    var times = getStrobeTimes(state.t);
+
+    if (state.mode === 'single'){
+      drawSingleMode(L, T, times, dark);
+    } else {
+      drawMultiMode(L, T, times, dark);
+    }
+
+    ctx.restore();
+  }
+
+  function drawSingleMode(L, T, times, dark){
+    var projY = L.bottom + 54;   // 아래쪽 수평 투영 띠 중심 Y
+    var projX = L.right + 42;    // 오른쪽 연직 투영 띠 중심 X
+
+    // 1) 수평·연직 투영 띠 배경
+    if (state.showProj){
+      // 아래쪽 수평 투영 띠
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(37,99,235,0.14)' : 'rgba(37,99,235,0.09)';
+      ctx.strokeStyle = dark ? 'rgba(96,165,250,0.45)' : 'rgba(37,99,235,0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(L.left - 12, projY - 17, L.pw + 24, 34, 9);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = dark ? '#93c5fd' : '#1d4ed8';
+      ctx.font = '800 11.5px "Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('수평 방향 투영 (등속 직선 운동 · Δx 일정)', L.left + L.pw / 2, projY + 30);
+
+      // 오른쪽 연직 투영 띠
+      ctx.fillStyle = dark ? 'rgba(239,68,68,0.14)' : 'rgba(239,68,68,0.09)';
+      ctx.strokeStyle = dark ? 'rgba(248,113,113,0.45)' : 'rgba(220,38,38,0.35)';
+      ctx.beginPath();
+      ctx.roundRect(projX - 17, L.top - 12, 34, L.ph + 24, 9);
+      ctx.fill(); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(projX + 31, L.top + L.ph / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = dark ? '#fca5a5' : '#b91c1c';
+      ctx.font = '800 11.5px "Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('연직 방향 투영 (자유 낙하 · Δy 점점 증가)', 0, 0);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 2) 포물선 전체 예상 점선 궤적
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = dark ? 'rgba(74,222,128,0.35)' : 'rgba(22,163,74,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var s = 0; s <= 80; s++){
+      var ts = (s / 80) * T;
+      var sx = L.px(state.v0 * ts);
+      var sy = L.py(0.5 * state.g * ts * ts);
+      if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3) 일정한 시간 간격 스트로보 점 + 수평/연직 점선 + 투영 점
+    times.forEach(function(ti, idx){
+      var x = state.v0 * ti;
+      var y = 0.5 * state.g * ti * ti;
+      var px = L.px(x), py = L.py(y);
+
+      if (state.showProj){
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.1;
+        // 수직 보조선 (궤적 점 → 수평 투영대)
+        ctx.strokeStyle = dark ? 'rgba(96,165,250,0.45)' : 'rgba(37,99,235,0.42)';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, projY); ctx.stroke();
+        // 수평 보조선 (자유 낙하 ↔ 궤적 점 → 연직 투영대)
+        ctx.strokeStyle = dark ? 'rgba(248,113,113,0.45)' : 'rgba(220,38,38,0.42)';
+        ctx.beginPath();
+        ctx.moveTo(state.showFree ? L.left : px, py);
+        ctx.lineTo(projX, py);
+        ctx.stroke();
+        ctx.restore();
+
+        // 투영 점
+        drawBall(px, projY, 6.5, '#3b82f6', '#1d4ed8', 0.9);
+        drawBall(projX, py, 6.5, '#ef4444', '#b91c1c', 0.9);
+
+        // 구간 간격 수치 (Δx, Δy)
+        if (state.showDim && idx > 0){
+          var prevT = times[idx - 1];
+          var prevX = L.px(state.v0 * prevT);
+          var prevY = L.py(0.5 * state.g * prevT * prevT);
+          var dxM = state.v0 * state.dt;
+          var dyM = 0.5 * state.g * (ti * ti - prevT * prevT);
+
+          ctx.save();
+          ctx.font = '700 10px "Noto Sans KR",sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (px - prevX >= 28 && dxM > 0){
+            ctx.fillStyle = dark ? '#93c5fd' : '#1d4ed8';
+            ctx.fillText(dxM.toFixed(1) + 'm', (prevX + px) / 2, projY - 24);
+          }
+          if (py - prevY >= 16){
+            ctx.fillStyle = dark ? '#fca5a5' : '#b91c1c';
+            ctx.textAlign = 'right';
+            ctx.fillText(dyM.toFixed(1) + 'm', projX - 21, (prevY + py) / 2);
+          }
+          ctx.restore();
+        }
+      }
+
+      // 자유 낙하 잔상 공 (x = 0)
+      if (state.showFree){
+        drawBall(L.left, py, 6.5, '#f87171', '#b91c1c', 0.72);
+      }
+
+      // 수평 투사 스트로보 잔상 공
+      drawBall(px, py, 7.5, '#22c55e', '#15803d', 0.88);
+
+      // 각 스트로보 점의 속도 분해·중력 화살표 (수평 일정, 연직 점점 증가가 한눈에 비교됨!)
+      var svScale = 1.55;
+      var sVx = state.v0;
+      var sVy = state.g * ti;
+      if (state.showVel && py < L.bottom - 18){
+        if (sVx > 0.2) drawArrow(px, py, sVx * svScale, 0, '#2563eb');
+        if (sVy > 0.5 && py + sVy * svScale < L.bottom + 8) drawArrow(px, py, 0, sVy * svScale, '#dc2626');
+      }
+      if (state.showVtot && py < L.bottom - 18 && (sVx > 0.2 || sVy > 0.5)){
+        var vtx = sVx * svScale, vty = Math.min(L.bottom - py + 4, sVy * svScale);
+        drawArrow(px, py, vtx, vty, dark ? '#f8fafc' : '#0f172a');
+      }
+      if (state.showGrav && py < L.bottom - 24){
+        drawArrow(px, py, 0, Math.min(28, state.g * 2.5), '#9333ea');
+      }
+    });
+
+    // 4) 현재 시점(t)의 실시간 공 & 라벨 화살표
+    var curX = state.v0 * state.t;
+    var curY = 0.5 * state.g * state.t * state.t;
+    var cpx = L.px(curX), cpy = L.py(curY);
+
+    if (state.showFree){
+      // 현재 자유 낙하 공과 수평 점선
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = dark ? 'rgba(248,113,113,0.7)' : 'rgba(220,38,38,0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(L.left, cpy); ctx.lineTo(cpx, cpy); ctx.stroke();
+      ctx.restore();
+      drawBall(L.left, cpy, 9, '#ef4444', '#991b1b', 1);
+    }
+
+    drawBall(cpx, cpy, 10, '#16a34a', '#14532d', 1);
+
+    // 공중 이동 중일 때 현재 공에 수치 라벨 화살표 표시 (지면 투영대 침범 방지)
+    var vScale = 1.8;
+    var vx = state.v0;
+    var vy = state.g * state.t;
+    if (state.t < T - 1e-3){
+      if (state.showVel){
+        if (vx > 0.2) drawArrow(cpx, cpy, vx * vScale, 0, '#2563eb', 'vₓ=' + vx.toFixed(0));
+        if (vy > 0.5 && cpy + vy * vScale < L.bottom + 14) drawArrow(cpx, cpy, 0, vy * vScale, '#dc2626', 'vᵧ=' + vy.toFixed(1));
+      }
+      if (state.showVtot && (vx > 0.2 || vy > 0.5)){
+        drawArrow(cpx, cpy, vx * vScale, Math.min(L.bottom - cpy + 10, vy * vScale), dark ? '#f8fafc' : '#0f172a', 'v');
+      }
+      if (state.showGrav && cpy < L.bottom - 20){
+        drawArrow(cpx, cpy, 0, Math.min(34, state.g * 3.0), '#9333ea', '중력', { x: cpx - 22, y: cpy + 18 });
+      }
+    }
+  }
+
+  function drawMultiMode(L, T, times, dark){
+    // 각 공의 포물선 예상 점선
+    MULTI_BALLS.forEach(function(b){
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = b.col;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var s = 0; s <= 70; s++){
+        var ts = (s / 70) * T;
+        var sx = L.px(b.v0 * ts);
+        var sy = L.py(0.5 * state.g * ts * ts);
+        if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 매 Δt마다 같은 높이 수평 보조선 + 모든 공의 스트로보 점
+    times.forEach(function(ti){
+      var y = 0.5 * state.g * ti * ti;
+      var py = L.py(y);
+      var maxPx = L.px(24 * ti);
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.38)' : 'rgba(100,116,139,0.38)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(L.left, py); ctx.lineTo(maxPx, py); ctx.stroke();
+      ctx.restore();
+
+      // 왼쪽 시간 표기
+      if (ti > 0){
+        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.font = '700 10.5px "Noto Sans KR",sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ti.toFixed(2).replace(/\.?0+$/, '') + 's', L.left - 8, py);
+      }
+
+      MULTI_BALLS.forEach(function(b){
+        drawBall(L.px(b.v0 * ti), py, 7, b.col, b.stroke, 0.88);
+      });
+    });
+
+    // 현재 시점 공들 + 도달 거리 표시
+    var curY = 0.5 * state.g * state.t * state.t;
+    var cpy = L.py(curY);
+    MULTI_BALLS.forEach(function(b){
+      var cpx = L.px(b.v0 * state.t);
+      drawBall(cpx, cpy, 9.5, b.col, b.stroke, 1);
+      if (state.t >= T - 1e-4 && b.v0 > 0){
+        ctx.fillStyle = b.stroke;
+        ctx.font = '800 11.5px "Noto Sans KR",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.name.split(' ')[0] + ' ' + b.name.split(' ')[1] + ' (' + (b.v0 * T).toFixed(1) + 'm)', cpx, L.bottom + 34);
+      }
+    });
+  }
+
+  function updateTableAndStats(){
+    var T = totalTime();
+    var times = getStrobeTimes(state.t);
+
+    $('outTime').textContent = state.t.toFixed(2) + ' s';
+    $('outV0').textContent = state.v0 + ' m/s';
+    $('outH').textContent = state.h + ' m';
+    $('outH2').textContent = state.h + ' m';
+    $('tblDt').textContent = 'Δt = ' + state.dt + ' s';
+    $('slTime').value = Math.round((state.t / T) * 1000);
+
+    $('stTime').textContent = state.t.toFixed(2) + ' s / ' + T.toFixed(2) + ' s';
+
+    if (state.mode === 'single'){
+      var vx = state.v0;
+      var vy = state.g * state.t;
+      var R = state.v0 * T;
+      $('stVx').textContent = vx.toFixed(1) + ' m/s (일정)';
+      $('stVy').textContent = vy.toFixed(1) + ' m/s';
+      $('stRange').textContent = R.toFixed(1) + ' m';
+
+      var dxInterval = state.v0 * state.dt;
+      $('sumHx').textContent = dxInterval > 0 ? ('매 ' + state.dt + 's마다 ' + dxInterval.toFixed(1) + ' m 일정') : '0 m (자유 낙하)';
+      var dy1 = 0.5 * state.g * state.dt * state.dt;
+      $('sumVy').textContent = dy1.toFixed(1) + ' → ' + (dy1 * 3).toFixed(1) + ' → ' + (dy1 * 5).toFixed(1) + ' m …';
+
+      $('tblTitle').textContent = '시간 간격별 수평 vs 연직 비교';
+      $('tblHead').innerHTML = '<tr><th>시간 t</th><th>수평 Δx</th><th class="bar-cell">수평 막대</th><th>연직 Δy</th><th class="bar-cell">연직 막대</th></tr>';
+
+      var maxDx = Math.max(1, dxInterval);
+      var maxDy = Math.max(1, 0.5 * state.g * (T * T - Math.pow(Math.max(0, T - state.dt), 2)));
+      var rows = '';
+      for (var i = 0; i < times.length; i++){
+        var ti = times[i];
+        var dx = i === 0 ? 0 : dxInterval;
+        var dy = i === 0 ? 0 : 0.5 * state.g * (ti * ti - times[i - 1] * times[i - 1]);
+        var wHx = i === 0 ? 0 : Math.min(100, Math.round((dx / maxDx) * 100));
+        var wVy = i === 0 ? 0 : Math.min(100, Math.round((dy / maxDy) * 100));
+        var cls = i === times.length - 1 ? 'active' : '';
+        rows += '<tr class="' + cls + '"><td>' + ti.toFixed(2).replace(/\.?0+$/, '') + ' s</td>'
+              + '<td>' + (i === 0 ? '-' : dx.toFixed(2) + ' m') + '</td>'
+              + '<td class="bar-cell">' + (i === 0 ? '' : '<div class="mini-bar hx" style="width:' + wHx + '%"></div>') + '</td>'
+              + '<td>' + (i === 0 ? '-' : dy.toFixed(2) + ' m') + '</td>'
+              + '<td class="bar-cell">' + (i === 0 ? '' : '<div class="mini-bar vy" style="width:' + wVy + '%"></div>') + '</td></tr>';
+      }
+      $('tblBody').innerHTML = rows;
+
+      $('msg').innerHTML = '높이 <b>' + state.h + ' m</b>에서 수평 속력 <b>' + state.v0 + ' m/s</b>로 던지면 총 <b>' + T.toFixed(2) + ' s</b> 뒤 지면에 닿습니다. '
+        + '매 <b>' + state.dt + ' s</b>마다 수평 간격은 <b>' + dxInterval.toFixed(1) + ' m로 항상 같고</b>, 연직 낙하 간격은 <b>1 : 3 : 5 : 7 …</b> 비율로 점점 넓어집니다.';
+    } else {
+      var vyM = state.g * state.t;
+      $('stVx').textContent = '0 / 8 / 16 / 24 m/s';
+      $('stVy').textContent = vyM.toFixed(1) + ' m/s (모두 동일)';
+      $('stRange').textContent = (8 * T).toFixed(1) + ' / ' + (16 * T).toFixed(1) + ' / ' + (24 * T).toFixed(1) + ' m';
+
+      $('sumHx').textContent = '속력 비 = 거리 비 (1 : 2 : 3)';
+      $('sumVy').textContent = '낙하 시간 모두 ' + T.toFixed(2) + ' s 동일';
+
+      $('tblTitle').textContent = '수평 속력별 비교 결과';
+      $('tblHead').innerHTML = '<tr><th>물체</th><th>수평 v₀</th><th>낙하 시간</th><th>수평 거리</th></tr>';
+      var r2 = '';
+      MULTI_BALLS.forEach(function(b){
+        r2 += '<tr><td style="text-align:left"><i class="lg-dot" style="background:' + b.col + ';margin-right:6px"></i>' + b.name + '</td>'
+            + '<td>' + b.v0 + ' m/s</td>'
+            + '<td><b>' + T.toFixed(2) + ' s</b></td>'
+            + '<td>' + (b.v0 * T).toFixed(1) + ' m</td></tr>';
+      });
+      $('tblBody').innerHTML = r2;
+
+      $('msg').innerHTML = '같은 높이(<b>' + state.h + ' m</b>)에서 수평 속력을 다르게 던져도 연직 방향은 모두 자유 낙하와 같으므로 <b>네 물체가 동시에(' + T.toFixed(2) + ' s) 지면에 도달</b>합니다. 수평 이동 거리는 수평 속력에 비례해 <b>공 A : B : C = 1 : 2 : 3</b>이 됩니다.';
+    }
+  }
+
+  function render(){
+    draw();
+    updateTableAndStats();
+  }
+
+  function syncPlayBtn(){
+    $('btnPlay').textContent = state.playing ? '⏸ 일시정지' : (state.t >= totalTime() - 1e-4 ? '▶ 다시 발사' : '▶ 발사');
+  }
+
+  // 이벤트 연결
+  $('btnPlay').addEventListener('click', function(){
+    if (state.playing){
+      state.playing = false;
+    } else {
+      if (state.t >= totalTime() - 1e-4) state.t = 0;
+      state.playing = true;
+      lastTs = performance.now();
+    }
+    syncPlayBtn();
+  });
+
+  $('btnStep').addEventListener('click', function(){
+    state.playing = false;
+    var T = totalTime();
+    var nextIdx = Math.floor((state.t + 1e-5) / state.dt) + 1;
+    state.t = Math.min(T, nextIdx * state.dt);
+    syncPlayBtn();
+    render();
+  });
+
+  $('btnAll').addEventListener('click', function(){
+    state.playing = false;
+    state.t = totalTime();
+    syncPlayBtn();
+    render();
+  });
+
+  $('btnReset').addEventListener('click', function(){
+    state.playing = false;
+    state.t = 0;
+    syncPlayBtn();
+    render();
+  });
+
+  $('slTime').addEventListener('input', function(){
+    state.playing = false;
+    state.t = (parseInt(this.value, 10) / 1000) * totalTime();
+    syncPlayBtn();
+    render();
+  });
+
+  $('slV0').addEventListener('input', function(){
+    state.v0 = parseInt(this.value, 10);
+    render();
+  });
+
+  function setH(val){
+    var frac = state.t / totalTime();
+    state.h = val;
+    $('slH').value = val;
+    $('slH2').value = val;
+    state.t = Math.min(totalTime(), frac * totalTime());
+    render();
+  }
+  $('slH').addEventListener('input', function(){ setH(parseInt(this.value, 10)); });
+  $('slH2').addEventListener('input', function(){ setH(parseInt(this.value, 10)); });
+
+  document.querySelectorAll('[data-mode]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.mode = btn.getAttribute('data-mode');
+      document.querySelectorAll('[data-mode]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      var isSingle = state.mode === 'single';
+      $('singleControls').hidden = !isSingle;
+      $('multiControls').hidden = isSingle;
+      $('optRow').hidden = !isSingle;
+      $('legend').innerHTML = isSingle
+        ? '<span><i class="lg-dot" style="background:#22c55e"></i>수평 투사 물체</span><span><i class="lg-dot" style="background:#2563eb"></i>수평 투영 (등속)</span><span><i class="lg-dot" style="background:#ef4444"></i>연직 투영 / 자유 낙하</span><span><i class="lg-line" style="background:#2563eb"></i>수평 속도 vₓ</span><span><i class="lg-line" style="background:#ef4444"></i>연직 속도 vᵧ</span>'
+        : '<span><i class="lg-dot" style="background:#94a3b8"></i>자유 낙하 (0 m/s)</span><span><i class="lg-dot" style="background:#22c55e"></i>공 A (8 m/s)</span><span><i class="lg-dot" style="background:#eab308"></i>공 B (16 m/s)</span><span><i class="lg-dot" style="background:#3b82f6"></i>공 C (24 m/s)</span>';
+      state.playing = false;
+      state.t = totalTime();
+      syncPlayBtn();
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-dt]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.dt = parseFloat(btn.getAttribute('data-dt'));
+      document.querySelectorAll('[data-dt]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-g]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var atEnd = state.t >= totalTime() - 1e-3;
+      state.g = parseFloat(btn.getAttribute('data-g'));
+      document.querySelectorAll('[data-g]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      state.t = atEnd ? totalTime() : Math.min(state.t, totalTime());
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-speed]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.speed = parseFloat(btn.getAttribute('data-speed'));
+      document.querySelectorAll('[data-speed]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+    });
+  });
+
+  $('ckProj').addEventListener('change', function(){ state.showProj = this.checked; render(); });
+  $('ckFree').addEventListener('change', function(){ state.showFree = this.checked; render(); });
+  $('ckVel').addEventListener('change', function(){ state.showVel = this.checked; render(); });
+  $('ckVtot').addEventListener('change', function(){ state.showVtot = this.checked; render(); });
+  $('ckGrav').addEventListener('change', function(){ state.showGrav = this.checked; render(); });
+  $('ckDim').addEventListener('change', function(){ state.showDim = this.checked; render(); });
+  window.addEventListener('resize', render);
+
+  var lastTs = performance.now();
+  function loop(now){
+    if (state.playing){
+      var dtReal = Math.min(0.05, (now - lastTs) / 1000);
+      state.t += dtReal * state.speed;
+      var T = totalTime();
+      if (state.t >= T){
+        state.t = T;
+        state.playing = false;
+        syncPlayBtn();
+      }
+      render();
+    }
+    lastTs = now;
+    requestAnimationFrame(loop);
+  }
+
+  // 처음 열면 전체 스트로보 점이 바로 보이도록 (즉시 수업 설명 가능, ▶ 다시 발사로 애니메이션 재생)
+  state.t = totalTime();
+  syncPlayBtn();
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
