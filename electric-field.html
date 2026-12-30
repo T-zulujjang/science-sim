@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="화면을 클릭해 (+)전하를 놓고, 전기장 속에서 받는 힘의 방향과 움직임을 살펴봅니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="전기장의 방향">
+<meta property="og:description" content="화면을 클릭해 (+)전하를 놓고, 전기장 속에서 받는 힘의 방향과 움직임을 살펴봅니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/electric-field.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/electric-field.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기장의 방향</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#B45F14; --accent-fg:#FFFFFF; --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --accent:#E59441; --accent-fg:#1B1206; --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.stage{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:1000/560;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.what{font-size:clamp(17px,2.2vw,23px);font-weight:700;line-height:1.45;min-height:2.9em}
+.what b{color:var(--accent)}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);min-width:116px}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.hint{font-size:13px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">전기장 · (+)전하가 받는 힘</div>
+      <h1>전기장의 방향</h1>
+    </div>
+    <div class="row" id="modes" role="group" aria-label="전하 배치">
+      <button class="btn" type="button" data-m="pm">(+)와 (−)</button>
+      <button class="btn" type="button" data-m="p">(+)만</button>
+      <button class="btn" type="button" data-m="m">(−)만</button>
+      <button class="btn" type="button" data-m="pp">(+)와 (+)</button>
+    </div>
+  </header>
+
+  <div class="stage"><canvas id="cv" aria-label="전하 주위의 전기장. 빈 곳을 클릭하면 (+)전하가 놓입니다."></canvas></div>
+
+  <div class="what" id="what" aria-live="polite"></div>
+
+  <div class="row">
+    <button class="btn primary" id="play" type="button">⏸ 멈춤</button>
+    <button class="btn" id="slow" type="button" aria-pressed="false">느리게</button>
+    <button class="btn" id="clear" type="button">전하 지우기</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="btn" id="tArrows" type="button" aria-pressed="true">전기장 화살표</button>
+    <button class="btn" id="tLines" type="button" aria-pressed="false">전기력선</button>
+    <button class="btn" id="tTrail" type="button" aria-pressed="true">지나온 길</button>
+  </div>
+  <div class="hint">
+    빈 곳 클릭: (+)전하 놓기 | 큰 전하 끌기: 위치 옮기기 | Space: 멈춤·재생<br>
+    멈춘 상태에서 놓으면 힘의 방향만 먼저 볼 수 있습니다. 힘 화살표가 길수록 큰 힘이지만, 차이가 매우 커서 길이 비율은 줄여 그렸습니다. 놓은 (+)전하끼리 미는 힘은 무시합니다.
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const cv=$('cv'), ctx=cv.getContext('2d');
+  const W=1000, H=560, R=34, r=13;           // 화면 크기, 큰 전하·놓은 전하 반지름
+  const K=3.6e6;                             // 가속도 = K/거리² (화면 단위)
+  const MAX=40;
+  const RED='#E5484D', BLUE='#2F6FED', PURPLE='#7C3AED', GREEN='#16A34A', FORCE='#EA580C', INK='#1F2937';
+  const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const LAYOUT={
+    pm:[[300,280,1],[700,280,-1]], p:[[500,280,1]], m:[[500,280,-1]], pp:[[300,280,1],[700,280,1]]
+  };
+  const TEXT={
+    pm:'놓은 (+)전하는 (+)에서 <b>밀려나고</b> (−)쪽으로 <b>끌려간다</b>. 이 힘의 방향이 그 자리의 <b>전기장의 방향</b>이다.',
+    p:'(+)전하 주위에서 놓은 (+)전하는 <b>밀려난다</b> → 전기장의 방향은 (+)전하에서 <b>나가는 방향</b>이다.',
+    m:'(−)전하 주위에서 놓은 (+)전하는 <b>끌려간다</b> → 전기장의 방향은 (−)전하로 <b>들어가는 방향</b>이다.',
+    pp:'두 (+)전하가 미는 힘을 <b>합한 방향</b>이 전기장의 방향이다. 두 전하의 한가운데에서는 힘이 어떻게 될까?'
+  };
+  let mode='pm', src=[], tests=[], trails=[], lines=[];
+  let playing=true, slow=false, show={tArrows:true,tLines:false,tTrail:true};
+  let drag=null, dirty=true;
+
+  // ---------- 전기장 ----------
+  function E(x,y){
+    let ex=0,ey=0;
+    for(const s of src){const dx=x-s.x,dy=y-s.y,d2=dx*dx+dy*dy,d3=d2*Math.sqrt(d2)||1e-9;ex+=s.q*dx/d3;ey+=s.q*dy/d3;}
+    return [K*ex,K*ey];
+  }
+  const hit=(x,y,pad)=>src.find(s=>Math.hypot(x-s.x,y-s.y)<R+pad);
+
+  function traceLines(){
+    lines=[];
+    const from=src.some(s=>s.q>0)?1:-1;      // (+)가 있으면 (+)에서 나가는 쪽으로, 없으면 (−)에서 거꾸로
+    for(const s of src){
+      if(s.q!==from) continue;
+      const other=src.find(o=>o!==s), base=other?Math.atan2(other.y-s.y,other.x-s.x):0;
+      for(let k=0;k<16;k++){
+        const a=base+(k+.5)*Math.PI/8;
+        let x=s.x+R*Math.cos(a), y=s.y+R*Math.sin(a); const pts=[[x,y]];
+        for(let i=0;i<2500;i++){
+          let [ex,ey]=E(x,y), m=Math.hypot(ex,ey); if(m<.05) break;
+          const h=3*from;
+          [ex,ey]=E(x+h/2*ex/m,y+h/2*ey/m); m=Math.hypot(ex,ey); if(!m) break;
+          x+=h*ex/m; y+=h*ey/m; pts.push([x,y]);
+          if(src.some(o=>o!==s&&Math.hypot(x-o.x,y-o.y)<R)) break;
+          if(x<-900||x>1900||y<-900||y>1460) break;
+        }
+        lines.push(from>0?pts:pts.reverse());
+      }
+    }
+  }
+
+  // ---------- 그리기 ----------
+  function arrow(x,y,a,len,w,head,color){
+    const c=Math.cos(a),s=Math.sin(a), bx=x+c*(len-head), by=y+s*(len-head);
+    ctx.strokeStyle=ctx.fillStyle=color; ctx.lineWidth=w; ctx.lineCap='round';
+    if(len>head){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();}
+    ctx.beginPath();ctx.moveTo(x+c*len,y+s*len);
+    ctx.lineTo(bx-s*head*.58,by+c*head*.58);ctx.lineTo(bx+s*head*.58,by-c*head*.58);ctx.fill();
+  }
+  function charge(x,y,rad,q){
+    ctx.fillStyle=q>0?RED:BLUE; ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineCap='round'; ctx.lineWidth=rad*.2; const h=rad*.45;
+    ctx.beginPath();ctx.moveTo(x-h,y);ctx.lineTo(x+h,y);if(q>0){ctx.moveTo(x,y-h);ctx.lineTo(x,y+h);}ctx.stroke();
+  }
+  const forceLen=m=>Math.max(24,Math.min(120,6.5*Math.sqrt(m)));
+
+  function draw(){
+    const k=cv.width/W; ctx.setTransform(k,0,0,k,0,0);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+    if(show.tLines){
+      ctx.strokeStyle=PURPLE;ctx.lineWidth=2;ctx.globalAlpha=.6;ctx.lineJoin='round';
+      for(const p of lines){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();}
+      for(const p of lines){for(let i=34;i<p.length-8;i+=75){const [x,y]=p[i],[u,v]=p[i+1];arrow(x,y,Math.atan2(v-y,u-x),12,2,12,PURPLE);}}
+      ctx.globalAlpha=1;
+    }
+    if(show.tArrows){
+      for(let y=35;y<H;y+=70)for(let x=50;x<W;x+=75){
+        if(hit(x,y,16)) continue;
+        const [ex,ey]=E(x,y),m=Math.hypot(ex,ey); if(m<1) continue;
+        const a=Math.atan2(ey,ex); ctx.globalAlpha=Math.max(.3,Math.min(.95,.12+.07*Math.sqrt(m)));
+        arrow(x-17*Math.cos(a),y-17*Math.sin(a),a,34,2.6,11,GREEN);
+      }
+      ctx.globalAlpha=1;
+    }
+    if(show.tTrail){
+      ctx.strokeStyle=RED;ctx.lineWidth=3;ctx.setLineDash([1,8]);ctx.lineCap='round';ctx.globalAlpha=.75;
+      for(const t of trails){ctx.beginPath();t.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();}
+      ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
+    for(const s of src) charge(s.x,s.y,R,s.q);
+    tests.forEach((t,i)=>{
+      const [ex,ey]=E(t.x,t.y),m=Math.hypot(ex,ey),a=Math.atan2(ey,ex),L=forceLen(m),last=i===tests.length-1;
+      if(m>=.5) arrow(t.x+r*Math.cos(a),t.y+r*Math.sin(a),a,L,6,18,FORCE);
+      charge(t.x,t.y,r,1);
+      if(last){
+        // 이름표는 화살표 중간에서 옆으로 비켜서 표시
+        const d=r+L*.5, up=Math.cos(a)>=0?1:-1;
+        let lx=m<.5?t.x:t.x+d*Math.cos(a)+up*24*Math.sin(a), ly=m<.5?t.y-28:t.y+d*Math.sin(a)-up*24*Math.cos(a);
+        ctx.font='900 19px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.lineJoin='round';
+        lx=Math.max(24,Math.min(W-24,lx)); ly=Math.max(16,Math.min(H-16,ly));
+        const s=m<.5?'힘 0':'힘'; ctx.strokeText(s,lx,ly);ctx.fillStyle=FORCE;ctx.fillText(s,lx,ly);
+      }
+    });
+    if(!tests.length&&!trails.length){
+      ctx.font='700 20px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+      const s='빈 곳을 클릭해 (+)전하를 놓아 보세요', w=ctx.measureText(s).width+44;
+      ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(W/2-w/2,H-62,w,42,21);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(s,W/2,H-40);
+    }
+  }
+
+  // ---------- 운동 (힘 → 가속도 → 속도 → 위치) ----------
+  const DT=1/480;
+  function step(){
+    for(const t of tests){
+      const [ax,ay]=E(t.x,t.y); t.vx+=ax*DT; t.vy+=ay*DT; t.x+=t.vx*DT; t.y+=t.vy*DT;
+      const p=t.trail[t.trail.length-1];
+      if(Math.hypot(t.x-p[0],t.y-p[1])>4) t.trail.push([t.x,t.y]);
+      if(hit(t.x,t.y,r)||t.x<-60||t.x>W+60||t.y<-60||t.y>H+60) t.dead=true;
+    }
+    if(tests.some(t=>t.dead)) tests=tests.filter(t=>!t.dead);
+  }
+  let prev=0, acc=0;
+  function frame(now){
+    const dt=Math.min(.05,(now-prev)/1000||0); prev=now;
+    if(playing&&tests.length&&!drag){acc+=dt*(slow?.3:1);while(acc>=DT){step();acc-=DT;}dirty=true;}
+    if(dirty){draw();dirty=false;}
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 조작 ----------
+  function clear(){tests=[];trails=[];dirty=true;}
+  function setMode(m){
+    mode=m; src=LAYOUT[m].map(([x,y,q])=>({x,y,q})); clear(); traceLines();
+    document.querySelectorAll('#modes .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+    $('what').innerHTML=TEXT[m];
+  }
+  function setPlay(p){playing=p;$('play').textContent=p?'⏸ 멈춤':'▶ 움직이기';dirty=true;}
+  function add(x,y){
+    for(const s of src){                     // 큰 전하에 겹치지 않게 살짝 밖에 놓기
+      const d=Math.hypot(x-s.x,y-s.y), min=R+r+3;
+      if(d<min){x=s.x+(x-s.x)/d*min;y=s.y+(y-s.y)/d*min;}
+    }
+    const t={x,y,vx:0,vy:0,trail:[[x,y]]};
+    tests.push(t);trails.push(t.trail);
+    if(tests.length>MAX)tests.shift(); if(trails.length>MAX)trails.shift();
+    dirty=true;
+  }
+  const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height];};
+  let skipClick=false;
+  cv.addEventListener('touchstart',e=>{const [x,y]=pos(e.touches[0]);if(hit(x,y,0))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{
+    const [x,y]=pos(e), s=hit(x,y,0); skipClick=!!s;
+    if(s){drag={s,dx:s.x-x,dy:s.y-y,moved:false};cv.setPointerCapture(e.pointerId);}
+  });
+  cv.addEventListener('pointermove',e=>{
+    const [x,y]=pos(e);
+    if(!drag){cv.style.cursor=hit(x,y,0)?'grab':'crosshair';return;}
+    const nx=Math.max(R+6,Math.min(W-R-6,x+drag.dx)), ny=Math.max(R+6,Math.min(H-R-6,y+drag.dy));
+    if(src.some(o=>o!==drag.s&&Math.hypot(nx-o.x,ny-o.y)<2*R+40)) return;
+    if(!drag.moved){if(Math.hypot(nx-drag.s.x,ny-drag.s.y)<3)return;drag.moved=true;trails=[];tests.forEach(t=>{t.trail=[[t.x,t.y]];trails.push(t.trail);});}
+    drag.s.x=nx;drag.s.y=ny;cv.style.cursor='grabbing';
+    tests=tests.filter(t=>!hit(t.x,t.y,r)); traceLines();dirty=true;
+  });
+  const end=()=>{drag=null;}; cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('click',e=>{if(skipClick)return;const [x,y]=pos(e);add(x,y);});
+
+  document.querySelectorAll('#modes .btn').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  $('play').onclick=()=>setPlay(!playing);
+  $('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow);};
+  $('clear').onclick=clear;
+  for(const id in show)$(id).onclick=()=>{show[id]=!show[id];$(id).setAttribute('aria-pressed',show[id]);dirty=true;};
+  document.addEventListener('keydown',e=>{
+    if(e.key!==' '||e.target.closest('button'))return; e.preventDefault();setPlay(!playing);
+  });
+  function resize(){const w=cv.clientWidth,d=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(w*d*H/W);dirty=true;}
+  new ResizeObserver(resize).observe(cv);
+  if(document.fonts)document.fonts.ready.then(()=>{dirty=true;});
+  resize();setMode('pm');requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
