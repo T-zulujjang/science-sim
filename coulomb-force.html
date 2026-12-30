@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="전하 하나의 전기장에서 시작해, 새 전하를 끌어 와 전하량과 거리에 따라 전기력과 전기장의 세기가 몇 배가 되는지 살펴봅니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="전기력과 전기장의 세기">
+<meta property="og:description" content="전하 하나의 전기장에서 시작해, 새 전하를 끌어 와 전하량과 거리에 따라 전기력과 전기장의 세기가 몇 배가 되는지 살펴봅니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/coulomb-force.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/coulomb-force.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기력과 전기장의 세기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0; --card:#FFFFFF;
+  --red:#D13438; --blue:#2F6FED; --force:#C2410C; --field:#15803D; --fieldb:#6D28D9; --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D; --card:#1A2029;
+  --red:#F0686C; --blue:#7EA6FF; --force:#FB923C; --field:#4ADE80; --fieldb:#B79CFF; --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.stage{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.stage svg{display:block;width:100%;height:auto}
+.stage svg{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.what{font-size:clamp(17px,1.9vw,23px);font-weight:700;line-height:1.45}
+.what b{color:var(--force)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.legend{font-size:14px;font-weight:500}
+.legend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin:0 6px 3px 10px}
+.legend i:first-child{margin-left:2px}
+.lg{color:var(--muted);margin-left:8px}
+.k{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px}
+.to{color:var(--muted)}
+.two{gap:4px 26px!important;padding-left:0!important}
+.one{display:inline-flex;align-items:center;gap:8px}
+.graphs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+figure{margin:0;min-width:0} figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;font-weight:500}
+.btn.sm{font-size:14px;padding:6px 12px}
+.d{min-width:2.6em;font-weight:700}
+.eq.one{padding-left:0!important}
+.ctrls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
+.name{font-size:16px;font-weight:700}
+.set{display:flex;align-items:center;gap:10px;margin-top:8px}
+.val{flex:1;text-align:center;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val small{font-size:16px;font-weight:700}
+.q1{color:var(--red)} .q1.neg{color:var(--blue)} .q2{color:var(--red)} .q2.neg{color:var(--blue)}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.top .btn{font-size:14px;padding:7px 10px;white-space:nowrap}
+.e .eq{font-size:17px;gap:4px 5px}.e .ans{font-size:20px;white-space:nowrap}.name{white-space:nowrap}
+.btn.step{width:46px;height:46px;padding:0;font-size:24px;line-height:1}
+.btn:disabled{opacity:.35;cursor:default}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--fg);height:22px}
+.main,.left,.calc{display:grid;gap:12px;align-content:start;min-width:0}
+.main{grid-template-columns:1.35fr 1fr}
+.calc h2{margin:0 0 8px;font-size:17px;font-weight:900}
+.f h2,.f .ans{color:var(--force)} .a{color:var(--field)} .b{color:var(--fieldb)}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;margin:6px 0}
+.eq+.eq{padding-left:1.1em}
+.pw{white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;text-align:center;line-height:1.35}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px}
+sup,sub{font-size:.68em;line-height:0}
+.ans{font-size:25px;font-weight:900}
+.sub{font-size:14px;color:var(--muted);line-height:1.7}
+.lab{font-size:15px;font-weight:700;margin-top:4px}
+.lab+.eq+.lab{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hide .sec{visibility:hidden}
+.hint{font-size:13px;color:var(--muted);line-height:1.7}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+@media (max-width:760px){.ctrls{grid-template-columns:1fr}.eq{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">쿨롱 법칙 · 비례와 반비례</div>
+      <h1>전기력과 전기장의 세기</h1>
+    </div>
+    <div class="row">
+      <button class="btn" id="putBtn" type="button"></button>
+      <button class="btn" id="hideBtn" type="button" aria-pressed="false">답 가리기</button>
+      <button class="btn" id="reset" type="button">처음으로</button>
+    </div>
+  </header>
+
+  <div class="what" id="what" aria-live="polite"></div>
+  <div class="main"><div class="left">
+  <div class="stage"><svg id="svg" viewBox="0 0 1000 560" role="img" aria-label="전하 A와 B 주위의 전기장, 두 전하가 주고받는 전기력" font-family="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"></svg></div>
+  <div class="bar"><div class="legend" id="legend"></div><div class="row"><button class="btn sm" data-v="cloud" type="button">세기(구름)</button><button class="btn sm" data-v="arrow" type="button">방향(화살표)</button></div></div>
+
+  <div class="ctrls">
+    <div class="card"><div class="top"><span class="name">A의 전하량 q<sub>1</sub></span><button class="btn" id="s1" type="button" aria-label="A의 부호 바꾸기" title="부호 바꾸기">+ ↔ −</button></div>
+      <div class="set"><button class="btn step" data-k="q1" data-d="-1" type="button" aria-label="q1 줄이기">−</button><div class="val q1" id="v1"></div><button class="btn step" data-k="q1" data-d="1" type="button" aria-label="q1 늘리기">+</button></div>
+      <input type="range" id="r-q1" min="1" max="10" step="1" aria-label="전하 A의 전하량"></div>
+    <div class="card"><div class="top"><span class="name">B의 전하량 q<sub>2</sub></span><button class="btn" id="s2" type="button" aria-label="B의 부호 바꾸기" title="부호 바꾸기">+ ↔ −</button></div>
+      <div class="set"><button class="btn step" data-k="q2" data-d="-1" type="button" aria-label="q2 줄이기">−</button><div class="val q2" id="v2"></div><button class="btn step" data-k="q2" data-d="1" type="button" aria-label="q2 늘리기">+</button></div>
+      <input type="range" id="r-q2" min="1" max="10" step="1" aria-label="전하 B의 전하량"></div>
+    <div class="card"><div class="top"><span class="name">두 전하 사이의 거리 r</span></div>
+      <div class="set"><button class="btn step" data-k="r" data-d="-1" type="button" aria-label="거리 줄이기">−</button><div class="val" id="v3"></div><button class="btn step" data-k="r" data-d="1" type="button" aria-label="거리 늘리기">+</button></div>
+      <input type="range" id="r-r" min="1" max="6" step="1" aria-label="두 전하 사이의 거리"></div>
+  </div>
+
+  </div>
+  <div class="calc">
+    <div class="card f"><h2>전기력의 세기</h2><div id="calcF"></div></div>
+    <div class="card e"><h2>전기장의 세기</h2><div id="calcE"></div></div>
+  </div>
+  </div>
+  <div class="hint">
+    전하 B 끌기: 거리와 방향 바꾸기(거리는 자연수) | '+ ↔ −': 전하의 부호 바꾸기 | 두 전하는 고정되어 있다고 봅니다.<br>
+비교하기 쉽도록 쿨롱 상수 k와 단위는 생략했습니다. 숫자는 전하량 1, 거리 1일 때를 1로 본 비이며, 실제 세기는 여기에 k를 곱하고 단위를 맞춰야 합니다. 구름은 각 전하가 만드는 전기장의 세기입니다. 구름의 진하기와 힘 화살표의 길이는 비율을 줄여 나타냈습니다.
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const INIT={q1:1,q2:1,r:2,s1:1,s2:1,ang:0,on:false}, LIM={q1:[1,10],q2:[1,10],r:[1,6]};
+  let S={...INIT}, hidden=false, view='cloud', drag=false;
+  const RED='#E5484D',BLUE='#2F6FED',FORCE='#EA580C',CA='#16A34A',CB='#7C3AED',INK='#1F2937';
+  const W=1000,H=560,PX=115,AX=200,AY=280,TRAY={x:900,y:480};   // 1 m = 115
+  const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const fr=(a,b)=>{const g=gcd(a,b);return b===g?String(a/g):a/g+'/'+b/g;};          // 약분한 분수 글자
+  const num=(a,b)=>hidden?'?':fr(a,b);
+  const big=(a,b)=>{const g=gcd(a,b);return hidden?'?':b===g?a/g:frac(a/g,b/g);};      // 계산 칸의 큰 분수
+  const dec=(a,b)=>{const v=a/b,t=+v.toFixed(3);return b/gcd(a,b)===1?'':`<span class="sub sec">(${Math.abs(t-v)<1e-9?'=':'약'} ${t})</span>`;};
+  // 비례·반비례 그래프: fn(x)는 세기, 점은 지금 상태
+  function graph(title,xl,xmax,fn,cur,color,lab){
+    const X0=34,Y0=132,GW=186,GH=98,ymax=Math.max(fn(xmax),fn(1)),X=v=>X0+v/xmax*GW,Y=v=>Y0-v/ymax*GH;
+    let d='',o='';
+    for(let x=lab?1:0;x<=xmax+1e-9;x+=.1)d+=(d?'L':'M')+f1(X(x))+','+f1(Y(fn(x)));
+    for(let k=1;k<=xmax;k++){o+=`<circle cx="${f1(X(k))}" cy="${f1(Y(fn(k)))}" r="3" fill="${color}"/>`+(lab||k%2===0?`<text x="${f1(X(k))}" y="${Y0+17}" font-size="12" text-anchor="middle">${k}</text>`:'');
+      if(lab&&k<4)o+=`<text x="${f1(X(k)+8)}" y="${f1(Y(fn(k))-7)}" font-size="13" font-weight="700">${lab(k)}</text>`;}
+    return `<figure><figcaption>${title}</figcaption><svg viewBox="0 0 240 156" fill="currentColor"><path d="M${X0},22V${Y0}H234" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/>${o}<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/>`
+      +`<path d="M${f1(X(cur))},${Y0}V${f1(Y(fn(cur)))}H${X0}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 4"/><circle cx="${f1(X(cur))}" cy="${f1(Y(fn(cur)))}" r="7" fill="${color}" stroke="#fff" stroke-width="2"/>`
+      +`<text x="236" y="${Y0-7}" font-size="13" font-weight="700" text-anchor="end">${xl}</text></svg></figure>`;
+  }
+  const sg=s=>s>0?'+':'−';
+  const rad=q=>30+q*1.2;
+  const at=(r,a)=>[AX+r*PX*Math.cos(a),AY+r*PX*Math.sin(a)];
+  const fits=(r,a)=>{const [x,y]=at(r,a);return r===1||(x>60&&x<935&&y>115&&y<445);};
+  const f1=v=>v.toFixed(1);
+
+  // ---------- 그림 조각 ----------
+  function arrow(x,y,a,len,w,head,color,op=1){
+    const c=Math.cos(a),s=Math.sin(a),bx=x+c*(len-head),by=y+s*(len-head),h=head*.58;
+    return `<g opacity="${op.toFixed(2)}"><line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${f1(x+c*len)},${f1(y+s*len)} ${f1(bx-s*h)},${f1(by+c*h)} ${f1(bx+s*h)},${f1(by-c*h)}" fill="${color}"/></g>`;
+  }
+  const T=(x,y,s,size,color,anchor='middle')=>`<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" font-weight="700" fill="${color}" text-anchor="${anchor}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${s}</text>`;
+  const alpha=E=>Math.min(.95,.2*Math.sqrt(E));       // 전기장이 셀수록 진하게
+  function halo(x,y,q,s,color){                        // 전하 하나가 만드는 전기장
+    let o='';
+    for(let i=0;i<16;i++){
+      const d=62+i*52, E=9*q/((d+15)/PX)**2, op=alpha(E); if(op<.13) break;
+      const N=i<1?12:i<5?24:48, off=i%2?Math.PI/N:0;
+      for(let k=0;k<N;k++){const a=k*2*Math.PI/N+off,px=x+d*Math.cos(a),py=y+d*Math.sin(a);
+        if(px<-30||px>W+30||py<-30||py>H+30) continue;
+        o+=s>0?arrow(px,py,a,30,2.6,10,color,op):arrow(x+(d+30)*Math.cos(a),y+(d+30)*Math.sin(a),a+Math.PI,30,2.6,10,color,op);}
+    }
+    return o;
+  }
+  function cloud(x,y,q,color,id){                      // 전기장의 세기를 진하기로 나타낸 구름 (가까운 곳이 한 색으로 뭉치지 않게 완만하게 눌러 표현)
+    const M=7.5*PX; let st='';
+    for(let i=0;i<=60;i++){
+      const t=(i/60)**1.6, d=Math.max(t*M,20)/PX, E=9*q/(d*d);
+      const op=.88*(1-Math.exp(-.06*E**.7))*Math.min(1,(1-t)/.35);
+      st+=`<stop offset="${t.toFixed(4)}" stop-color="${color}" stop-opacity="${op.toFixed(3)}"/>`;
+    }
+    return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f1(x)}" cy="${f1(y)}" r="${M}">${st}</radialGradient><rect width="${W}" height="${H}" fill="url(#${id})" style="mix-blend-mode:multiply"/>`;
+  }
+  function rings(vals){                                // A에서 1 m 간격의 동심원, vals면 그 거리의 전기장 세기도 표시
+    let o='';
+    for(let k=1;k<=6;k++){
+      o+=`<circle cx="${AX}" cy="${AY}" r="${k*PX}" fill="none" stroke="#475569" stroke-opacity=".55" stroke-width="${!vals&&k===S.r?3:1.5}" stroke-dasharray="5 7"/>`;
+      if(vals) o+=T(AX+k*PX,AY-7,'r = '+k,17,INK)+T(AX+k*PX,AY+22,num(S.q1,k*k),24,'#166534');
+    }
+    return o;
+  }
+  function charge(x,y,q,s,name){
+    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${rad(q)}" fill="${s>0?RED:BLUE}" stroke="#fff" stroke-width="3"/>`
+      +`<text x="${f1(x)}" y="${f1(y-9)}" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">${name}</text><text x="${f1(x)}" y="${f1(y+15)}" font-size="24" font-weight="900" fill="#fff" text-anchor="middle">${sg(s)}${q}</text>`;
+  }
+  function force(x,y,a,q,F,off,nx,ny,who,pull){             // off: 옆으로 비켜 그리는 거리(인력이고 사이가 좁을 때)
+    const L=Math.min(118,20+3.6*Math.sqrt(F)), st=off?0:rad(q)+3;
+    const sx=x+st*Math.cos(a)+nx*off, sy=y+st*Math.sin(a)+ny*off;
+    // 이름표: 전하와 화살표를 가리지 않는 곳에 놓기
+    const steep=Math.abs(Math.cos(a))<.6, R=rad(q), mx=sx+L/2*Math.cos(a), my=sy+L/2*Math.sin(a);
+    let lx,ly;
+    if(steep&&pull){lx=x;ly=y-Math.sign(Math.sin(a))*(R+26)+7;}
+    else if(steep){lx=mx+(x>W/2?-1:1)*128;ly=my+7;}
+    else if(off){lx=mx;ly=my+Math.sign(ny)*(26+Math.abs(Math.tan(a))*60)+7;}
+    else{lx=x;ly=y-R-14;}
+    lx=Math.max(115,Math.min(W-115,lx)); ly=Math.max(24,Math.min(H-12,ly));
+    return arrow(sx,sy,a,L,8,22,FORCE)+(off?`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="5" fill="${FORCE}"/>`:'')
+      +T(lx,ly,`${who}가 받는 힘 ${num(S.q1*S.q2,S.r*S.r)}`,22,'#C2410C');
+  }
+
+  function drawStage(){
+    const {q1,q2,r,s1,s2,ang,on}=S; let o='<rect width="1000" height="560" fill="#fff"/>';
+    if(!on){
+      o+=(view==='cloud'?cloud(AX,AY,q1,'#22C55E','ga')+rings(true):halo(AX,AY,q1,s1,CA))+charge(AX,AY,q1,s1,'A');
+      const w=300,x=TRAY.x-250;
+      o+=`<rect x="${x}" y="${TRAY.y-54}" width="${w+30}" height="108" rx="16" fill="#fff" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 6"/>`
+        +T(x+24,TRAY.y-4,'새 전하 B를',20,INK,'start')+T(x+24,TRAY.y+24,'끌어 오세요 ←',20,INK,'start')+charge(TRAY.x+15,TRAY.y,q2,s2,'B');
+    }else{
+      const [bx,by]=at(r,ang), F=9*q1*q2/(r*r), rep=s1===s2;
+      o+=view==='cloud'?cloud(AX,AY,q1,'#22C55E','ga')+cloud(bx,by,q2,'#A855F7','gb'):halo(AX,AY,q1,s1,CA)+halo(bx,by,q2,s2,CB);
+      if(drag) o+=rings(false);
+      // n: 두 전하를 잇는 선의 위쪽 수직 방향
+      let nx=Math.sin(ang), ny=-Math.cos(ang); if(ny>0||(Math.abs(ny)<1e-6&&nx<0)){nx=-nx;ny=-ny;}
+      const L=Math.min(118,20+3.6*Math.sqrt(F)), tight=!rep&&r*PX<rad(q1)+rad(q2)+2*L+24;
+      const offA=tight?rad(q1)+12:0, offB=tight?rad(q2)+12:0;
+      // 거리 표시 (아래쪽)
+      const D=Math.max(rad(q1),rad(q2))+(tight?(Math.abs(Math.cos(ang))<.6?48:84):26), dx=-nx*D, dy=-ny*D;
+      const line=(x1,y1,x2,y2)=>`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${INK}" stroke-width="2"/>`;
+      o+=line(AX+dx,AY+dy,bx+dx,by+dy)+line(AX+dx-nx*8,AY+dy-ny*8,AX+dx+nx*8,AY+dy+ny*8)+line(bx+dx-nx*8,by+dy-ny*8,bx+dx+nx*8,by+dy+ny*8);
+      const cx=(AX+bx)/2+dx, cy=(AY+by)/2+dy;
+      o+=`<rect x="${f1(cx-32)}" y="${f1(cy-15)}" width="64" height="30" rx="8" fill="#fff"/>`+T(cx,cy+7,'r = '+r,19,INK);
+      o+=charge(AX,AY,q1,s1,'A')+charge(bx,by,q2,s2,'B');
+      o+=force(AX,AY,rep?ang+Math.PI:ang,q1,F,offA,nx,ny,'A',!rep);
+      o+=tight?force(bx,by,ang+Math.PI,q2,F,offB,-nx,-ny,'B',true):force(bx,by,rep?ang:ang+Math.PI,q2,F,0,nx,ny,'B',!rep);
+    }
+    $('svg').innerHTML=`<g pointer-events="none">${o}</g>`;
+  }
+
+  function render(){
+    const {q1,q2,r,s1,s2,on}=S, rep=s1===s2, rr=r*r;
+    drawStage();
+    $('v1').innerHTML=`${sg(s1)}${q1}`; $('v2').innerHTML=`${sg(s2)}${q2}`; $('v3').innerHTML=on?`${r}`:'–';
+    $('v1').classList.toggle('neg',s1<0); $('v2').classList.toggle('neg',s2<0);
+    for(const k in LIM){const off=k==='r'&&!on; $('r-'+k).value=S[k]; $('r-'+k).disabled=off;
+      document.querySelectorAll(`[data-k=${k}]`).forEach(b=>b.disabled=off||S[k]===LIM[k][+b.dataset.d<0?0:1]);}
+    $('putBtn').textContent=on?'전하 B 빼기':'전하 B 놓기';
+    document.querySelectorAll('[data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===view);});
+    const dot=c=>`<i style="background:${c}"></i>`;
+    $('legend').innerHTML=dot(CA)+'A의 전기장'+(on?dot(CB)+'B의 전기장'+dot(FORCE)+'전기력':'')
+      +(view==='cloud'?' <span class="lg">'+(on?'진할수록 세다':'진할수록 세다 · 숫자: 전기장의 세기(비)')+'</span>':'');
+    $('what').innerHTML=!on
+      ?`<b>전하 하나</b>만 있어도 그 주위에는 <b>전기장</b>이 생긴다. `+(view==='cloud'?'전하에 <b>가까울수록</b>, 전하량이 <b>클수록</b> 전기장이 세다.':`(${sg(s1)})전하의 전기장은 전하${s1>0?'에서 <b>나가는':'로 <b>들어오는'} 방향</b>이다.`)
+      :`<b>새 전하 B</b>의 주위에도 전기장이 생긴다. A와 B는 서로의 전기장 속에서 ${rep?'<b>미는 힘(척력)</b>':'<b>당기는 힘(인력)</b>'}을 주고받는다.`;
+
+    const law=(sym,top,nums,a,c)=>`<div class="eq">${sym} = <span class="k">k</span> ${frac(top,'r<sup>2</sup>')} <span class="to">→</span> ${frac(nums,`${r}<sup>2</sup>`)} = <span class="ans ${c}">${big(a,rr)}</span>${dec(a,rr)}</div>`;
+    if(!on){
+      $('calcF').innerHTML='<div class="sub">전하가 하나뿐이면 힘을 주고받을 상대가 없습니다. 새 전하 B를 A 쪽으로 끌어 오면 전기력이 나타납니다.</div>';
+      $('calcE').innerHTML=`<div class="eq">E = <span class="k">k</span> ${frac('q<sub>1</sub>','r<sup>2</sup>')}</div>`
+        +`<div class="eq two">`+[1,2,3].map(d=>`<span class="one">r = ${d}: <span class="ans a">${big(q1,d*d)}</span></span>`).join('')+'</div>'
+        +`<div class="graphs sec">${graph('전하량에 <b>비례</b> (r = 1)','q₁',10,x=>x,q1,CA)}${graph('거리의 <b>제곱에 반비례</b>','r',6,x=>q1/(x*x),1,CA,k=>fr(q1,k*k))}</div>`
+        +`<div class="sub">전하량이 2배면 전기장도 2배, 거리가 2배면 전기장은 1/4배가 됩니다.</div>`;
+      return;
+    }
+    $('calcF').innerHTML=law('F','q<sub>1</sub>q<sub>2</sub>',`${q1} × ${q2}`,q1*q2,'')
+      +`<div class="sub">q<sub>1</sub> = 1, q<sub>2</sub> = 1, r = 1일 때 힘의 <b>${num(q1*q2,rr)}배</b>. A와 B가 받는 힘은 크기가 같고 방향이 반대입니다.</div>`
+      +`<div class="graphs sec">${graph('전하량에 <b>비례</b>','q₁',10,x=>x*q2/rr,q1,FORCE)}${graph('거리의 <b>제곱에 반비례</b>','r',6,x=>q1*q2/(x*x),r,FORCE,k=>fr(q1*q2,k*k))}</div>`;
+    $('calcE').innerHTML=`<div class="lab">A가 B 자리에 만드는 전기장</div>`+law('E','q<sub>1</sub>',q1,q1,'a')
+      +`<div class="lab">B가 A 자리에 만드는 전기장</div>`+law('E','q<sub>2</sub>',q2,q2,'b')
+      +`<div class="sub sec">B가 받는 힘 = q<sub>2</sub> × (A의 전기장) = ${q2} × ${fr(q1,rr)} = ${fr(q1*q2,rr)}</div>`;
+  }
+
+  // ---------- 조작 ----------
+  function set(k,v){
+    S[k]=Math.max(LIM[k][0],Math.min(LIM[k][1],v));
+    if(k==='r') while(!fits(S.r,S.ang)&&Math.abs(S.ang)>.02) S.ang*=.95;   // 화면 안에 들어오도록 방향을 눕힘
+    if(!fits(S.r,S.ang)) S.ang=0;
+    render();
+  }
+  function moveTo(x,y){                                // 거리는 자연수(m)로 맞추고 방향은 자유
+    const a=Math.atan2(y-AY,x-AX); let r=Math.max(1,Math.min(6,Math.round(Math.hypot(x-AX,y-AY)/PX)));
+    while(!fits(r,a)) r--;
+    S.r=r; S.ang=Math.abs(a)<.05?0:a; S.on=true; render();
+  }
+  const svg=$('svg');
+  const pos=e=>{const b=svg.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height];};
+  const onB=(x,y)=>{const [bx,by]=S.on?at(S.r,S.ang):[TRAY.x+15,TRAY.y];return Math.hypot(x-bx,y-by)<rad(S.q2)+10||(!S.on&&x>TRAY.x-250&&Math.abs(y-TRAY.y)<54);};
+  svg.addEventListener('touchstart',e=>{const [x,y]=pos(e.touches[0]);if(onB(x,y))e.preventDefault();},{passive:false});
+  svg.addEventListener('pointerdown',e=>{const [x,y]=pos(e);if(onB(x,y)){drag={x,y,go:S.on};svg.setPointerCapture(e.pointerId);}});
+  svg.addEventListener('pointermove',e=>{
+    const [x,y]=pos(e); svg.style.cursor=drag?'grabbing':onB(x,y)?'grab':'default';
+    if(!drag) return;
+    if(!drag.go&&Math.hypot(x-drag.x,y-drag.y)<15) return;
+    drag.go=true; moveTo(x,y);
+  });
+  const end=()=>{if(drag){drag=false;render();}}; svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+
+  document.querySelectorAll('.step').forEach(b=>b.onclick=()=>set(b.dataset.k,S[b.dataset.k]+ +b.dataset.d));
+  for(const k in LIM)$('r-'+k).oninput=e=>set(k,+e.target.value);
+  $('s1').onclick=()=>{S.s1*=-1;render();}; $('s2').onclick=()=>{S.s2*=-1;render();};
+  $('putBtn').onclick=()=>{S.on=!S.on;if(S.on){S.r=3;S.ang=0;}render();};
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();});
+  $('hideBtn').onclick=()=>{hidden=!hidden;$('hideBtn').setAttribute('aria-pressed',hidden);$('hideBtn').textContent=hidden?'답 보기':'답 가리기';$('wrap').classList.toggle('hide',hidden);render();};
+  $('reset').onclick=()=>{S={...INIT};view='cloud';render();};
+  render();
+})();
+</script>
+</body>
+</html>
