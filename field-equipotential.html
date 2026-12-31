@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="같은 종류와 다른 종류의 두 전하 주위에서 전기력선과 등전위면의 모양을 비교하고, 전하량의 크기를 읽어 냅니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="전기력선과 등전위면">
+<meta property="og:description" content="같은 종류와 다른 종류의 두 전하 주위에서 전기력선과 등전위면의 모양을 비교하고, 전하량의 크기를 읽어 냅니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/field-equipotential.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/field-equipotential.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기력선과 등전위면</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#B45F14; --accent-fg:#FFFFFF; --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --accent:#E59441; --accent-fg:#1B1206; --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.row[hidden]{display:none}
+.stage{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:1000/560;}
+.what{font-size:clamp(17px,2.2vw,23px);font-weight:700;line-height:1.45;min-height:2.9em}
+.what b{color:var(--accent)}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--fg)}
+.lab{font-size:14px;font-weight:700;color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);min-width:116px}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.hint{font-size:13px;color:var(--muted);line-height:1.7}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>전기장 · 그림으로 전하량 읽기</div>
+      <h1>전기력선과 등전위면</h1>
+    </div>
+    <div class="row" data-key="view" role="group" aria-label="보기">
+      <button class="btn" type="button" data-v="line">전기력선</button>
+      <button class="btn" type="button" data-v="equi">등전위면</button>
+      <button class="btn" type="button" data-v="both">겹쳐 보기</button>
+    </div>
+  </header>
+
+  <div class="stage"><canvas id="cv" role="img" aria-label="두 전하 q1, q2 주위의 전기력선 또는 등전위면과 A, B, C 지점의 전기장 화살표"></canvas></div>
+
+  <div class="what" id="what" aria-live="polite"></div>
+
+  <div class="row">
+    <span class="row" data-key="kind" role="group" aria-label="전하의 종류">
+      <button class="btn" type="button" data-v="same">같은 종류</button>
+      <button class="btn" type="button" data-v="diff">다른 종류</button>
+    </span>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="row" data-key="ratio" role="group" aria-label="전하량의 비 q1 대 q2">
+      <span class="lab">전하량 q₁ : q₂</span>
+      <button class="btn" type="button" data-v="1:1">1 : 1</button>
+      <button class="btn" type="button" data-v="1:2">1 : 2</button>
+      <button class="btn" type="button" data-v="2:1">2 : 1</button>
+    </span>
+    <span class="row" id="playBox"><span class="sep" aria-hidden="true"></span><button class="btn" id="play" type="button">⏸ 멈춤</button></span>
+  </div>
+  <div class="hint">주황 화살표: A, B, C에서의 전기장 (길이는 세기에 비례) | 등전위면은 전위 간격이 일정하도록 그렸습니다. 붉을수록 전위가 높고 푸를수록 낮습니다.</div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+  const W=1000, H=560, Y=280, R=30, X1=320, X2=680;
+  const PER=12;                 // 전하량 1마다 전기력선 12개
+  const STEP=.25;               // 등전위면 간격 (V = 100·q/r)
+  const RED='#E5484D', BLUE='#2F6FED', GREEN='#16A34A', ORANGE='#EA580C', INK='#1F2937';
+  const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const st={view:'line',kind:'same',ratio:'1:1'};
+  let src=[], lines=[], pts=[], map=document.createElement('canvas');
+  let playing=!reduce, flow=0, reveal=1, prev=0, dirty=true;
+
+  function E(x,y){
+    let ex=0,ey=0;
+    for(const s of src){const dx=x-s.x,dy=y-Y,d2=dx*dx+dy*dy,d3=d2*Math.sqrt(d2)||1e-9;ex+=s.q*dx/d3;ey+=s.q*dy/d3;}
+    return [ex,ey];
+  }
+
+  // ---------- 전기력선: 전하량에 비례하는 개수를 같은 각도 간격으로 ----------
+  function trace(s,o,a){
+    const dir=s.q>0?1:-1, h=4*dir, p=[]; let x=s.x+R*Math.cos(a), y=Y+R*Math.sin(a), hit=false;
+    p.push([x,y]);
+    for(let i=0;i<3000;i++){
+      let [ex,ey]=E(x,y), m=Math.hypot(ex,ey); if(m<1e-9) break;
+      [ex,ey]=E(x+h/2*ex/m,y+h/2*ey/m); m=Math.hypot(ex,ey); if(m<1e-9) break;
+      x+=h*ex/m; y+=h*ey/m; p.push([x,y]);
+      if(Math.hypot(x-o.x,y-Y)<R){hit=true;break;}
+      if(Math.abs(x-W/2)>2500||Math.abs(y-Y)>2500) break;
+    }
+    return {p:dir>0?p:p.reverse(),hit};
+  }
+  function traceAll(){
+    lines=[];
+    const [a,b]=src, big=Math.abs(b.q)>Math.abs(a.q)?b:a, from=st.kind==='same'?src:[big];
+    for(const s of from){
+      const o=s===a?b:a, n=PER*Math.abs(s.q), base=o.x>s.x?0:Math.PI;
+      for(let k=0;k<n;k++){
+        const t=trace(s,o,base+(k+.5)*2*Math.PI/n); lines.push(t.p);
+        // 크기가 같은 (+)(−): 화면 밖 멀리 돌아오는 선은 반대쪽에 대칭으로 그려 준다
+        if(st.kind==='diff'&&a.q===-b.q&&!t.hit) lines.push(t.p.map(([x,y])=>[W-x,y]).reverse());
+      }
+    }
+  }
+
+  // ---------- 등전위면: 화소마다 가장 가까운 등전위면까지의 거리로 선을 그린다 ----------
+  function drawMap(){
+    const w=map.width=cv.width, h=map.height=cv.height; if(!w) return;
+    const g=map.getContext('2d'), im=g.createImageData(w,h), d=im.data, k=W/w, half=.95;
+    for(let j=0,i=0;j<h;j++)for(let c=0;c<w;c++,i+=4){
+      const x=(c+.5)*k,y=(j+.5)*k; let v=0,ex=0,ey=0;
+      for(const s of src){const dx=x-s.x,dy=y-Y,r2=dx*dx+dy*dy+1,r=Math.sqrt(r2),q=100*s.q/r;v+=q;ex+=q*dx/r2;ey+=q*dy/r2;}
+      const u=v/STEP, n=Math.round(u), dist=Math.abs(u-n)*STEP/(Math.hypot(ex,ey)+1e-9);
+      const line=Math.max(0,Math.min(1,(half-dist)/k+.5));
+      const t=Math.min(.5,Math.floor(Math.abs(u))*.045), P=v>0;     // 띠 색: 전위가 높으면 붉게, 낮으면 푸르게
+      const br=255-(P?26:208)*t, bg=255-(P?183:144)*t, bb=255-(P?178:18)*t;
+      d[i]=br+(24-br)*line; d[i+1]=bg+(112-bg)*line; d[i+2]=bb+(178-bb)*line; d[i+3]=255;
+    }
+    g.putImageData(im,0,0);
+  }
+
+  // ---------- 그리기 ----------
+  function head(x,y,a,s,color){
+    const c=Math.cos(a),n=Math.sin(a); ctx.fillStyle=color; ctx.beginPath();
+    ctx.moveTo(x+c*s,y+n*s);ctx.lineTo(x-c*s*.5-n*s*.62,y-n*s*.5+c*s*.62);ctx.lineTo(x-c*s*.5+n*s*.62,y-n*s*.5-c*s*.62);ctx.fill();
+  }
+  function text(s,x,y,size,color){
+    ctx.font='900 '+size+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.strokeText(s,x,y);ctx.fillStyle=color;ctx.fillText(s,x,y);
+  }
+  function draw(){
+    const k=cv.width/W; ctx.setTransform(k,0,0,k,0,0); ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+    ctx.save();
+    if(reveal<1){                            // 바꿀 때마다 전하에서 바깥으로 퍼져 나가며 나타난다
+      const r=R+(1-Math.pow(1-reveal,2))*760; ctx.beginPath();
+      for(const s of src){ctx.moveTo(s.x+r,Y);ctx.arc(s.x,Y,r,0,7);} ctx.clip();
+    }
+    if(st.view!=='line') ctx.drawImage(map,0,0,W,H);
+    if(st.view!=='equi'){
+      ctx.strokeStyle=GREEN;ctx.lineWidth=2.4;ctx.lineJoin='round';
+      for(const p of lines){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();}
+      for(const p of lines)for(let i=8+flow;i<p.length-9;i+=30){
+        const n=Math.floor(i),f=i-n,[x,y]=p[n],[u,v]=p[n+1];
+        if(x<-20||x>W+20||y<-20||y>H+20) continue;
+        head(x+(u-x)*f,y+(v-y)*f,Math.atan2(v-y,u-x),9,GREEN);
+      }
+    }
+    ctx.restore();
+    src.forEach((s,i)=>{
+      const g=ctx.createRadialGradient(s.x,Y,R*.6,s.x,Y,R*1.7), c=s.q>0?'229,72,77':'47,111,237';
+      g.addColorStop(0,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,Y,R*1.7,0,7);ctx.fill();
+      ctx.fillStyle=s.q>0?RED:BLUE;ctx.beginPath();ctx.arc(s.x,Y,R,0,7);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='900 25px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+      const m=Math.abs(s.q);ctx.fillText((s.q>0?'+':'−')+(m>1?m:''),s.x,Y+1);
+      text(i?'q₂':'q₁',s.x,Y+R+20,22,INK);
+    });
+    for(const p of pts){
+      const [ex]=E(p.x,Y), L=ex*1.15e6, z=Math.abs(L)<1;
+      if(!z){
+        const e=p.x+L, s=Math.sign(L); ctx.lineCap='round';
+        for(const [w,c] of [[12,'#fff'],[7,ORANGE]]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(p.x,Y);ctx.lineTo(e-s*12,Y);ctx.stroke();}
+        head(e-s*13,Y,s>0?0:Math.PI,14,ORANGE);
+      }
+      ctx.fillStyle=INK;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,Y,7,0,7);ctx.fill();ctx.stroke();
+      text(p.n,p.x,Y-26,24,INK);
+      if(z) text('전기장 0',p.x,Y+27,19,ORANGE);
+    }
+  }
+
+  // ---------- 읽기 ----------
+  function read(){
+    const same=st.kind==='same', eq=st.ratio==='1:1', b=st.ratio==='1:2'?'q₂':'q₁', s=b==='q₂'?'q₁':'q₂';
+    let t;
+    if(st.view==='line') t=[same?'선이 이어지지 않고 서로 <b>밀어낸다</b>.':'선이 <b>(+)에서 (−)로</b> 이어진다.',
+      eq?(same?'나가는 선의 수가 <b>같다</b> → 전하량이 <b>같다</b>.':'나가는 선과 들어가는 선의 수가 <b>같다</b> → 전하량의 크기가 <b>같다</b>.')
+        :`${b}의 선이 ${s}의 <b>2배</b> → 전하량${same?'도':'의 크기도'} <b>2배</b>이다.`];
+    else if(st.view==='equi') t=[same?'두 전하 사이에 <b>전기장이 0인 곳(B)</b>이 있다.':'두 전하 사이(B)의 전기장이 A, C보다 <b>세다</b>.',
+      eq?`<b>좌우 대칭</b>이다 → 전하량${same?'이':'의 크기가'} <b>같다</b>.`:`${b} 쪽이 더 <b>촘촘하다</b> → ${b}${same?'의 전하량이':' 전하량의 크기가'} 더 <b>크다</b>.`];
+    else t=['전기력선과 등전위면은 어디서나 서로 <b>수직</b>이다.','등전위면이 <b>촘촘한 곳</b>일수록 전기장이 <b>세다</b>.'];
+    $('what').innerHTML=t.join('<br>');
+  }
+  function update(){
+    const [q1,q2]=st.ratio.split(':').map(Number);
+    src=[{x:X1,q:q1},{x:X2,q:st.kind==='same'?q2:-q2}];
+    // B: 같은 종류면 전기장이 0인 곳, 다른 종류면 한가운데
+    const zero=X1+(X2-X1)*Math.sqrt(q1)/(Math.sqrt(q1)+Math.sqrt(q2));
+    pts=[{n:'A',x:X1-180},{n:'B',x:st.kind==='same'?zero:(X1+X2)/2},{n:'C',x:X2+180}];
+    traceAll(); if(st.view!=='line') drawMap(); read();
+    document.querySelectorAll('[data-key]').forEach(g=>g.querySelectorAll('.btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[g.dataset.key])));
+    $('playBox').hidden=st.view==='equi';
+    reveal=reduce?1:0; dirty=true;
+  }
+  document.querySelectorAll('[data-key]').forEach(g=>g.addEventListener('click',e=>{
+    const b=e.target.closest('.btn'); if(b&&st[g.dataset.key]!==b.dataset.v){st[g.dataset.key]=b.dataset.v;update();}
+  }));
+  function setPlay(p){playing=p;$('play').textContent=p?'⏸ 멈춤':'▶ 움직이기';}
+  $('play').onclick=()=>setPlay(!playing);
+  document.addEventListener('keydown',e=>{if(e.key!==' '||e.target.closest('a,button'))return;e.preventDefault();setPlay(!playing);});
+
+  function frame(now){
+    const dt=Math.min(.05,(now-prev)/1000||0); prev=now;
+    if(reveal<1){reveal=Math.min(1,reveal+dt/1.1);dirty=true;}
+    if(playing&&st.view!=='equi'){flow=(flow+dt*13)%30;dirty=true;}
+    if(dirty){draw();dirty=false;}
+    requestAnimationFrame(frame);
+  }
+  function resize(){
+    const w=cv.clientWidth,d=Math.min(2,window.devicePixelRatio||1),n=Math.round(w*d); if(!n||n===cv.width) return;
+    cv.width=n;cv.height=Math.round(n*H/W); if(st.view!=='line') drawMap(); dirty=true;
+  }
+  new ResizeObserver(resize).observe(cv);
+  if(document.fonts)document.fonts.ready.then(()=>{dirty=true;});
+  setPlay(playing);resize();update();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
