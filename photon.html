@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="광자 1개가 전자 1개와 충돌할 때, 광자의 에너지와 금속의 일함수에 따라 광전자가 나오는지 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="아인슈타인의 광양자설">
+<meta property="og:description" content="광자 1개가 전자 1개와 충돌할 때, 광자의 에너지와 금속의 일함수에 따라 광전자가 나오는지 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/photon.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/photon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아인슈타인의 광양자설</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.controls label{white-space:nowrap}
+.pane{display:flex;flex-direction:column;gap:14px}
+#crt{display:block;width:100%;aspect-ratio:1000/560;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:pan-y}
+#crt:active{cursor:grabbing}
+.what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5;min-height:3em}
+.what b{color:var(--accent)}
+.meter{position:absolute;left:12px;top:12px;width:min(230px,46%);background:rgba(255,255,255,.92);border:1px solid #D3D9E0;border-radius:10px;padding:8px 12px;color:#1B222C;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:5px;background:#E3E8EE;margin-top:6px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--p,0%);background:#16A34A;transition:width .15s}
+.slider output{min-width:3.2em;color:var(--fg);font-size:16px}
+@media (max-width:600px){.stage{aspect-ratio:1/1}.tip{display:none}.meter{top:auto;bottom:10px;width:210px}}
+#cv{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+.light::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:50%;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.light[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.light[aria-pressed=true]::before{background:#fff}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px 26px}
+.sliders label{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.sliders input{flex:1;min-width:0;accent-color:var(--accent)}
+.sliders output{min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.sliders i{font-family:Georgia,serif}
+#cv{touch-action:pan-y;background:#0B1020}
+.sliders label{white-space:normal}.sliders .nm{white-space:nowrap}
+.sliders small{font-size:13px;color:var(--muted);white-space:nowrap}
+@media (max-width:600px){.sliders label{flex-wrap:wrap}.sliders .nm{flex-basis:100%}}
+.sliders .nm::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.lab{display:grid;grid-template-columns:minmax(0,540fr) minmax(0,620fr);gap:14px}
+.lab canvas{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+#cv{background:#fff}.sliders .nm::before{content:none}
+.sliders{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.sliders output{min-width:4.2em;font-size:15px}
+#E{appearance:none;-webkit-appearance:none;height:14px;border-radius:7px}
+#E::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px #5B6675}
+#E::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:3px solid #fff}
+@media (max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+.what i{font-family:"Times New Roman",Times,serif;font-weight:700}.what sub{font-size:.62em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>빛은 광자라는 입자의 흐름이다</div>
+      <h1>아인슈타인의 광양자설</h1>
+    </div>
+    <div class="controls">
+      <button class="btn primary" type="button" id="fire">광자 쏘기</button>
+      <button class="btn" type="button" id="reset">처음으로</button>
+    </div>
+  </header>
+  <div class="lab">
+    <canvas id="cv" role="img" aria-label="광자가 금속 속의 전자와 충돌하는 모습"></canvas>
+    <canvas id="gv" role="img" aria-label="광자의 에너지와 일함수를 높이로 비교한 그림"></canvas>
+  </div>
+  <div class="sliders">
+    <label><span class="nm">빛의 진동수</span><small>낮게</small><input id="E" type="range" min="1.75" max="3.7" step="0.01"><small>높게</small><output id="cn"></output></label>
+    <label><span class="nm">광자의 개수</span><small>1개</small><input id="n" type="range" min="1" max="5" step="1"><small>5개</small></label>
+    <label><span class="nm">금속의 일함수</span><small>작게</small><input id="W" type="range" min="1.9" max="3.1" step="0.01"><small>크게</small></label>
+  </div>
+  <div class="what" id="what" aria-live="polite"></div>
+  <div class="hint">오른쪽 그림의 높이는 에너지를 나타냅니다. 금속 표면에서 가장 쉽게 떨어져 나오는 전자를 그렸으므로, 튀어나온 전자의 운동 에너지는 최댓값입니다. 자외선은 눈에 보이지 않지만 보라색으로 표시했습니다.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), gv=$('gv');let ctx=cv.getContext('2d');
+const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", MATH="'Times New Roman',Times,serif", still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INIT={E:3.1,W:2.3,n:1}, GAP=.38, FLY=1.1;               // 에너지는 eV, 광자 사이의 시간 간격과 날아가는 시간(초)
+let st={...INIT}, last='', big=1, time=0;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function rgb(E){const l=1240/E,S=[[380,125,50,215],[430,85,60,240],[470,20,105,240],[500,0,160,160],[530,20,160,60],[575,190,160,0],[600,225,120,0],[650,225,30,20],[720,190,0,0]];
+  if(l<=380)return S[0].slice(1);if(l>=720)return S[8].slice(1);const i=S.findIndex(p=>p[0]>=l),a=S[i-1],b=S[i],k=(l-a[0])/(b[0]-a[0]);return [1,2,3].map(n=>Math.round(a[n]+(b[n]-a[n])*k));}
+const css=(E,a=1)=>`rgba(${rgb(E)},${a})`;
+const cname=E=>{const l=1240/E;return l<380?'자외선':l<440?'보랏빛':l<495?'파란빛':l<565?'초록빛':l<590?'노란빛':l<620?'주황빛':'빨간빛';};
+
+function txt(s,x,y,size,col,o={}){size*=big;ctx.font=(o.w||700)+' '+size+'px '+FONT;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';
+  if(!o.nb){ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle=o.bg||'#fff';ctx.strokeText(s,x,y);}ctx.fillStyle=col;ctx.fillText(s,x,y);}
+function line(p,col,w,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.stroke();ctx.setLineDash([]);}
+function fit(c,W,H){const cw=c.clientWidth;c.style.aspectRatio=W+'/'+H;const k=Math.round(cw*Math.min(2,devicePixelRatio||1)),h=Math.round(k*H/W);if(c.width!==k||c.height!==h){c.width=k;c.height=h;}
+  ctx=c.getContext('2d');ctx.setTransform(k/W,0,0,k/W,0,0);ctx.clearRect(0,0,W,H);}
+
+
+const ek=()=>st.E-st.W, out=()=>ek()>1e-9, speed=()=>Math.sqrt(Math.max(0,ek()));   // 최대 운동 에너지, 튀어나오는지, 속력(∝√Ek)
+const cycle=()=>4.3+st.n*GAP;
+const RED='#E03131', BLUE='#1C6FD0', INK='#374151';
+function math(s,x,y,size,col,al='center'){const f=ctx.font;size*=big;ctx.font='italic 700 '+size+'px '+MATH;ctx.textAlign=al;ctx.textBaseline='middle';ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y);ctx.font=f;}
+function arrow(a,b,col,w){const t=Math.atan2(b[1]-a[1],b[0]-a[0]),h=5+w*2;line([a,[b[0]-Math.cos(t)*h*.7,b[1]-Math.sin(t)*h*.7]],col,w);ctx.save();ctx.translate(...b);ctx.rotate(t);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-h,-h*.5);ctx.lineTo(-h,h*.5);ctx.fillStyle=col;ctx.fill();ctx.restore();}
+function electron(x,y,r,hot){ctx.beginPath();ctx.arc(x,y,r,0,7);const g=ctx.createRadialGradient(x-r*.35,y-r*.4,1,x,y,r);g.addColorStop(0,'#8FD0FA');g.addColorStop(1,'#1F7FC8');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=hot||'#fff';ctx.lineWidth=hot?3:1.3;ctx.stroke();line([[x-r*.45,y],[x+r*.45,y]],'#fff',r*.22);}
+function photon(x,y,t){   // 광자: 물결이 든 알갱이
+  ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.beginPath();ctx.ellipse(0,0,27,13,0,0,7);ctx.fillStyle='#FFE680';ctx.fill();ctx.strokeStyle='#F2B705';ctx.lineWidth=2;ctx.stroke();
+  const l=1240/st.E*.028,w=[];for(let d=-20;d<=20;d+=.8)w.push([d,-7*Math.sin(2*Math.PI*d/l)*Math.min(1,(21-Math.abs(d))/6)]);line(w,css(st.E),2.6);ctx.restore();
+}
+// i번째 광자의 시계: 0~FLY 날아감, 그 뒤 u초가 지남
+const clock=i=>{const t=time-i*GAP;return {fly:clamp(t/FLY,0,1),u:t-FLY,go:t>=0};};
+
+// ── 왼쪽: 금속 속 전자와의 충돌
+const IONS=[[86,246],[196,246],[306,246],[416,246],[506,246],[140,318],[250,318],[360,318],[466,318],[86,390],[196,390],[306,390],[416,390],[506,390]];
+const FREE=[[40,300],[92,322],[196,300],[304,300],[412,330],[518,318],[40,392],[140,376],[250,392],[360,372],[462,396],[140,262]];
+const HIT=[251,141,361,461,40].map((x,i)=>[x,232]);
+function left(){
+  const nar=cv.clientWidth<480;big=nar?1.3:1;fit(cv,540,470);const top=206;
+  // 빛의 에너지
+  txt('빛의 에너지',18,26,16,INK,{al:'left'});const bx=18,bw=nar?46:40;
+  for(let i=0;i<st.n;i++){ctx.beginPath();ctx.roundRect(bx+i*(bw+4),44,bw,28,5);ctx.fillStyle='#FFE680';ctx.fill();ctx.strokeStyle='#F2B705';ctx.lineWidth=2;ctx.stroke();ctx.font='italic 700 '+17*big+'px '+MATH;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#5A4300';ctx.fillText('hf',bx+i*(bw+4)+bw/2,58);}
+  math('= '+(st.n>1?st.n:'')+'hf',bx+st.n*(bw+4)+8,58,21,INK,'left');
+  // 금속
+  const g=ctx.createLinearGradient(0,top,0,440);g.addColorStop(0,'#8D949C');g.addColorStop(.25,'#D9DEE2');g.addColorStop(.6,'#AEB8C4');g.addColorStop(1,'#90939B');ctx.fillStyle=g;ctx.fillRect(12,top,516,226);ctx.strokeStyle='#6B7280';ctx.lineWidth=3;ctx.strokeRect(12,top,516,226);
+  for(const [x,y] of IONS){const q=ctx.createRadialGradient(x-6,y-7,2,x,y,21);q.addColorStop(0,'#F77A86');q.addColorStop(1,'#C2182B');ctx.beginPath();ctx.arc(x,y,21,0,7);ctx.fillStyle=q;ctx.fill();line([[x-9,y],[x+9,y]],'#fff',4);line([[x,y-9],[x,y+9]],'#fff',4);}
+  FREE.forEach(([x,y],i)=>electron(x+Math.sin(time*2.1+i*2)*3,y+Math.cos(time*1.7+i*3)*3,9));
+  txt('금속',500,top-18,16,INK);
+  const a=.92,ux=Math.cos(a),uy=Math.sin(a);let lab=false,lab2=false;
+  for(let i=0;i<5;i++){const [hx,hy]=HIT[i];if(i>=st.n){electron(hx,hy,10);continue;}
+    const c=clock(i),D=190,s=[hx-ux*D,hy-uy*D];
+    if(c.u<0){electron(hx,hy,10);if(c.go){const p=[s[0]+ux*(D-22)*c.fly,s[1]+uy*(D-22)*c.fly];line([p,[hx-ux*12,hy-uy*12]],'rgba(224,49,49,.45)',2,[5,5]);photon(...p,a);if(i===0&&c.fly<.75){txt('광자',p[0]+40,p[1]-14,16,INK,{al:'left'});math('E = hf',p[0]+40,p[1]+(nar?16:10),18,INK,'left');}}}
+    else if(out()){const v=speed()*78+14,b=-.95,q=[hx+Math.cos(b)*v*c.u,hy+Math.sin(b)*v*c.u];if(q[1]>-20){const L=16+speed()*42;arrow([q[0]+Math.cos(b)*10,q[1]+Math.sin(b)*10],[q[0]+Math.cos(b)*(L+10),q[1]+Math.sin(b)*(L+10)],BLUE,4);electron(...q,11);
+        if(i===0&&q[1]<top-14&&q[1]>100)txt('광전자',q[0]+20,q[1]+8,16,BLUE,{al:'left'});}}
+    else{const k=Math.exp(-c.u*1.6),r=c.u<2.4?RED:null;electron(hx+Math.sin(c.u*26)*6*k,hy+Math.cos(c.u*21)*4*k,10,r);if(i===0&&c.u<2.6)txt('나오지 못한다',hx+20,top-20,16,RED);}}
+  txt('광자와 전자의 충돌',270,454,15,'#5B6675');
+}
+// ── 오른쪽: 에너지 높이
+const FL=392, SC=84, Y=e=>FL-e*SC, WX=268, PX=404;           // 바닥, eV당 화소, 턱의 왼쪽과 오른쪽
+function span2(x,a,b,col){arrow([x,(a+b)/2],[x,a],col,2.5);arrow([x,(a+b)/2],[x,b],col,2.5);}
+function right(){
+  const nar=gv.clientWidth<480;big=nar?1.25:1;fit(gv,620,470);const yw=Y(st.W),yh=Y(st.E),ok=out();
+  const g=ctx.createLinearGradient(0,yw,0,430);g.addColorStop(0,'#868D95');g.addColorStop(.3,'#CDD5DA');g.addColorStop(1,'#A9AFBB');
+  ctx.beginPath();ctx.moveTo(16,FL);ctx.lineTo(WX,FL);ctx.lineTo(WX,yw);ctx.lineTo(PX,yw);ctx.lineTo(PX,430);ctx.lineTo(16,430);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#6B7280';ctx.lineWidth=2.5;ctx.stroke();
+  txt('금속 내부',142,412,15,INK,{nb:1});txt('금속 외부',(WX+PX)/2,412,15,INK,{nb:1});
+  // 높이 표시
+  line([[PX,FL],[610,FL]],'#8A93A0',1.5,[5,5]);line([[PX,yw],[506,yw]],'#8A93A0',1.5,[5,5]);line([[WX-6,yh],[610,yh]],css(st.E),2,[7,6]);
+  const x1=420,x2=582;
+  span2(x1,yw,FL,INK);txt('일함수',x1+12,(yw+FL)/2-(nar?14:11),16,INK,{al:'left'});math('W',x1+12,(yw+FL)/2+(nar?16:13),20,INK,'left');
+  span2(x2,yh,FL,css(st.E));txt('광자',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?26:22),16,css(st.E),{al:'right'});txt('에너지',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?50:43),16,css(st.E),{al:'right'});math('hf',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?76:66),20,css(st.E),'right');
+  const d=Math.abs(yw-yh);if(d>5){ctx.fillStyle=ok?'rgba(28,111,208,.16)':'rgba(224,49,49,.14)';ctx.fillRect(PX+2,Math.min(yw,yh),100,d);
+    const m=(yw+yh)/2;if(ok){if(d>26)span2(x1,yh,yw,BLUE);const yy=d>54?m:yh-(nar?34:28);txt(nar?'최대 운동':'광전자의 최대',x1+12,yy-(nar?14:10),nar?14:15,BLUE,{al:'left'});txt(nar?'에너지':'운동 에너지',x1+12,yy+(nar?12:11),nar?14:15,BLUE,{al:'left'});}
+    else txt('모자란 에너지',x1+2,yw-(nar?20:16),15,RED,{al:'left'});}
+  // 광자와 전자
+  const v=speed();let shown=false;
+  for(let i=st.n-1;i>=0;i--){const c=clock(i),ex=196-i*37,r=14,y0=FL-r,a=1.12,D=230,s=[ex-Math.cos(a)*D,y0-Math.sin(a)*D];
+    if(c.u<0){electron(ex,y0,r);if(c.go){const p=[s[0]+Math.cos(a)*(D-32)*c.fly,s[1]+Math.sin(a)*(D-32)*c.fly];photon(...p,a);if(i===0&&c.fly<.8)math('hf',p[0]+30,p[1]-14,19,INK,'left');}continue;}
+    const run=.45,up=.65,wx=WX-r-3,u=c.u,topY=ok?yw-r:Math.min(y0,yh-r+0);let x=ex,y=y0,col=null;
+    const e=k=>k*k*(3-2*k);
+    if(u<run)x=ex+(wx-ex)*e(u/run);
+    else if(ok){if(u<run+up){x=wx;y=y0+(topY-y0)*e((u-run)/up);}else{x=wx+(12+v*82)*(u-run-up);y=topY;if(x>wx+30&&x<PX-34)arrow([x+r,y],[x+r+14+v*34,y],BLUE,4);}}
+    else{const k=(u-run)/(2*up);col=RED;if(k<1){x=wx;const h=Math.max(8,FL-yh);y=y0-h*Math.sin(Math.PI*clamp(k,0,1));}else{x=wx-(wx-ex)*e(clamp((u-run-2*up)/.6,0,1));col=null;}}
+    if(x>PX+12)continue;ctx.globalAlpha=clamp((PX+12-x)/34,0,1);electron(x,y,r,col);ctx.globalAlpha=1;
+  }
+  txt('광자 에너지와 일함수',310,454,15,'#5B6675');
+}
+function read(){
+  const ok=out();for(const k of ['E','W','n'])$(k).value=st[k];$('cn').textContent=cname(st.E);$('E').style.setProperty('--c',css(st.E));
+  const n=st.n;let a,b;
+  if(ok){a='광자 1개의 에너지가 일함수보다 <b>커서</b> 전자가 튀어나온다. 남은 에너지가 운동 에너지가 된다: <i>E</i><sub>최대</sub> = <i>hf</i> − <i>W</i>';
+    b=last==='n'?(n>1?`광자가 ${n}개이면 광전자도 <b>${n}개</b> 나온다. 광전자 하나의 운동 에너지는 <b>그대로</b>이다.`:'광자 1개는 전자 1개와 충돌한다.')
+      :last==='W'?'일함수가 <b>작은</b> 금속일수록 광전자의 운동 에너지가 크다.':'진동수가 <b>높을수록</b> 광자의 에너지가 커서 광전자의 운동 에너지가 크다.';}
+  else{a='광자 1개의 에너지가 일함수보다 <b>작아</b> 전자가 튀어나오지 못한다.';
+    b=n>1?`광자를 ${n}개 보내도 전자 하나는 <b>광자 하나</b>의 에너지만 받으므로 결과는 같다.`:'광자의 개수를 늘리면 어떻게 될까? 진동수를 높이면 어떻게 될까?';}
+  $('what').innerHTML=a+'<br>'+b;if(still)time=FLY+(ok?1.6:.95);
+}
+$('E').style.background='linear-gradient(90deg,'+[...Array(14)].map((_,i)=>css(1.75+1.95*i/13)).join()+')';
+for(const id of ['E','W','n'])$(id).oninput=e=>{const was=out();st[id]=+e.target.value;last=id;if(id==='n'||was!==out())time=0;read();};
+$('fire').onclick=()=>{time=0;read();};
+$('reset').onclick=()=>{st={...INIT};last='';time=0;read();};
+read();let prev=performance.now();
+(function loop(now){const dt=Math.max(0,Math.min(.05,(now-prev)/1000||0));prev=now;if(!still){time+=dt;if(time>cycle())time=0;}if(cv.clientWidth){left();right();}requestAnimationFrame(loop);})(prev);
+</script>
+</body>
+</html>
