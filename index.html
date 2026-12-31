@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="description" content="전자기 · 천체 · 힘과 운동 · 빛과 소리 시뮬레이션 모음">
 <meta property="og:type" content="website">
-<meta property="og:title" content="통합과학 수업 자료">
+<meta property="og:title" content="고등학교 과학 시뮬레이션">
 <meta property="og:description" content="전자기 · 천체 · 힘과 운동 · 빛과 소리 시뮬레이션 모음">
 <meta property="og:url" content="https://t-zulujjang.github.io/science-sim/">
 <meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/generator.png">
@@ -12,70 +12,92 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>통합과학 수업 자료</title>
+<title>고등학교 과학 시뮬레이션</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1f2430;--sub:#5d6475;--line:#e3dfd6;--accent:#2f5bd3}
 @media (prefers-color-scheme:dark){:root{--bg:#16181d;--card:#20232a;--ink:#eceef3;--sub:#a3a9b8;--line:#323642;--accent:#7ea0ff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:40px 16px 60px}
-h1{font-size:26px;font-weight:900;margin:0 0 4px}
-p.lead{color:var(--sub);margin:0 0 28px}
-h2{font-size:15px;color:var(--sub);font-weight:700;margin:28px 0 10px;letter-spacing:.02em}
-a.card{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px;color:inherit;text-decoration:none;transition:transform .12s,border-color .12s}
-a.card:hover{transform:translateY(-2px);border-color:var(--accent)}
-.ic{font-size:26px;width:36px;text-align:center}
-.t{font-weight:700;font-size:17px}
-.d{color:var(--sub);font-size:14px;margin-top:2px}
+main{max-width:1120px;margin:0 auto;padding:36px 20px 60px}
+h1{font-size:28px;font-weight:900;margin:0 0 4px}
+p.lead{color:var(--sub);margin:0}
+h2{font-size:18px;font-weight:900;margin:34px 0 12px;padding-left:10px;border-left:5px solid var(--accent);line-height:1.3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .12s,border-color .12s,box-shadow .12s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+a.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#fff;border-bottom:1px solid var(--line)}
+.tx{padding:11px 14px 14px}
+.t{font-weight:700;font-size:17px;line-height:1.35;word-break:keep-all}
+.d{color:var(--sub);font-size:13px;line-height:1.5;margin-top:4px;word-break:keep-all}
+@media (max-width:600px){main{padding:24px 12px 48px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.tx{padding:8px 10px 11px}.t{font-size:15px}.d{display:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>통합과학 수업 자료</h1>
-<p class="lead">전자기 · 천체 · 힘과 운동 · 빛과 소리 시뮬레이션 모음</p>
+<h1>고등학교 과학 시뮬레이션</h1>
+<p class="lead">전자기 · 천체 · 힘과 운동 · 빛과 소리</p>
 
 <h2>(1) 전자기 유도</h2>
-<a class="card" href="magnet-coil.html"><div class="ic">🧲</div><div><div class="t">자석과 코일 실험</div><div class="d">자석을 끌어 넣었다 빼며 검류계 관찰</div></div></a>
-<a class="card" href="magnetic-field.html"><div class="ic">🧭</div><div><div class="t">자기장</div><div class="d">나침반 → 화살표 → 자기장의 방향 → 자기력선</div></div></a>
-<a class="card" href="electromagnet.html"><div class="ic">🔋</div><div><div class="t">전자석의 극</div><div class="d">오른손 법칙과 전류 방향에 따른 극의 변화</div></div></a>
-<a class="card" href="induced-current.html"><div class="ic">🎬</div><div><div class="t">유도 전류의 방향</div><div class="d">자석의 운동과 극에 따른 유도 전류 단계별 보기</div></div></a>
+<div class="grid">
+<a class="card" href="magnet-coil.html"><img src="img/thumb/magnet-coil.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">자석과 코일 실험</div><div class="d">자석을 끌어 넣었다 빼며 검류계 관찰</div></div></a>
+<a class="card" href="magnetic-field.html"><img src="img/thumb/magnetic-field.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">자기장</div><div class="d">나침반 → 화살표 → 자기장의 방향 → 자기력선</div></div></a>
+<a class="card" href="electromagnet.html"><img src="img/thumb/electromagnet.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">전자석의 극</div><div class="d">오른손 법칙과 전류 방향에 따른 극의 변화</div></div></a>
+<a class="card" href="induced-current.html"><img src="img/thumb/induced-current.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">유도 전류의 방향</div><div class="d">자석의 운동과 극에 따른 유도 전류 단계별 보기</div></div></a>
+</div>
 
 <h2>(2) 발전기</h2>
-<a class="card" href="generator.html"><div class="ic">⚙️</div><div><div class="t">발전기의 원리</div><div class="d">코일 회전과 유도 전류, 연속 회전</div></div></a>
+<div class="grid">
+<a class="card" href="generator.html"><img src="img/thumb/generator.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">발전기의 원리</div><div class="d">코일 회전과 유도 전류, 연속 회전</div></div></a>
+</div>
 
 <h2>3D 자기장</h2>
-<a class="card" href="wire-3d.html"><div class="ic">📏</div><div><div class="t">직선 도선 주위의 자기장</div><div class="d">나침반으로 확인 · 돌려 보기</div></div></a>
-<a class="card" href="coil-3d.html"><div class="ic">🌀</div><div><div class="t">코일 주위의 자기장</div><div class="d">감은 수를 늘려 솔레노이드까지</div></div></a>
-<a class="card" href="lorentz-force.html"><div class="ic">🖐️</div><div><div class="t">로런츠 힘</div><div class="d">음극선관에 자석 대 보기 · 3D로 전하를 쏘며 힘의 방향과 크기 확인</div></div></a>
+<div class="grid">
+<a class="card" href="wire-3d.html"><img src="img/thumb/wire-3d.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">직선 도선 주위의 자기장</div><div class="d">나침반으로 확인 · 돌려 보기</div></div></a>
+<a class="card" href="coil-3d.html"><img src="img/thumb/coil-3d.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">코일 주위의 자기장</div><div class="d">감은 수를 늘려 솔레노이드까지</div></div></a>
+<a class="card" href="lorentz-force.html"><img src="img/thumb/lorentz-force.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">로런츠 힘</div><div class="d">음극선관에 자석 대 보기 · 3D로 전하를 쏘며 힘의 방향과 크기 확인</div></div></a>
+</div>
 
 <h2>전기장</h2>
-<a class="card" href="electric-field.html"><div class="ic">⚡</div><div><div class="t">전기장의 방향</div><div class="d">클릭해 놓은 (+)전하가 받는 힘과 움직임 · 전기장 화살표 · 전기력선</div></div></a>
-<a class="card" href="field-equipotential.html"><div class="ic">🗺️</div><div><div class="t">전기력선과 등전위면</div><div class="d">같은 종류·다른 종류의 두 전하 비교 · 그림으로 전하량 읽기</div></div></a>
-<a class="card" href="coulomb-force.html"><div class="ic">☁️</div><div><div class="t">전기력과 전기장의 세기</div><div class="d">전하 하나의 전기장 → 새 전하 끌어 오기 → 전하량에 비례, 거리의 제곱에 반비례</div></div></a>
+<div class="grid">
+<a class="card" href="electric-field.html"><img src="img/thumb/electric-field.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">전기장의 방향</div><div class="d">클릭해 놓은 (+)전하가 받는 힘과 움직임 · 전기장 화살표 · 전기력선</div></div></a>
+<a class="card" href="field-equipotential.html"><img src="img/thumb/field-equipotential.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">전기력선과 등전위면</div><div class="d">같은 종류·다른 종류의 두 전하 비교 · 그림으로 전하량 읽기</div></div></a>
+<a class="card" href="coulomb-force.html"><img src="img/thumb/coulomb-force.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">전기력과 전기장의 세기</div><div class="d">전하 하나의 전기장 → 새 전하 끌어 오기 → 전하량에 비례, 거리의 제곱에 반비례</div></div></a>
+</div>
 
 <h2>천체의 운동</h2>
-<a class="card" href="star-diurnal.html"><div class="ic">✨</div><div><div class="t">위도별 별의 일주운동</div><div class="d">저위도·중위도·고위도 · 우주에서 보기 ↔ 지구에서 보기</div></div></a>
-<a class="card" href="earth-rotation.html"><div class="ic">🌏</div><div><div class="t">지구의 자전 방향</div><div class="d">적도 관측자의 동서남북 화살표 · 왜 서쪽에서 동쪽으로 돈다고 할까</div></div></a>
-<a class="card" href="polaris-altitude.html"><div class="ic">⭐</div><div><div class="t">위도에 따른 북극성의 고도</div><div class="d">우주에서 본 지구 ↔ 관측자가 본 하늘 · 북극성 고도 = 위도</div></div></a>
-<a class="card" href="seasons.html"><div class="ic">🌞</div><div><div class="t">지구의 공전과 계절의 변화</div><div class="d">기울어진 자전축 · 남중 고도와 낮의 길이 · 자전축이 기울지 않았다면?</div></div></a>
+<div class="grid">
+<a class="card" href="star-diurnal.html"><img src="img/thumb/star-diurnal.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">위도별 별의 일주운동</div><div class="d">저위도·중위도·고위도 · 우주에서 보기 ↔ 지구에서 보기</div></div></a>
+<a class="card" href="earth-rotation.html"><img src="img/thumb/earth-rotation.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">지구의 자전 방향</div><div class="d">적도 관측자의 동서남북 화살표 · 왜 서쪽에서 동쪽으로 돈다고 할까</div></div></a>
+<a class="card" href="polaris-altitude.html"><img src="img/thumb/polaris-altitude.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">위도에 따른 북극성의 고도</div><div class="d">우주에서 본 지구 ↔ 관측자가 본 하늘 · 북극성 고도 = 위도</div></div></a>
+<a class="card" href="seasons.html"><img src="img/thumb/seasons.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">지구의 공전과 계절의 변화</div><div class="d">기울어진 자전축 · 남중 고도와 낮의 길이 · 자전축이 기울지 않았다면?</div></div></a>
+</div>
 
 <h2>힘과 운동</h2>
-<a class="card" href="buoyancy.html"><div class="ic">💧</div><div><div class="t">부력과 중력 비교 실험</div><div class="d">부피가 같은 두 물체 · 밀도를 바꿔 가며 화살표로 비교</div></div></a>
-<a class="card" href="uniform-motion.html"><div class="ic">➡️</div><div><div class="t">등속 직선 운동 그래프</div><div class="d">매초 같은 길이의 이동 거리 막대를 시간–거리(직선)·시간–속도(수평선) 그래프로 이동</div></div></a>
-<a class="card" href="freefall-acceleration.html"><div class="ic">📉</div><div><div class="t">자유 낙하와 등가속도 운동 그래프</div><div class="d">매초 낙하 거리 막대를 시간–거리·시간–속도 그래프로 이동하며 등가속도 확인</div></div></a>
-<a class="card" href="horizontal-projectile.html"><div class="ic">🎯</div><div><div class="t">수평 방향으로 던진 물체의 운동</div><div class="d">일정한 시간 간격 점 표시 · 수평(등속) vs 연직(자유 낙하) 비교 · 속력별 동시 낙하</div></div></a>
+<div class="grid">
+<a class="card" href="buoyancy.html"><img src="img/thumb/buoyancy.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">부력과 중력 비교 실험</div><div class="d">부피가 같은 두 물체 · 밀도를 바꿔 가며 화살표로 비교</div></div></a>
+<a class="card" href="uniform-motion.html"><img src="img/thumb/uniform-motion.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">등속 직선 운동 그래프</div><div class="d">매초 같은 길이의 이동 거리 막대를 시간–거리(직선)·시간–속도(수평선) 그래프로 이동</div></div></a>
+<a class="card" href="freefall-acceleration.html"><img src="img/thumb/freefall-acceleration.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">자유 낙하와 등가속도 운동 그래프</div><div class="d">매초 낙하 거리 막대를 시간–거리·시간–속도 그래프로 이동하며 등가속도 확인</div></div></a>
+<a class="card" href="horizontal-projectile.html"><img src="img/thumb/horizontal-projectile.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">수평 방향으로 던진 물체의 운동</div><div class="d">일정한 시간 간격 점 표시 · 수평(등속) vs 연직(자유 낙하) 비교 · 속력별 동시 낙하</div></div></a>
+</div>
 
 <h2>원운동과 진동</h2>
-<a class="card" href="circular-pendulum.html"><div class="ic">🕰️</div><div><div class="t">원운동과 진자</div><div class="d">원운동의 그림자 → 단조화 운동 · 진자의 주기 T = 2π√(L/g)</div></div></a>
+<div class="grid">
+<a class="card" href="circular-pendulum.html"><img src="img/thumb/circular-pendulum.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">원운동과 진자</div><div class="d">원운동의 그림자 → 단조화 운동 · 진자의 주기 T = 2π√(L/g)</div></div></a>
+</div>
 
 <h2>빛과 스펙트럼</h2>
-<a class="card" href="prism-spectrum.html"><div class="ic">🌈</div><div><div class="t">프리즘 빛의 분산과 스펙트럼</div><div class="d">입사각·슬릿 위치에 따른 파장 변화 · 적외선·가시광선·자외선 스펙트럼</div></div></a>
-<a class="card" href="double-slit.html"><div class="ic">🔦</div><div><div class="t">빛의 간섭: 이중 슬릿</div><div class="d">슬릿 간격 d, 거리 L, 빛의 색에 따른 간섭무늬·빛의 세기 변화 · 점 P의 경로차</div></div></a>
-<a class="card" href="diffraction.html"><div class="ic">🌊</div><div><div class="t">빛의 회절: 단일 슬릿</div><div class="d">슬릿의 폭과 파장에 따른 회절 무늬 · 적색광·청색광 비교</div></div></a>
+<div class="grid">
+<a class="card" href="prism-spectrum.html"><img src="img/thumb/prism-spectrum.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">프리즘 빛의 분산과 스펙트럼</div><div class="d">입사각·슬릿 위치에 따른 파장 변화 · 적외선·가시광선·자외선 스펙트럼</div></div></a>
+<a class="card" href="double-slit.html"><img src="img/thumb/double-slit.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">빛의 간섭: 이중 슬릿</div><div class="d">슬릿 간격 d, 거리 L, 빛의 색에 따른 간섭무늬·빛의 세기 변화 · 점 P의 경로차</div></div></a>
+<a class="card" href="diffraction.html"><img src="img/thumb/diffraction.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">빛의 회절: 단일 슬릿</div><div class="d">슬릿의 폭과 파장에 따른 회절 무늬 · 적색광·청색광 비교</div></div></a>
+</div>
 
 <h2>파동과 소리</h2>
-<a class="card" href="sound-oscilloscope.html"><div class="ic">🎙️</div><div><div class="t">소리 오실로스코프와 진동수 발생기</div><div class="d">마이크 입력 파형·진동수 관찰 · 0~30,000 Hz(초저주파·가청·초음파) 소리 발생</div></div></a>
+<div class="grid">
+<a class="card" href="sound-oscilloscope.html"><img src="img/thumb/sound-oscilloscope.webp" alt="" width="640" height="360" loading="lazy"><div class="tx"><div class="t">소리 오실로스코프와 진동수 발생기</div><div class="d">마이크 입력 파형·진동수 관찰 · 0~30,000 Hz(초저주파·가청·초음파) 소리 발생</div></div></a>
+</div>
 </main>
 </body>
 </html>
