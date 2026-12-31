@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="대물렌즈가 만든 달의 상을 접안렌즈로 확대해 보는 망원경의 원리를, 상의 크기 변화로 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="망원경의 원리">
+<meta property="og:description" content="대물렌즈가 만든 달의 상을 접안렌즈로 확대해 보는 망원경의 원리를, 상의 크기 변화로 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/telescope.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/telescope.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>망원경의 원리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.controls label{white-space:nowrap}
+.pane{display:flex;flex-direction:column;gap:14px}
+#crt{display:block;width:100%;aspect-ratio:1000/560;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:pan-y}
+#crt:active{cursor:grabbing}
+.what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5;min-height:3em}
+.what b{color:var(--accent)}
+.meter{position:absolute;left:12px;top:12px;width:min(230px,46%);background:rgba(255,255,255,.92);border:1px solid #D3D9E0;border-radius:10px;padding:8px 12px;color:#1B222C;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:5px;background:#E3E8EE;margin-top:6px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--p,0%);background:#16A34A;transition:width .15s}
+.slider output{min-width:3.2em;color:var(--fg);font-size:16px}
+@media (max-width:600px){.stage{aspect-ratio:1/1}.tip{display:none}.meter{top:auto;bottom:10px;width:210px}}
+#cv{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+.light::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:50%;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.light[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.light[aria-pressed=true]::before{background:#fff}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px 26px}
+.sliders label{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.sliders input{flex:1;min-width:0;accent-color:var(--accent)}
+.sliders output{min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.sliders i{font-family:Georgia,serif}
+#cv{touch-action:pan-y;background:#0B1020}
+.sliders label{white-space:normal}.sliders .nm{white-space:nowrap}
+.sliders small{font-size:13px;color:var(--muted);white-space:nowrap}
+@media (max-width:600px){.sliders label{flex-wrap:wrap}.sliders .nm{flex-basis:100%}}
+.sliders .nm::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>상을 만들고, 그 상을 확대한다</div>
+      <h1>망원경의 원리</h1>
+    </div>
+    <div class="controls"><button class="btn" id="reset" type="button">처음으로</button></div>
+  </header>
+  <canvas id="cv" role="img" aria-label="대물렌즈가 만든 달의 상과, 그 상을 접안렌즈로 확대해 본 달의 크기 비교"></canvas>
+  <div class="sliders">
+    <label style="--c:#3FA9F5"><span class="nm">대물렌즈의 초점 거리</span><small>짧게</small><input id="fo" type="range" min="160" max="320" step="1"><small>길게</small></label>
+    <label style="--c:#FF9A3C"><span class="nm">접안렌즈의 초점 거리</span><small>짧게</small><input id="fe" type="range" min="42" max="90" step="1"><small>길게</small></label>
+  </div>
+  <div class="what" id="what" aria-live="polite"></div>
+  <div class="hint">하늘색 선은 달의 위 끝과 아래 끝에서 와서 대물렌즈의 중심을 지나는 빛입니다. 노란 점선은 빛의 길이 아니라 상이 확대되어 보이는 것을 나타냅니다. 실제 달은 아주 멀리 있고, 각과 렌즈는 잘 보이도록 크게 그렸습니다.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TH=.16, XO=190, XE0=60, NAKED=TH*(XO-XE0), W=1000;   // 달 반지름이 이루는 각, 대물렌즈 x, 달 x, 맨눈으로 본 달의 반지름
+const BLUE='#3FA9F5', ORG='#FF9A3C', YEL='#FFE08A';
+let fo=230, fe=66, last='', time=0, narrow=false, H=560;
+const size=()=>({img:fo*TH, seen:NAKED*fo/fe});              // 상의 반지름 = 초점 거리×각, 보이는 크기 = 맨눈×(대물÷접안)
+
+function txt(s,x,y,size,col,o={}){if(narrow)size*=1.6;ctx.font=(o.w||700)+' '+size+'px '+FONT;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';
+  ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#0B1020';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y);}
+function line(p,col,w,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.stroke();ctx.setLineDash([]);}
+
+// 달 그림
+const moon=document.createElement('canvas');moon.width=moon.height=400;
+{const g=moon.getContext('2d');g.beginPath();g.arc(200,200,198,0,7);g.clip();
+ g.fillStyle='#E9E6DA';g.fillRect(0,0,400,400);
+ const e=(x,y,a,b,r,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill();};
+ for(const q of [[135,120,62,50,.2],[225,125,40,34,0],[272,165,42,34,.5],[318,215,26,38,.2],[345,130,20,26,0],[90,205,56,82,.1],[150,262,40,26,0],[95,290,26,24,0],[285,240,24,22,0]])e(...q,'#A3A197');
+ g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=5;for(let i=0;i<11;i++){const a=i*.571;g.beginPath();g.moveTo(185,330);g.lineTo(185+Math.cos(a)*(70+i%3*34),330+Math.sin(a)*(70+i%3*34));g.stroke();}
+ for(const [x,y,r] of [[185,330,15],[120,190,12],[70,165,9],[230,300,12],[260,325,9],[215,265,10],[300,290,11],[240,350,8],[200,210,7],[320,310,8],[215,60,9],[170,55,7]]){e(x,y,r,r,0,'#8D8B82');e(x+2,y+2,r*.72,r*.72,0,'#F7F5EC');}}
+function drawMoon(x,y,r,flip){ctx.save();ctx.translate(x,y);if(flip)ctx.rotate(Math.PI);ctx.imageSmoothingQuality='high';ctx.drawImage(moon,-r,-r,2*r,2*r);ctx.restore();}
+function lens(x,y,half,thick){ctx.beginPath();ctx.moveTo(x,y-half);ctx.quadraticCurveTo(x+thick*2,y,x,y+half);ctx.quadraticCurveTo(x-thick*2,y,x,y-half);
+  ctx.fillStyle='rgba(170,215,255,.38)';ctx.fill();ctx.strokeStyle='#D5E8FF';ctx.lineWidth=3;ctx.stroke();}
+function span(a,b,y,col,s){line([[a,y],[b,y]],col,4);line([[a,y-9],[a,y+9]],col,4);line([[b,y-9],[b,y+9]],col,4);}
+
+function draw(){
+  const cw=cv.clientWidth;if(!cw)return;narrow=cw<600;H=narrow?1170:540;cv.style.aspectRatio=W+'/'+H;
+  const k=Math.round(cw*Math.min(2,devicePixelRatio||1)),h=Math.round(k*H/W);if(cv.width!==k||cv.height!==h){cv.width=k;cv.height=h;}
+  const z=k/W;ctx.setTransform(z,0,0,z,0,0);ctx.clearRect(0,0,W,H);
+  const q=narrow?1.5:1,oy=narrow?250:262,X=x=>(narrow?-20:0)+x*q,y=v=>oy+v*q;
+  const {img,seen}=size(),xf=XO+fo,xe=xf+fe,V=narrow?{x:500,y:785,k:1.45}:{x:812,y:252,k:1},VR=172*V.k,g='#D5E2F8';
+  // 경통
+  ctx.beginPath();ctx.rect(X(XO),y(-84),(fo+fe)*q,168*q);ctx.fillStyle='rgba(110,135,185,.12)';ctx.fill();ctx.strokeStyle='#46557A';ctx.lineWidth=3;ctx.stroke();
+  line([[X(XE0),y(0)],[X(xe),y(0)]],'rgba(160,178,215,.3)',1.5,[7,7]);
+  // 확대되어 보임
+  const t0=narrow?[X(xf)-img*q,y(0)]:[X(xf),y(-img)],t1=narrow?[X(xf)+img*q,y(0)]:[X(xf),y(img)];
+  const v0=narrow?[V.x-seen*V.k,V.y]:[V.x,V.y-seen],v1=narrow?[V.x+seen*V.k,V.y]:[V.x,V.y+seen];
+  ctx.beginPath();[t0,v0,v1,t1].forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.fillStyle='rgba(255,224,138,.07)';ctx.fill();
+  line([t0,v0],YEL,2.5,[9,9]);line([t1,v1],YEL,2.5,[9,9]);
+  // 대물렌즈의 중심을 지나는 빛
+  ctx.beginPath();ctx.moveTo(X(XO),y(0));ctx.lineTo(X(xf),y(img));ctx.lineTo(X(xf),y(-img));ctx.fillStyle='rgba(120,205,255,.13)';ctx.fill();
+  for(const d of [-1,1]){const a=[X(XE0),y(d*NAKED)],b=[X(xf),y(-d*img)];line([a,b],'#8FD3FF',3);
+    for(let f=(time*.28)%.2;f<1;f+=.2){ctx.beginPath();ctx.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,4.5,0,7);ctx.fillStyle='#fff';ctx.fill();}}
+  drawMoon(X(XE0),y(0),NAKED*q,false);
+  drawMoon(X(xf),y(0),img*q,true);
+  lens(X(XO),y(0),80*q,13*q);lens(X(xe),y(0),62*q,(3+560/fe)*q);
+  // 초점 거리와 이름
+  const s=y(112);span(X(XO),X(xf)-3,s,BLUE);span(X(xf)+3,X(xe),s,ORG);
+  txt('대물렌즈의 초점 거리',X(XO)+(narrow?-20:-4),s+(narrow?44:28),17,'#7CC6FA',{al:'left'});txt(narrow?'접안':'접안렌즈의 초점 거리',narrow?X(xf+fe/2):X(xf)-2,s+(narrow?44:28),17,'#FFB56B',{al:narrow?'center':'left'});
+  txt('① 대물렌즈',X(XO),y(-108),20,g);txt('② 접안렌즈',X(xe)+(narrow?20:0),y(-108),20,g);txt('달',X(XE0),y(NAKED)+(narrow?40:24),20,g);
+  txt('상',X(xf)-(narrow?0:0),y(-img)-(narrow?26:16),21,'#fff',{w:900});
+  // 눈에 보이는 달
+  ctx.beginPath();ctx.arc(V.x,V.y,VR,0,7);ctx.fillStyle='#02040A';ctx.fill();ctx.strokeStyle=YEL;ctx.lineWidth=4;ctx.stroke();
+  drawMoon(V.x,V.y,seen*V.k,true);
+  ctx.beginPath();ctx.arc(V.x,V.y,NAKED*V.k,0,7);ctx.strokeStyle='#0B1020';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#FF5A5A';ctx.lineWidth=3.5;ctx.stroke();
+  txt('망원경으로 본 달',V.x,V.y+VR+(narrow?36:26),21,YEL);
+  txt('빨간 원: 맨눈으로 본 크기',V.x,V.y+VR+(narrow?84:54),17,'#FF8F8F');
+}
+function read(){
+  $('fo').value=fo;$('fe').value=fe;
+  const a=fo>=230,b=fe<=66;
+  $('what').innerHTML=(last==='fo'?`대물렌즈의 초점 거리가 <b>${a?'길수록 상이 크게':'짧을수록 상이 작게'}</b> 맺힌다.<br>상이 ${a?'커지면':'작아지면'} 눈에 보이는 달도 ${a?'커진다':'작아진다'}.`
+    :last==='fe'?`상의 크기는 그대로이다. 접안렌즈의 초점 거리가 <b>${b?'짧을수록 상을 더 크게':'길수록 상을 덜 크게'}</b> 확대한다.<br>접안렌즈는 상을 보는 <b>돋보기</b>와 같다.`
+    :'① 대물렌즈가 멀리 있는 달의 <b>상</b>을 눈 가까이에 만든다.<br>② 접안렌즈가 그 상을 <b>돋보기처럼 크게</b> 보여 준다.');
+}
+for(const id of ['fo','fe'])$(id).oninput=e=>{if(id==='fo')fo=+e.target.value;else fe=+e.target.value;last=id;read();};
+$('reset').onclick=()=>{fo=230;fe=66;last='';read();};
+read();let prev=performance.now();
+(function loop(now){const dt=Math.max(0,Math.min(.05,(now-prev)/1000||0));prev=now;if(!still)time+=dt;draw();requestAnimationFrame(loop);})(prev);
+</script>
+</body>
+</html>
