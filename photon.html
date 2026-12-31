@@ -97,6 +97,9 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 #E::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:3px solid #fff}
 @media (max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
 .what i{font-family:"Times New Roman",Times,serif;font-weight:700}.what sub{font-size:.62em}
+.metals{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-weight:700}.metals small{font-size:13px;color:var(--muted)}
+.set{display:flex;flex-wrap:wrap;gap:8px}.set .btn{padding:8px 14px}
+.set .btn::before{content:"";display:inline-block;width:1.15em;height:1.15em;border-radius:4px;margin-right:.45em;vertical-align:-.2em;background:var(--m);border:1px solid rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -116,17 +119,19 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
     <canvas id="gv" role="img" aria-label="광자의 에너지와 일함수를 높이로 비교한 그림"></canvas>
   </div>
   <div class="sliders">
-    <label><span class="nm">빛의 진동수</span><small>낮게</small><input id="E" type="range" min="1.75" max="3.7" step="0.01"><small>높게</small><output id="cn"></output></label>
+    <label><span class="nm">빛의 진동수</span><small>낮게</small><input id="E" type="range" min="1.75" max="5.2" step="0.01"><small>높게</small><output id="cn"></output></label>
     <label><span class="nm">광자의 개수</span><small>1개</small><input id="n" type="range" min="1" max="5" step="1"><small>5개</small></label>
-    <label><span class="nm">금속의 일함수</span><small>작게</small><input id="W" type="range" min="1.9" max="3.1" step="0.01"><small>크게</small></label>
   </div>
+  <div class="metals" role="group" aria-label="금속 고르기"><span class="nm">금속</span><span class="set" id="metals"></span><small>세슘에서 구리로 갈수록 일함수가 크다</small></div>
   <div class="what" id="what" aria-live="polite"></div>
-  <div class="hint">오른쪽 그림의 높이는 에너지를 나타냅니다. 금속 표면에서 가장 쉽게 떨어져 나오는 전자를 그렸으므로, 튀어나온 전자의 운동 에너지는 최댓값입니다. 자외선은 눈에 보이지 않지만 보라색으로 표시했습니다.</div>
+  <div class="hint">오른쪽 그림의 높이는 에너지를 나타냅니다. 금속 표면에서 가장 쉽게 떨어져 나오는 전자를 그렸으므로, 튀어나온 전자의 운동 에너지는 최댓값입니다. 자외선은 눈에 보이지 않지만 보라색으로 표시했습니다. 금속의 색은 구별하기 쉽도록 실제보다 진하게 칠했습니다.</div>
 </div>
 <script>
 const $=id=>document.getElementById(id), cv=$('cv'), gv=$('gv');let ctx=cv.getContext('2d');
 const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", MATH="'Times New Roman',Times,serif", still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const INIT={E:3.1,W:2.3,n:1}, GAP=.38, FLY=1.1;               // 에너지는 eV, 광자 사이의 시간 간격과 날아가는 시간(초)
+// 금속: 일함수(eV)와 겉모습 색(위, 밝은 부분, 아래)
+const METAL=[['세슘',1.95,'#B99A4E','#F6E3A6','#C9A95C'],['나트륨',2.36,'#9DA5AD','#F3F6F8','#B4BBC3'],['칼슘',2.87,'#8B8778','#D5D0BF','#9A9585'],['아연',4.3,'#5F7690','#B4C8DC','#6F88A3'],['구리',4.65,'#A4532A','#F2AE82','#B8633A']];
+const INIT={E:3.1,W:2.36,n:1}, GAP=.38, FLY=1.1;               // 에너지는 eV, 광자 사이의 시간 간격과 날아가는 시간(초)
 let st={...INIT}, last='', big=1, time=0;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function rgb(E){const l=1240/E,S=[[380,125,50,215],[430,85,60,240],[470,20,105,240],[500,0,160,160],[530,20,160,60],[575,190,160,0],[600,225,120,0],[650,225,30,20],[720,190,0,0]];
@@ -141,6 +146,7 @@ function fit(c,W,H){const cw=c.clientWidth;c.style.aspectRatio=W+'/'+H;const k=M
   ctx=c.getContext('2d');ctx.setTransform(k/W,0,0,k/W,0,0);ctx.clearRect(0,0,W,H);}
 
 
+const metal=()=>METAL.find(m=>m[1]===st.W);
 const ek=()=>st.E-st.W, out=()=>ek()>1e-9, speed=()=>Math.sqrt(Math.max(0,ek()));   // 최대 운동 에너지, 튀어나오는지, 속력(∝√Ek)
 const cycle=()=>4.3+st.n*GAP;
 const RED='#E03131', BLUE='#1C6FD0', INK='#374151';
@@ -165,10 +171,10 @@ function left(){
   for(let i=0;i<st.n;i++){ctx.beginPath();ctx.roundRect(bx+i*(bw+4),44,bw,28,5);ctx.fillStyle='#FFE680';ctx.fill();ctx.strokeStyle='#F2B705';ctx.lineWidth=2;ctx.stroke();ctx.font='italic 700 '+17*big+'px '+MATH;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#5A4300';ctx.fillText('hf',bx+i*(bw+4)+bw/2,58);}
   math('= '+(st.n>1?st.n:'')+'hf',bx+st.n*(bw+4)+8,58,21,INK,'left');
   // 금속
-  const g=ctx.createLinearGradient(0,top,0,440);g.addColorStop(0,'#8D949C');g.addColorStop(.25,'#D9DEE2');g.addColorStop(.6,'#AEB8C4');g.addColorStop(1,'#90939B');ctx.fillStyle=g;ctx.fillRect(12,top,516,226);ctx.strokeStyle='#6B7280';ctx.lineWidth=3;ctx.strokeRect(12,top,516,226);
-  for(const [x,y] of IONS){const q=ctx.createRadialGradient(x-6,y-7,2,x,y,21);q.addColorStop(0,'#F77A86');q.addColorStop(1,'#C2182B');ctx.beginPath();ctx.arc(x,y,21,0,7);ctx.fillStyle=q;ctx.fill();line([[x-9,y],[x+9,y]],'#fff',4);line([[x,y-9],[x,y+9]],'#fff',4);}
+  const g=ctx.createLinearGradient(0,top,0,440);const M=metal();g.addColorStop(0,M[2]);g.addColorStop(.28,M[3]);g.addColorStop(1,M[4]);ctx.fillStyle=g;ctx.fillRect(12,top,516,226);ctx.strokeStyle='#6B7280';ctx.lineWidth=3;ctx.strokeRect(12,top,516,226);
+  for(const [x,y] of IONS){const q=ctx.createRadialGradient(x-6,y-7,2,x,y,21);q.addColorStop(0,'#F77A86');q.addColorStop(1,'#C2182B');ctx.beginPath();ctx.arc(x,y,21,0,7);ctx.fillStyle=q;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.stroke();line([[x-9,y],[x+9,y]],'#fff',4);line([[x,y-9],[x,y+9]],'#fff',4);}
   FREE.forEach(([x,y],i)=>electron(x+Math.sin(time*2.1+i*2)*3,y+Math.cos(time*1.7+i*3)*3,9));
-  txt('금속',500,top-18,16,INK);
+  txt(metal()[0],522,top-20,20,INK,{al:'right',w:900});
   const a=.92,ux=Math.cos(a),uy=Math.sin(a);let lab=false,lab2=false;
   for(let i=0;i<5;i++){const [hx,hy]=HIT[i];if(i>=st.n){electron(hx,hy,10);continue;}
     const c=clock(i),D=190,s=[hx-ux*D,hy-uy*D];
@@ -179,17 +185,17 @@ function left(){
   txt('광자와 전자의 충돌',270,454,15,'#5B6675');
 }
 // ── 오른쪽: 에너지 높이
-const FL=392, SC=84, Y=e=>FL-e*SC, WX=268, PX=404;           // 바닥, eV당 화소, 턱의 왼쪽과 오른쪽
+const FL=392, SC=62, Y=e=>FL-e*SC, WX=268, PX=404;           // 바닥, eV당 화소, 턱의 왼쪽과 오른쪽
 function span2(x,a,b,col){arrow([x,(a+b)/2],[x,a],col,2.5);arrow([x,(a+b)/2],[x,b],col,2.5);}
 function right(){
   const nar=gv.clientWidth<480;big=nar?1.25:1;fit(gv,620,470);const yw=Y(st.W),yh=Y(st.E),ok=out();
-  const g=ctx.createLinearGradient(0,yw,0,430);g.addColorStop(0,'#868D95');g.addColorStop(.3,'#CDD5DA');g.addColorStop(1,'#A9AFBB');
+  const g=ctx.createLinearGradient(0,yw,0,430);const M=metal();g.addColorStop(0,M[2]);g.addColorStop(.3,M[3]);g.addColorStop(1,M[4]);
   ctx.beginPath();ctx.moveTo(16,FL);ctx.lineTo(WX,FL);ctx.lineTo(WX,yw);ctx.lineTo(PX,yw);ctx.lineTo(PX,430);ctx.lineTo(16,430);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#6B7280';ctx.lineWidth=2.5;ctx.stroke();
-  txt('금속 내부',142,412,15,INK,{nb:1});txt('금속 외부',(WX+PX)/2,412,15,INK,{nb:1});
+  txt('금속 내부',142,412,15,'#1F2937',{nb:1});txt('금속 외부',(WX+PX)/2,412,15,'#1F2937',{nb:1});
   // 높이 표시
   line([[PX,FL],[610,FL]],'#8A93A0',1.5,[5,5]);line([[PX,yw],[506,yw]],'#8A93A0',1.5,[5,5]);line([[WX-6,yh],[610,yh]],css(st.E),2,[7,6]);
   const x1=420,x2=582;
-  span2(x1,yw,FL,INK);txt('일함수',x1+12,(yw+FL)/2-(nar?14:11),16,INK,{al:'left'});math('W',x1+12,(yw+FL)/2+(nar?16:13),20,INK,'left');
+  span2(x1,yw,FL,INK);txt('일함수',x1+12,(yw+FL)/2-(nar?14:11),16,INK,{al:'left'});txt(metal()[0],(WX+PX)/2,(yw+FL)/2,21,'#1F2937',{nb:1,w:900});math('W',x1+12,(yw+FL)/2+(nar?16:13),20,INK,'left');
   span2(x2,yh,FL,css(st.E));txt('광자',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?26:22),16,css(st.E),{al:'right'});txt('에너지',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?50:43),16,css(st.E),{al:'right'});math('hf',x2-10,Math.max((yh+FL)/2,yh+60)+(nar?76:66),20,css(st.E),'right');
   const d=Math.abs(yw-yh);if(d>5){ctx.fillStyle=ok?'rgba(28,111,208,.16)':'rgba(224,49,49,.14)';ctx.fillRect(PX+2,Math.min(yw,yh),100,d);
     const m=(yw+yh)/2;if(ok){if(d>26)span2(x1,yh,yw,BLUE);const yy=d>54?m:yh-(nar?34:28);txt(nar?'최대 운동':'광전자의 최대',x1+12,yy-(nar?14:10),nar?14:15,BLUE,{al:'left'});txt(nar?'에너지':'운동 에너지',x1+12,yy+(nar?12:11),nar?14:15,BLUE,{al:'left'});}
@@ -208,17 +214,19 @@ function right(){
   txt('광자 에너지와 일함수',310,454,15,'#5B6675');
 }
 function read(){
-  const ok=out();for(const k of ['E','W','n'])$(k).value=st[k];$('cn').textContent=cname(st.E);$('E').style.setProperty('--c',css(st.E));
+  const ok=out();for(const k of ['E','n'])$(k).value=st[k];[...$('metals').children].forEach((b,i)=>b.setAttribute('aria-pressed',METAL[i][1]===st.W));$('cn').textContent=cname(st.E);$('E').style.setProperty('--c',css(st.E));
   const n=st.n;let a,b;
-  if(ok){a='광자 1개의 에너지가 일함수보다 <b>커서</b> 전자가 튀어나온다. 남은 에너지가 운동 에너지가 된다: <i>E</i><sub>최대</sub> = <i>hf</i> − <i>W</i>';
+  if(ok){a=`광자 1개의 에너지가 ${metal()[0]}의 일함수보다 <b>커서</b> 전자가 튀어나온다. 남은 에너지가 운동 에너지가 된다: <i>E</i><sub>최대</sub> = <i>hf</i> − <i>W</i>`;
     b=last==='n'?(n>1?`광자가 ${n}개이면 광전자도 <b>${n}개</b> 나온다. 광전자 하나의 운동 에너지는 <b>그대로</b>이다.`:'광자 1개는 전자 1개와 충돌한다.')
-      :last==='W'?'일함수가 <b>작은</b> 금속일수록 광전자의 운동 에너지가 크다.':'진동수가 <b>높을수록</b> 광자의 에너지가 커서 광전자의 운동 에너지가 크다.';}
-  else{a='광자 1개의 에너지가 일함수보다 <b>작아</b> 전자가 튀어나오지 못한다.';
+      :last==='W'?`금속마다 일함수가 다르다. 일함수가 <b>작은</b> 금속일수록 광전자의 운동 에너지가 크다.`:'진동수가 <b>높을수록</b> 광자의 에너지가 커서 광전자의 운동 에너지가 크다.';}
+  else{a=`광자 1개의 에너지가 ${metal()[0]}의 일함수보다 <b>작아</b> 전자가 튀어나오지 못한다.`;
+    if(last==='W')b=`금속마다 일함수가 다르다. <b>${metal()[0]}</b>에서 전자를 떼어 내려면 진동수가 더 높은 빛이 필요하다.`;else
     b=n>1?`광자를 ${n}개 보내도 전자 하나는 <b>광자 하나</b>의 에너지만 받으므로 결과는 같다.`:'광자의 개수를 늘리면 어떻게 될까? 진동수를 높이면 어떻게 될까?';}
   $('what').innerHTML=a+'<br>'+b;if(still)time=FLY+(ok?1.6:.95);
 }
-$('E').style.background='linear-gradient(90deg,'+[...Array(14)].map((_,i)=>css(1.75+1.95*i/13)).join()+')';
-for(const id of ['E','W','n'])$(id).oninput=e=>{const was=out();st[id]=+e.target.value;last=id;if(id==='n'||was!==out())time=0;read();};
+$('E').style.background='linear-gradient(90deg,'+[...Array(24)].map((_,i)=>css(1.75+3.45*i/23)).join()+')';
+METAL.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=m[0];b.style.setProperty('--m',`linear-gradient(${m[3]},${m[4]})`);b.onclick=()=>{st.W=m[1];last='W';time=0;read();};$('metals').append(b);});
+for(const id of ['E','n'])$(id).oninput=e=>{const was=out();st[id]=+e.target.value;last=id;if(id==='n'||was!==out())time=0;read();};
 $('fire').onclick=()=>{time=0;read();};
 $('reset').onclick=()=>{st={...INIT};last='';time=0;read();};
 read();let prev=performance.now();
