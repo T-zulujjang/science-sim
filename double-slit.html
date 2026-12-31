@@ -168,7 +168,7 @@ function drawMain(){
   ctx.strokeStyle=COL;ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.stroke();
   ctx.lineTo(S+4,YC+HS);ctx.lineTo(S+4,YC-HS);ctx.closePath();ctx.fillStyle=COL+'1F';ctx.fill();
   // 간섭무늬
-  const bx=904,bw=62;for(let y=-HS;y<HS;y++){ctx.fillStyle=shade(inten(-(y+.5)/PX));ctx.fillRect(bx,YC+y,bw,1.6);}
+  const bx=904,bw=62;for(let y=-HS;y<HS;y++){ctx.fillStyle=shade(inten(-(y+.5)/PX));ctx.fillRect(bx,YC+y,bw,Math.min(3,HS-y));}
   // P와 x
   seg(S,yP,bx,yP,'#6B7280',1.6);seg(S,YC,bx,YC,'#6B7280',1.6,[5,5]);
   if(Math.abs(yP-YC)>14){dim(888,YC,888,yP);if(Math.abs(yP-YC)>34)txt('x',888,(YC+yP)/2,24,INK,{it:1,bg:'#fff'});}
