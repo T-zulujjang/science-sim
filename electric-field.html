@@ -42,13 +42,15 @@ canvas{display:block;width:100%;aspect-ratio:1000/560;cursor:crosshair;user-sele
 .btn:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
 .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
 .hint{font-size:13px;color:var(--muted);line-height:1.7}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">전기장 · (+)전하가 받는 힘</div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>전기장 · (+)전하가 받는 힘</div>
       <h1>전기장의 방향</h1>
     </div>
     <div class="row" id="modes" role="group" aria-label="전하 배치">
