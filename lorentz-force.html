@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="음극선관에 자석을 대어 음극선이 휘는 모습을 보고, 3D 화면에서 전하를 쏘아 로런츠 힘의 방향과 크기를 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="로런츠 힘">
+<meta property="og:description" content="음극선관에 자석을 대어 음극선이 휘는 모습을 보고, 3D 화면에서 전하를 쏘아 로런츠 힘의 방향과 크기를 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/lorentz-force.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/lorentz-force.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로런츠 힘</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.controls label{white-space:nowrap}
+.pane{display:flex;flex-direction:column;gap:14px}
+#crt{display:block;width:100%;aspect-ratio:1000/560;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:pan-y}
+#crt:active{cursor:grabbing}
+.what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5;min-height:3em}
+.what b{color:var(--accent)}
+.meter{position:absolute;left:12px;top:12px;width:min(230px,46%);background:rgba(255,255,255,.92);border:1px solid #D3D9E0;border-radius:10px;padding:8px 12px;color:#1B222C;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:5px;background:#E3E8EE;margin-top:6px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--p,0%);background:#16A34A;transition:width .15s}
+.slider output{min-width:3.2em;color:var(--fg);font-size:16px}
+@media (max-width:600px){.stage{aspect-ratio:1/1}.tip{display:none}.meter{top:auto;bottom:10px;width:210px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>자기장 속에서 운동하는 전하가 받는 힘</div>
+      <h1>로런츠 힘</h1>
+    </div>
+    <div class="controls" role="group" aria-label="화면 고르기">
+      <button class="btn" type="button" data-tab="crt">① 음극선관</button>
+      <button class="btn" type="button" data-tab="lab">② 3D 실험실</button>
+    </div>
+  </header>
+
+  <section class="pane" id="paneCrt">
+    <canvas id="crt" role="img" aria-label="음극선관과 말굽자석. 자석을 끌어 가까이 하면 음극선이 휩니다."></canvas>
+    <div class="what" id="whatCrt" aria-live="polite"></div>
+    <div class="controls">
+      <label class="slider" for="near">자석 가까이 <input id="near" type="range" min="0" max="100" value="0"></label>
+      <button class="btn primary" id="flip" type="button">🔄 자석 뒤집기</button>
+    </div>
+    <div class="hint">자석을 직접 끌어 움직일 수도 있습니다. ⊗는 화면 안쪽으로 들어가는 자기장, ⊙는 화면 밖으로 나오는 자기장입니다.</div>
+  </section>
+
+  <section class="pane" id="paneLab" hidden>
+    <div class="stage" id="stage">
+      <div class="meter" id="meter"><span id="meterT"></span><i></i></div>
+      <div class="views">
+        <button type="button" data-view="iso">비스듬히</button>
+        <button type="button" data-view="front">자기장 따라</button>
+        <button type="button" data-view="top">위에서</button>
+      </div>
+      <div class="tip">드래그: 돌리기 · 휠/두 손가락: 확대·축소</div>
+      <div class="err" id="err">3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 열어 주세요.</div>
+    </div>
+    <div class="what" id="whatLab" aria-live="polite"></div>
+    <div class="controls">
+      <button class="btn primary" id="shoot" type="button">▶ 쏘기</button>
+      <label class="slider" for="ang">v와 B 사이의 각 <input id="ang" type="range" min="0" max="180" step="5" value="90"><output id="angO" for="ang"></output></label>
+      <button class="btn" id="charge" type="button"></button>
+      <button class="btn" id="bflip" type="button">자기장 뒤집기</button>
+      <button class="btn" id="still" type="button" aria-pressed="false">정지한 전하</button>
+      <button class="btn" id="hand" type="button" aria-pressed="false">✋ 오른손 보기</button>
+    </div>
+    <div class="hint">빨강 v: 속도 | 파랑 B: 자기장 | 초록 F: 로런츠 힘 (길이는 힘의 크기에 비례). 오른손: 엄지 = (+)전하의 운동 방향, 네 손가락 = 자기장, 손바닥이 향하는 쪽 = 힘. 중력은 무시합니다.</div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+let tab='crt';
+
+// ==================== ① 음극선관 ====================
+const crt=(function(){
+  const cv=$('crt'), ctx=cv.getContext('2d'), W=1000,H=560, Y0=400,HALF=62,XL=150,XR=850, LEG=44,OFF=[104,-46];
+  let near=0, mx=470, front='N', flow=0, drag=null;
+  const tip=()=>215+near*2.05;                            // 자석 극 끝의 높이
+  const cx=()=>mx+LEG/2+OFF[0]/2;                          // 두 극 사이의 가운데
+  const strength=()=>{const d=Math.max(0,Y0-tip());return Math.max(0,Math.exp(-(d/85)*(d/85))-.01);};
+  const B=x=>strength()*Math.exp(-Math.pow((x-cx())/75,2));
+
+  // 전자(−)가 오른쪽(+x)으로 운동. N극이 앞이면 자기장은 화면 안쪽 → F = −e v×B 는 아래쪽
+  function path(){
+    const s=front==='N'?1:-1, p=[]; let x=XL+34,y=Y0,a=0,hit=false;
+    while(x<XR-30){p.push([x,y,a]);a+=s*.0062*B(x)*2;x+=2*Math.cos(a);y+=2*Math.sin(a);if(Math.abs(y-Y0)>HALF-5){hit=true;break;}}
+    return {p,hit};
+  }
+  function label(s,x,y,size,color,o='#fff'){ctx.font='900 '+size+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    if(o){ctx.lineWidth=5;ctx.strokeStyle=o;ctx.strokeText(s,x,y);}ctx.fillStyle=color;ctx.fillText(s,x,y);}
+  function arrow(x,y,a,L,color){
+    const c=Math.cos(a),n=Math.sin(a),h=17,ex=x+c*L,ey=y+n*L; if(L<h) return;
+    for(const [w,k,g] of [[12,'#fff',3],[7,color,0]]){ctx.strokeStyle=ctx.fillStyle=k;ctx.lineWidth=w;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex-c*h,ey-n*h);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ex+c*g,ey+n*g);ctx.lineTo(ex-c*(h+g)-n*(10+g),ey-n*(h+g)+c*(10+g));ctx.lineTo(ex-c*(h+g)+n*(10+g),ey-n*(h+g)-c*(10+g));ctx.fill();}
+  }
+  // 말굽자석의 반쪽: 앞쪽 극(back=false)은 유리관 앞, 뒤쪽 극은 유리관 뒤에 그린다
+  function half(isBack,pole,t){
+    const x0=mx+LEG/2,x1=x0+OFF[0],y0=t-85,y1=y0+OFF[1],c=88;
+    const mid=[(x0+x1)/2,(y0+y1)/2-c*.75];
+    const line=(dx,dy)=>{
+      ctx.beginPath();
+      if(isBack){ctx.moveTo(x1+dx,y1+85+dy);ctx.lineTo(x1+dx,y1+dy);ctx.bezierCurveTo(x1+dx,y1-c/2+dy,(3*x1+x0)/4+dx,(3*y1+y0)/4-c*.75+dy,mid[0]+dx,mid[1]+dy);}
+      else{ctx.moveTo(x0+dx,y0+85+dy);ctx.lineTo(x0+dx,y0+dy);ctx.bezierCurveTo(x0+dx,y0-c/2+dy,(3*x0+x1)/4+dx,(3*y0+y1)/4-c*.75+dy,mid[0]+dx,mid[1]+dy);}
+      ctx.stroke();
+    };
+    const N=pole==='N';ctx.lineCap='butt';ctx.lineJoin='round';
+    ctx.lineWidth=LEG;ctx.strokeStyle=N?'#9F1D24':'#173C91';for(let i=9;i>0;i--)line(i,-i*.45);   // 옆면(두께)
+    ctx.strokeStyle=N?'#DC2F37':'#2A5FD6';line(0,0);
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.28)';line(-LEG/2+9,0);
+    label(pole,isBack?x1:x0,t-24+(isBack?OFF[1]:0),30,'#fff',null);
+  }
+  function draw(dt){
+    const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1),n=Math.round(w*d); if(!n) return;
+    if(cv.width!==n){cv.width=n;cv.height=Math.round(n*H/W);}
+    ctx.setTransform(n/W,0,0,n/W,0,0);ctx.clearRect(0,0,W,H);
+    flow=(flow+dt*150)%46;
+    const S=strength(), t=tip(), back=front==='N'?'S':'N', {p,hit}=path();
+    half(true,back,t);
+    // 전선과 유리관
+    ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.strokeStyle='#1F2937';ctx.beginPath();ctx.moveTo(XL-40,Y0);ctx.bezierCurveTo(60,Y0,70,Y0+105,40,H+5);ctx.stroke();
+    ctx.strokeStyle='#D92D35';ctx.beginPath();ctx.moveTo(XR+40,Y0);ctx.bezierCurveTo(940,Y0,930,Y0+105,960,H+5);ctx.stroke();
+    ctx.fillStyle='#CBD5E1';ctx.fillRect(XL-46,Y0-9,60,18);ctx.fillRect(XR-14,Y0-9,60,18);
+    const g=ctx.createLinearGradient(0,Y0-HALF,0,Y0+HALF);g.addColorStop(0,'#24364A');g.addColorStop(.5,'#0C1826');g.addColorStop(1,'#1D2D40');
+    ctx.fillStyle=g;ctx.strokeStyle='#9FB3C8';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(XL,Y0-HALF,XR-XL,HALF*2,34);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#E2E8F0';ctx.fillRect(XL+22,Y0-26,9,52);ctx.fillRect(XR-31,Y0-26,9,52);
+    label('(−)극',XL+4,Y0+HALF+26,21,'#1F2937');label('(+)극',XR-4,Y0+HALF+26,21,'#C2252D');
+    // 자기장 표시
+    ctx.lineWidth=2.4;
+    for(let x=cx()-120;x<=cx()+121;x+=40)for(const y of [Y0-40,Y0,Y0+40]){
+      const o=B(x);if(o<.06||x<XL+45||x>XR-45)continue;ctx.globalAlpha=Math.min(1,o*1.1);ctx.strokeStyle=ctx.fillStyle='#7CC4FF';
+      ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();ctx.beginPath();
+      if(front==='N'){ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x+6,y-6);ctx.lineTo(x-6,y+6);ctx.stroke();}else{ctx.arc(x,y,3,0,7);ctx.fill();}
+    }
+    ctx.globalAlpha=1;
+    // 음극선
+    const line=()=>{ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();};
+    ctx.lineJoin='round';ctx.strokeStyle='rgba(74,255,150,.16)';ctx.lineWidth=26;line();ctx.strokeStyle='rgba(74,255,150,.35)';ctx.lineWidth=13;line();ctx.strokeStyle='#8DFFBD';ctx.lineWidth=5;line();
+    for(let i=flow/2;i<p.length;i+=23){const q=p[Math.floor(i)];ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],4.5,0,7);ctx.fill();}
+    if(hit){const q=p[p.length-1],r=ctx.createRadialGradient(q[0],q[1],2,q[0],q[1],34);r.addColorStop(0,'rgba(190,255,215,.95)');r.addColorStop(1,'rgba(74,255,150,0)');ctx.fillStyle=r;ctx.beginPath();ctx.arc(q[0],q[1],34,0,7);ctx.fill();}
+    // 앞쪽 극 (유리관과 겹치면 비쳐 보이게)
+    for(const [y,h,o] of [[-200,Y0-HALF+200,1],[Y0-HALF,H,.6]]){ctx.save();ctx.beginPath();ctx.rect(0,y,W,h);ctx.clip();ctx.globalAlpha=o;half(false,front,t);ctx.restore();}
+    if(near<8) label('↕ 자석을 끌어 음극선관에 대 보세요',mx>420?mx-225:mx+390,150,21,'#5B6675');
+    // 화살표
+    const v0=p[Math.min(20,p.length-1)];arrow(v0[0],v0[1]-34,0,82,'#EF4444');label('전자의 운동 v',v0[0]+48,Y0-HALF-20,19,'#D92D35');
+    if(S>.05){const q=p.find(q=>q[0]>=cx())||p[p.length-1],s=front==='N'?1:-1,L=40+85*S;
+      arrow(q[0],q[1],q[2]+s*Math.PI/2,L,'#16A34A');label('힘 F',q[0]-Math.sin(q[2])*s*L+52,q[1]+s*L-6,23,'#15803D');}
+  }
+  function read(){
+    const S=strength();
+    $('whatCrt').innerHTML=S<.05?'음극선은 (−)극에서 나와 (+)극으로 향하는 <b>전자의 흐름</b>이다. 자석이 멀리 있으면 <b>곧게</b> 나아간다.'
+      :`자기장이 화면 ${front==='N'?'안쪽(⊗)':'바깥쪽(⊙)'}을 향하면 전자는 <b>${front==='N'?'아래쪽':'위쪽'}</b>으로 힘을 받아 휜다. 자석을 뒤집으면 <b>반대쪽</b>으로 휜다.`;
+    $('near').value=near;
+  }
+  const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height];};
+  const on=(x,y)=>x>mx-20&&x<mx+OFF[0]+LEG+20&&y<tip()+20&&y>tip()-230;
+  cv.addEventListener('touchstart',e=>{if(on(...pos(e.touches[0])))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e);if(on(x,y)){drag=[mx-x,tip()-y];cv.setPointerCapture(e.pointerId);}});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=pos(e);mx=Math.max(300,Math.min(600,x+drag[0]));near=Math.max(0,Math.min(100,(y+drag[1]-215)/2.05));read();});
+  for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null;});
+  $('near').oninput=e=>{near=+e.target.value;read();};
+  $('flip').onclick=()=>{front=front==='N'?'S':'N';read();};
+  read();
+  return {draw,path};
+})();
+
+// ==================== ② 3D 실험실 ====================
+const lab=(function(){
+  if(!window.THREE||!THREE.OrbitControls){$('err').style.display='grid';$('meter').hidden=true;return {draw(){}};}
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z), stage=$('stage');
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('err').style.display='grid';return {draw(){}};}
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setClearColor(0xffffff);stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(36,16/9,.1,200);
+  const VIEWS={iso:[7.4,5.4,8.8],front:[0,.6,12.5],top:[0,13,.01],hand:[5,9,7],handLow:[7.4,2.6,9]};
+  camera.position.set(...VIEWS.iso);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.set(0,.3,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=5;controls.maxDistance=28;controls.enablePan=false;
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9c2cf,.9));
+  const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(5,12,8);scene.add(sun);
+
+  const UP=V(0,1,0), RED=0xE11D2A, BLUE=0x1573D6, GREEN=0x16A34A;
+  function sprite(text,color,size){
+    const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
+    g.font='italic 900 92px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=16;g.lineJoin='round';g.strokeStyle='#fff';g.strokeText(text,64,64);g.fillStyle=color;g.fillText(text,64,64);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(size,size,1);s.renderOrder=5;return s;
+  }
+  function Arrow(color,r,name,css){
+    const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color,roughness:.5});
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,16),m),tip=new THREE.Mesh(new THREE.ConeGeometry(r*2.7,r*6.5,20),m),lab=name&&sprite(name,css,.72);
+    g.add(rod,tip);scene.add(g);if(lab)scene.add(lab);
+    return {set(p,d,L){
+      const on=L>.06;g.visible=on;if(lab)lab.visible=on;if(!on)return;
+      const h=Math.min(r*6.5,L*.6),b=L-h;tip.scale.setScalar(h/(r*6.5));rod.scale.y=b;rod.position.y=b/2;tip.position.y=b+h/2;
+      g.position.copy(p);g.quaternion.setFromUnitVectors(UP,d);if(lab)lab.position.copy(p).addScaledVector(d,L+.38);
+    }};
+  }
+  // 바닥: v와 B가 놓인 평면
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(9,13),new THREE.MeshBasicMaterial({color:0xE8E2D4,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));
+  plane.rotation.x=-Math.PI/2;plane.position.y=-.01;scene.add(plane);
+  // 균일한 자기장: 끝까지 이어진 평행한 자기력선 + 방향 화살촉
+  const bg=[], bm=new THREE.MeshBasicMaterial({color:0x7DB6F2,transparent:true,opacity:.6}), FL=13;
+  const lineG=new THREE.CylinderGeometry(.02,.02,FL,8), headG=new THREE.ConeGeometry(.1,.34,12);
+  for(const x of [-3.6,-1.8,0,1.8,3.6])for(const y of [-2.2,0,2.2]){
+    if(!x&&!y) continue;                     // 가운데는 전하의 화살표가 잘 보이도록 비워 둔다
+    const g=new THREE.Group();g.add(new THREE.Mesh(lineG,bm));
+    for(const k of [-4.2,0,4.2]){const c=new THREE.Mesh(headG,bm);c.position.y=k;g.add(c);}
+    const e=new THREE.Mesh(headG,bm);e.position.y=FL/2;g.add(e);
+    g.position.set(x,y,0);scene.add(g);bg.push(g);
+  }
+  const aB=Arrow(BLUE,.055,'B','#1573D6'),av=Arrow(RED,.055,'v','#E11D2A'),aF=Arrow(GREEN,.075,'F','#15803D');
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.27,32,24),new THREE.MeshStandardMaterial({roughness:.35}));scene.add(ball);
+  const signs={};for(const [k,t] of [[1,'+'],[-1,'−']]){signs[k]=sprite(t,'#fff',.5);const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(28,56,72,16);if(k>0)g.fillRect(56,28,16,72);signs[k].material.map=new THREE.CanvasTexture(c);signs[k].scale.set(.42,.42,1);scene.add(signs[k]);}
+  // 지나온 길
+  const MAXT=1500, trail=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xF59E0B}),MAXT);
+  trail.instanceMatrix.setUsage(THREE.DynamicDrawUsage);trail.frustumCulled=false;trail.count=0;scene.add(trail);
+  // 각도 호
+  const arc=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x5B6675})),arcL=sprite('θ','#5B6675',.55);scene.add(arc,arcL);
+  // 오른손: 로컬 x = 엄지, y = 네 손가락, z = 손바닥이 향하는 쪽
+  const hand=new THREE.Group();(function(){
+    const m=new THREE.MeshStandardMaterial({color:0xF2B48F,roughness:.8});
+    const seg=(a,b,r)=>{const d=b.clone().sub(a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.88,r,L,14),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(UP,d.normalize());
+      const s=new THREE.Mesh(new THREE.SphereGeometry(r*.88,14,10),m);s.position.copy(b);const t=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);t.position.copy(a);hand.add(c,s,t);};
+    const palm=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),m);palm.scale.set(.66,.74,.2);hand.add(palm);
+    [[.45,1.02],[.16,1.16],[-.14,1.06],[-.42,.8]].forEach(([x,L])=>seg(V(x,.45,0),V(x*1.12,.5+L,0),.145));
+    seg(V(.35,-.3,0),V(.75,-.12,0),.19);seg(V(.75,-.12,0),V(1.35,-.06,0),.16);
+    seg(V(0,-.5,0),V(0,-1.15,0),.3);
+  })();hand.scale.setScalar(1.35);scene.add(hand);
+
+  // ---------- 상태와 물리 ----------
+  const V0=3, OM=3.1, ZMAX=6.3;                 // 속력, 각진동수 qB/m, 화면 끝
+  let tween=null;const look=k=>{tween={from:camera.position.clone(),to:V(...VIEWS[k]),t:0};};
+  const lookHand=()=>{if(st.hand)look(st.q>0&&st.b>0?'hand':'handLow');};   // 힘 화살표가 손에 가리지 않는 쪽에서 보기
+  const st={q:1,b:1,psi:90,still:false,hand:false}; // b=1: B가 −z, psi: v가 −z와 이루는 각(뒤집어도 v는 그대로)
+  let t=0,run=false,done=false,lastP=null;
+  const theta=()=>st.b>0?st.psi:180-st.psi;
+  const Bdir=()=>V(0,0,-st.b);
+  function state(t){
+    const a=st.psi*Math.PI/180, s=st.still?0:V0*Math.sin(a), c=st.still?0:-V0*Math.cos(a), k=st.q*st.b, w=OM*t, r=s/OM;
+    const v=V(s*Math.cos(w),k*s*Math.sin(w),c);
+    return {p:V(r*Math.sin(w),k*r*(1-Math.cos(w)),(st.still?0:4.3*Math.cos(a))+c*t),v,F:v.clone().cross(Bdir()).multiplyScalar(st.q)};
+  }
+  function put(p){const m=new THREE.Matrix4().setPosition(p);trail.setMatrixAt(trail.count<MAXT?trail.count++:MAXT-1,m);trail.instanceMatrix.needsUpdate=true;}
+  function aim(){t=0;run=false;done=false;trail.count=0;lastP=null;refresh();}
+  function refresh(){
+    const th=theta(), sn=st.still?0:Math.sin(th*Math.PI/180), par=th===0||th===180, pct=Math.round(sn*100);
+    ball.material.color.set(st.q>0?0xE5484D:0x2F6FED);signs[1].visible=st.q>0;signs[-1].visible=st.q<0;
+    bg.forEach(g=>g.quaternion.setFromUnitVectors(UP,Bdir()));
+    $('ang').value=th;$('angO').textContent=th+'°';$('ang').disabled=st.still;
+    $('charge').textContent=st.q>0?'(−)전하로 바꾸기':'(+)전하로 바꾸기';
+    $('still').setAttribute('aria-pressed',st.still);$('hand').setAttribute('aria-pressed',st.hand);
+    $('shoot').textContent=run||done?'↺ 처음으로':'▶ 쏘기';$('shoot').disabled=st.still;$('shoot').style.opacity=st.still?.45:1;
+    $('meterT').textContent=pct?`힘의 크기: 최대의 ${pct}%`:'힘의 크기: 0';$('meter').style.setProperty('--p',pct+'%');
+    let s;
+    if(st.still) s='전하가 <b>정지</b>해 있으면 자기장 속에 있어도 로런츠 힘은 <b>0</b>이다.';
+    else if(par) s=`자기장과 <b>나란하게</b>(${th?'반대':'같은'} 방향) 운동하면 로런츠 힘은 <b>0</b>이다. → 그대로 <b>직진</b>한다.`;
+    else if(th===90) s='v와 B가 <b>수직</b>이면 힘이 <b>가장 크다</b>. 힘이 늘 운동 방향에 수직이라 <b>원운동</b>을 한다.';
+    else s='운동 방향에 <b>수직인 자기장 성분</b>만큼만 힘을 받는다. → 자기장을 따라 나아가며 도는 <b>나선 운동</b>을 한다.';
+    if(st.q<0&&!st.still&&!par) s+='<br>(−)전하는 오른손으로 찾은 방향과 <b>반대쪽</b>으로 힘을 받는다.';
+    $('whatLab').innerHTML=s;
+  }
+  $('shoot').onclick=()=>{if(run||done)aim();else{run=true;refresh();}};
+  $('ang').oninput=e=>{const th=+e.target.value;st.psi=st.b>0?th:180-th;aim();};
+  $('charge').onclick=()=>{st.q=-st.q;aim();lookHand();};
+  $('bflip').onclick=()=>{st.b=-st.b;aim();lookHand();};
+  $('still').onclick=()=>{st.still=!st.still;aim();};
+  $('hand').onclick=()=>{st.hand=!st.hand;if(st.hand)lookHand();else look('iso');refresh();};
+  document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>look(b.dataset.view));
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.4?46:36;camera.updateProjectionMatrix();}
+  new ResizeObserver(resize).observe(stage);
+
+  function draw(dt){
+    if(run){
+      const n=Math.ceil(dt/.008);
+      for(let i=0;i<n&&run;i++){t+=dt/n;const p=state(t).p;
+        if((!lastP||lastP.distanceTo(p)>.08)&&(Math.round(theta())!==90||t<2*Math.PI/OM+.05)){put(p);lastP=p.clone();}
+        if(p.z<-ZMAX||(p.z>3&&st.psi>90)){run=false;done=true;refresh();}}
+    }
+    const {p,v,F}=state(t), vm=v.length(), Fm=F.length(), Bd=Bdir();
+    ball.position.copy(p);const toCam=camera.position.clone().sub(p).normalize();for(const k in signs)signs[k].position.copy(p).addScaledVector(toCam,.3);
+    aB.set(p,Bd,2.1);if(vm>1e-6)av.set(p,v.clone().divideScalar(vm),2.1);else av.set(p,UP,0);
+    if(Fm>1e-6)aF.set(p,F.clone().divideScalar(Fm),2.3*Fm/V0);else aF.set(p,UP,0);
+    // θ 호
+    const showArc=!run&&!done&&!st.still&&theta()>0&&theta()<180;arc.visible=arcL.visible=showArc;
+    if(showArc){const a=theta()*Math.PI/180,ax=Bd.clone().cross(v).normalize(),pt=[];for(let i=0;i<=24;i++)pt.push(p.clone().addScaledVector(Bd.clone().applyAxisAngle(ax,a*i/24),.75));
+      arc.geometry.setFromPoints(pt);arcL.position.copy(p).addScaledVector(Bd.clone().applyAxisAngle(ax,a/2),1.1);}
+    // 오른손 (엄지는 v에서 B에 수직인 성분)
+    const n=v.clone().cross(Bd);hand.visible=st.hand&&n.length()>1e-6;
+    if(hand.visible){n.normalize();const x=Bd.clone().cross(n);hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,Bd,n));hand.position.copy(p).addScaledVector(n,-.56);}
+    plane.visible=!hand.visible;bg.forEach(g=>{g.visible=!hand.visible;});
+    if(tween){tween.t=Math.min(1,tween.t+dt*1.6);const e=tween.t<.5?2*tween.t*tween.t:1-Math.pow(-2*tween.t+2,2)/2;camera.position.lerpVectors(tween.from,tween.to,e);if(tween.t>=1)tween=null;}
+    controls.update();renderer.render(scene,camera);
+  }
+  aim();
+  return {draw,resize,state,st};
+})();
+
+// ==================== 탭 ====================
+function show(t){
+  tab=t;$('paneCrt').hidden=t!=='crt';$('paneLab').hidden=t!=='lab';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
+  if(t==='lab'&&lab.resize)lab.resize();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{show(b.dataset.tab);history.replaceState(null,'',b.dataset.tab==='lab'?'#lab':location.pathname);});
+show(location.hash==='#lab'?'lab':'crt');
+let last=performance.now();
+(function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=now;(tab==='crt'?crt:lab).draw(dt);requestAnimationFrame(loop);})(last);
+</script>
+</body>
+</html>
