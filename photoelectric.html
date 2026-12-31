@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="전압과 빛의 진동수·세기를 조절하며 광전자의 움직임과 광전류, 정지 전압의 변화를 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="광전 효과 실험">
+<meta property="og:description" content="전압과 빛의 진동수·세기를 조절하며 광전자의 움직임과 광전류, 정지 전압의 변화를 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/photoelectric.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/photoelectric.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>광전 효과 실험</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.controls label{white-space:nowrap}
+.pane{display:flex;flex-direction:column;gap:14px}
+#crt{display:block;width:100%;aspect-ratio:1000/560;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:pan-y}
+#crt:active{cursor:grabbing}
+.what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5;min-height:3em}
+.what b{color:var(--accent)}
+.meter{position:absolute;left:12px;top:12px;width:min(230px,46%);background:rgba(255,255,255,.92);border:1px solid #D3D9E0;border-radius:10px;padding:8px 12px;color:#1B222C;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:5px;background:#E3E8EE;margin-top:6px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--p,0%);background:#16A34A;transition:width .15s}
+.slider output{min-width:3.2em;color:var(--fg);font-size:16px}
+@media (max-width:600px){.stage{aspect-ratio:1/1}.tip{display:none}.meter{top:auto;bottom:10px;width:210px}}
+#cv{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+.light::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:50%;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.light[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.light[aria-pressed=true]::before{background:#fff}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px 26px}
+.sliders label{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.sliders input{flex:1;min-width:0;accent-color:var(--accent)}
+.sliders output{min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.sliders i{font-family:Georgia,serif}
+#cv{touch-action:pan-y;background:#0B1020}
+.sliders label{white-space:normal}.sliders .nm{white-space:nowrap}
+.sliders small{font-size:13px;color:var(--muted);white-space:nowrap}
+@media (max-width:600px){.sliders label{flex-wrap:wrap}.sliders .nm{flex-basis:100%}}
+.sliders .nm::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.lab{display:grid;grid-template-columns:minmax(0,620fr) minmax(0,540fr);gap:14px}
+.lab canvas{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+#cv{background:#fff}#gv{cursor:ew-resize}.sliders .nm::before{content:none}
+.sliders{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.sliders output{min-width:4.2em;font-size:15px}
+#E{appearance:none;-webkit-appearance:none;height:14px;border-radius:7px}
+#E::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px #5B6675}
+#E::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);border:3px solid #fff}
+@media (max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>빛을 비추면 전자가 나온다</div>
+      <h1>광전 효과 실험</h1>
+    </div>
+    <div class="controls" role="group" aria-label="그래프 비교">
+      <button class="btn" type="button" id="cmpI" aria-pressed="false">세기 비교</button>
+      <button class="btn" type="button" id="cmpE" aria-pressed="false">진동수 비교</button>
+      <button class="btn" type="button" id="keep">곡선 남기기</button>
+      <button class="btn" type="button" id="reset">처음으로</button>
+    </div>
+  </header>
+  <div class="lab">
+    <canvas id="cv" role="img" aria-label="광전관에 빛을 비추어 나온 광전자가 두 전극 사이를 이동하는 실험 장치"></canvas>
+    <canvas id="gv" role="img" aria-label="전압에 따른 광전류 그래프"></canvas>
+  </div>
+  <div class="sliders">
+    <label><span class="nm">전압</span><small>역방향</small><input id="V" type="range" min="-2" max="2" step="0.02"><small>순방향</small></label>
+    <label><span class="nm">빛의 진동수</span><small>낮게</small><input id="E" type="range" min="1.75" max="3.7" step="0.01"><small>높게</small><output id="cn"></output></label>
+    <label><span class="nm">빛의 세기</span><small>약하게</small><input id="I" type="range" min="0" max="1" step="0.01"><small>세게</small></label>
+  </div>
+  <div class="what" id="what" aria-live="polite"></div>
+  <div class="hint">그래프 위의 점을 좌우로 끌어도 전압이 바뀝니다. "빛의 세기"는 1초 동안 금속에 닿는 빛 알갱이(광자)의 수로 나타냈습니다. 자외선은 눈에 보이지 않지만 보라색으로 표시했고, 전류의 크기는 가장 클 때를 100으로 한 값입니다.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), gv=$('gv');let ctx=cv.getContext('2d');
+const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WF=2.2, SAT=.35, INIT={V:0,E:2.75,I:.7};              // 금속의 일함수(eV), 포화되는 전압(V)
+let st={...INIT}, pins=[], mark='', last='', big=1, els=[], phs=[], qe=0, qp=0, flow=0, needle=0;
+
+const stop=E=>Math.max(0,E-WF);                              // 정지 전압 = 광자 에너지 − 일함수
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const frac=(V,E)=>{if(E<=WF)return 0;const t=clamp((V+stop(E))/(stop(E)+SAT),0,1);return t*t*(3-2*t);};   // 건너간 광전자의 비율
+const cur=(V=st.V,E=st.E,I=st.I)=>I*frac(V,E);
+function rgb(E){const l=1240/E,S=[[380,125,50,215],[430,85,60,240],[470,20,105,240],[500,0,160,160],[530,20,160,60],[575,190,160,0],[600,225,120,0],[650,225,30,20],[720,190,0,0]];
+  if(l<=380)return S[0].slice(1);if(l>=720)return S[8].slice(1);const i=S.findIndex(p=>p[0]>=l),a=S[i-1],b=S[i],k=(l-a[0])/(b[0]-a[0]);return [1,2,3].map(n=>Math.round(a[n]+(b[n]-a[n])*k));}
+const css=(E,a=1)=>`rgba(${rgb(E)},${a})`;
+const cname=E=>{const l=1240/E;return l<380?'자외선':l<440?'보랏빛':l<495?'파란빛':l<565?'초록빛':l<590?'노란빛':l<620?'주황빛':'빨간빛';};
+
+function txt(s,x,y,size,col,o={}){size*=big;ctx.font=(o.w||700)+' '+size+'px '+FONT;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';
+  if(!o.nb){ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle=o.bg||'#fff';ctx.strokeText(s,x,y);}ctx.fillStyle=col;ctx.fillText(s,x,y);}
+function line(p,col,w,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.stroke();ctx.setLineDash([]);}
+function fit(c,W,H){const cw=c.clientWidth;c.style.aspectRatio=W+'/'+H;const k=Math.round(cw*Math.min(2,devicePixelRatio||1)),h=Math.round(k*H/W);if(c.width!==k||c.height!==h){c.width=k;c.height=h;}
+  ctx=c.getContext('2d');ctx.setTransform(k/W,0,0,k/W,0,0);ctx.clearRect(0,0,W,H);}
+
+// ── 광전자: x는 두 전극 사이의 위치(0~1). 축 방향 에너지 k0에서 출발해 전압에 따라 빨라지거나 느려진다
+function born(){
+  const u=Math.random();let a=0,b=1;for(let i=0;i<18;i++){const m=(a+b)/2;m*m*(3-2*m)<u?a=m:b=m;}
+  const vc=-stop(st.E)+a*(stop(st.E)+SAT),k0=Math.max(.05,-vc);                    // vc: 이 전자가 건너갈 수 있는 가장 낮은 전압
+  els.push({x:0,y:Math.random()*2-1,v:Math.sqrt(k0),vc,k0});
+}
+function step(dt){
+  qp+=dt*st.I*16;while(qp>1){qp--;phs.push({t:0,y:Math.random()*2-1,E:st.E});}
+  for(const p of phs){p.t+=dt*1.25;if(p.t>=1&&p.E>WF)qe+=.75;}
+  phs=phs.filter(p=>p.t<1);while(qe>=1){qe--;born();}
+  for(const e of els){e.v+=(st.V-e.vc-e.k0)/2*.75*dt;e.x+=e.v*.75*dt;}
+  els=els.filter(e=>e.x>=0&&e.x<=1);
+  flow=(flow+dt*cur()*95)%34;needle+=(cur()-needle)*Math.min(1,dt*7);
+}
+const settle=()=>{for(let i=0;i<240;i++)step(1/40);};
+
+const X0=152,X1=462,YC=142;                                  // 두 전극의 안쪽 면, 관의 중심
+function meter(x,y,r,ch,p,col){   // p: -1~1 또는 0~1 을 각도로
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#7E8794';ctx.lineWidth=5;ctx.stroke();
+  for(let i=0;i<=8;i++){const a=Math.PI*(1.18+.64*i/8);line([[x+Math.cos(a)*(r-7),y+Math.sin(a)*(r-7)],[x+Math.cos(a)*(r-12),y+Math.sin(a)*(r-12)]],'#9AA6B5',1.5);}
+  const a=Math.PI*(1.18+.64*p);line([[x,y+4],[x+Math.cos(a)*(r-10),y+Math.sin(a)*(r-10)]],col,3.5);ctx.beginPath();ctx.arc(x,y+4,4,0,7);ctx.fillStyle=col;ctx.fill();
+  const b=big;big=1;txt(ch,x,y+r*.55,17,'#4B5563',{w:900,nb:1});big=b;
+}
+function apparatus(){
+  const nar=cv.clientWidth<480;big=nar?1.3:1;fit(cv,620,470);const V=st.V,wire='#8A919C';
+  // 회로
+  line([[X0-20,YC],[50,YC],[50,400],[570,400],[570,YC],[X1+20,YC]],wire,6);line([[50,292],[570,292]],wire,6);
+  const P=[[X1+24,YC],[570,YC],[570,400],[50,400],[50,YC],[X0-24,YC]],L=P.slice(1).map((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),T=L.reduce((a,b)=>a+b);
+  if(cur()>.004)for(let d=flow;d<T;d+=34){let i=0,r=d;while(r>L[i])r-=L[i++];const f=r/L[i];ctx.beginPath();ctx.arc(P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f,4,0,7);ctx.fillStyle='#1E88D8';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();}
+  // 유리관
+  const g=ctx.createLinearGradient(0,74,0,210);g.addColorStop(0,'#EDE6D2');g.addColorStop(.3,'#FFFDF5');g.addColorStop(1,'#E3DAC2');
+  ctx.beginPath();ctx.roundRect(92,74,430,136,40);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#C2B99F';ctx.lineWidth=2;ctx.stroke();
+  // 전극
+  const plate=(x,sgn)=>{const m=ctx.createLinearGradient(0,92,0,192);m.addColorStop(0,'#5B6470');m.addColorStop(.35,'#D3D9E0');m.addColorStop(1,'#59626E');ctx.fillStyle=m;ctx.beginPath();ctx.roundRect(x,90,22,104,5);ctx.fill();
+    if(Math.abs(V)>.03){const q=sgn*V>0,cx=x+11,cy=YC,r=11;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=q?'#E03131':'#1C6FD0';ctx.fill();line([[cx-5,cy],[cx+5,cy]],'#fff',3);if(q)line([[cx,cy-5],[cx,cy+5]],'#fff',3);}};
+  plate(X0-22,-1);plate(X1,1);
+  // 빛: 파장에 맞춘 물결 조각
+  const lam=1240/st.E*.034;
+  if(st.I>0){ctx.beginPath();ctx.moveTo(296,4);ctx.lineTo(392,4);ctx.lineTo(X0,186);ctx.lineTo(X0,98);ctx.closePath();const q=ctx.createLinearGradient(344,0,X0,YC);q.addColorStop(0,css(st.E,.05+.2*st.I));q.addColorStop(1,css(st.E,.05+.3*st.I));ctx.fillStyle=q;ctx.fill();}
+  for(const p of phs){const ax=344+p.y*40,ay=4,bx=X0+2,by=YC+p.y*38,D=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/D,uy=(by-ay)/D,h=p.t*D,w=[],l=1240/p.E*.034;
+    for(let d=Math.max(0,h-44);d<=h;d+=1.5){const k=5.5*Math.sin(2*Math.PI*(d-h)/l)*Math.min(1,(h-d)/8);w.push([ax+ux*d-uy*k,ay+uy*d+ux*k]);}
+    if(w.length>1){line(w,css(p.E),2.6);}}
+  // 광전자
+  for(const e of els){const x=X0+8+e.x*(X1-X0-16),y=YC+e.y*40,b=e.v<0;
+    const n=clamp(Math.abs(e.v)*17,3,30)*(b?-1:1);line([[x,y],[x+n+(b?-9:9),y]],b?'#E8590C':'#1C6FD0',2);ctx.beginPath();const t=x+n+(b?-9:9),h=b?6:-6;ctx.moveTo(t,y);ctx.lineTo(t+h,y-4);ctx.lineTo(t+h,y+4);ctx.fillStyle=b?'#E8590C':'#1C6FD0';ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fillStyle=b?'#F08C4A':'#2D9BE6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();line([[x-3.5,y],[x+3.5,y]],'#fff',2);}
+  // 계기
+  meter(310,292,36,'V',.5+V/4,'#374151');meter(452,400,38,'A',needle,'#E03131');
+  ctx.beginPath();ctx.roundRect(150,374,120,52,9);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#7E8794';ctx.lineWidth=4;ctx.stroke();
+  {const f=V>=0,z=Math.abs(V)<.03,b=big;big=1;txt(z?'0':f?'−':'+',z?210:172,400,24,z?'#5B6675':f?'#1C6FD0':'#E03131',{w:900,nb:1});txt(z?'':f?'+':'−',248,400,24,f?'#E03131':'#1C6FD0',{w:900,nb:1});big=b;}
+  // 이름
+  txt('빛',416,24,17,css(st.E));txt('금속판',X0-11,nar?228:226,15,'#374151');txt('전압계',nar?232:240,nar?266:270,15,'#4B5563');txt('전원 장치',210,nar?450:446,15,'#4B5563');txt('전류계',nar?384:392,nar?368:372,15,'#4B5563');
+  txt('광전류 '+Math.round(cur()*100),452,nar?456:454,17,'#E03131',{w:900});
+  if(els.length)txt('광전자',X1-54,nar?232:226,15,'#1C6FD0');
+}
+// ── 그래프
+const GX=v=>270+v*112, GY=i=>392-i*300;
+function curve(p,w,dash,a=1){const q=[];for(let v=-2.2;v<=2.2;v+=.02)q.push([GX(v),GY(cur(v,p.E,p.I))]);ctx.globalAlpha=a;line(q,css(p.E),w,dash);ctx.globalAlpha=1;}
+function graph(){
+  const nar=gv.clientWidth<480;big=nar?1.25:1;fit(gv,540,470);
+  ctx.fillStyle='#E7EDF8';ctx.fillRect(14,392,512,64);
+  if(st.V<0){ctx.fillStyle='rgba(232,89,12,.06)';ctx.fillRect(14,40,GX(0)-14,352);}
+  line([[14,392],[522,392]],'#4B5563',2.5);line([[GX(0),392],[GX(0),38]],'#4B5563',2.5);
+  for(const [x,y,a] of [[526,392,0],[GX(0),32,-Math.PI/2]]){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(-9,-6);ctx.lineTo(-9,6);ctx.fillStyle='#4B5563';ctx.fill();ctx.restore();}
+  txt('광전류',GX(0)-12,48,17,'#374151',{al:'right'});txt('전압',500,416,17,'#374151',{bg:'#E7EDF8'});txt('0',GX(0),414,17,'#374151',{bg:'#E7EDF8'});
+  txt('← 역방향',24,440,14,'#5B6675',{al:'left',bg:'#E7EDF8'});txt('순방향 →',516,440,14,'#5B6675',{al:'right',bg:'#E7EDF8'});
+  const all=[...pins,{...st,n:mark}];
+  for(const p of pins)curve(p,3.5,[9,7],.75);curve(st,4.5,[]);
+  // 정지 전압 표시
+  const s=all.filter(p=>p.E>WF&&p.I>0),seen=[];
+  for(const p of s.reverse()){const v=stop(p.E);if(seen.some(q=>Math.abs(q-v)<.03))continue;seen.push(v);ctx.beginPath();ctx.arc(GX(-v),392,6,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=css(p.E);ctx.lineWidth=3.5;ctx.stroke();}
+  if(seen.length){const xs=seen.map(v=>GX(-v)),m=clamp(xs.reduce((a,b)=>a+b)/xs.length-34,58,400),y=300;for(const x of xs)line([[m,y+14],[x-1,384]],'#6B7280',1.3);txt('정지 전압',m,y,16,'#374151');}
+  // 곡선 이름
+  const lab=all.filter(p=>p.n);for(const p of lab){const same=lab.some(q=>q!==p&&Math.abs(q.I-p.I)<.05);
+    if(same){const hi=p.E===Math.max(...lab.map(q=>q.E)),f=.6,v=[...Array(400)].map((_,i)=>-2+i*.01).find(v=>frac(v,p.E)>(hi?.62:.34));txt(p.n,GX(v)+(hi?-12:14),GY(cur(v,p.E,p.I)),16,css(p.E),{al:hi?'right':'left'});}
+    else txt(p.n,518,GY(p.I)-18*Math.max(1,big*.95),16,css(p.E),{al:'right'});}
+  // 지금 상태
+  const x=GX(st.V),y=GY(cur());line([[x,392],[x,y]],'#E03131',2,[5,5]);if(cur()>.01)line([[GX(0),y],[x,y]],'#E03131',2,[5,5]);
+  ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.fillStyle='#E03131';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+}
+function read(){
+  const {V,E,I}=st,s=stop(E),f=frac(V,E);$('V').value=V;$('E').value=E;$('I').value=I;$('cn').textContent=cname(E);$('E').style.setProperty('--c',css(E));
+  $('cmpI').setAttribute('aria-pressed',mark==='세기가 센 빛');$('cmpE').setAttribute('aria-pressed',mark==='진동수가 높은 빛');
+  let a,b='';
+  if(I===0)a='빛을 비추지 않으면 광전자가 나오지 않아 <b>광전류가 흐르지 않는다</b>.';
+  else if(E<=WF){a='빛의 <b>진동수가 낮아</b> 광전자가 나오지 않는다.';b='빛을 더 세게 비추거나 전압을 높여도 광전류는 0이다.';}
+  else if(mark==='세기가 센 빛'){a='빛의 세기가 셀수록 광전자가 많이 나와 <b>광전류의 최댓값이 크다</b>.';b='진동수가 같으면 <b>정지 전압은 같다</b>.';}
+  else if(mark==='진동수가 높은 빛'){a='진동수가 높을수록 광전자의 최대 운동 에너지가 커서 <b>정지 전압이 크다</b>.';b='빛의 세기가 같으면 <b>광전류의 최댓값은 같다</b>.';}
+  else{
+    a=V<=-s?'<b>정지 전압</b> 이상의 역방향 전압: 가장 빠른 광전자도 되돌아가 <b>광전류가 0</b>이다.'
+      :V<-.03?'<b>역방향 전압</b>: 느린 광전자는 되돌아가고 빠른 광전자만 건너가 광전류가 줄어든다.'
+      :V<=.03?'<b>전압이 0</b>이어도 광전자가 운동 에너지를 가지고 있어 광전류가 흐른다.'
+      :f<1?'<b>순방향 전압</b>: 광전자를 끌어당겨 더 많이 건너간다.'
+      :'<b>순방향 전압</b>: 나온 광전자가 모두 건너간다. 전압을 더 높여도 광전류는 <b>더 커지지 않는다</b>.';
+    b=last==='I'?'빛의 세기를 바꾸면 광전자의 수가 달라져 광전류가 변한다. 정지 전압은 그대로이다.':last==='E'?'진동수를 바꾸면 광전자의 최대 운동 에너지가 달라져 정지 전압이 변한다.':'';}
+  $('what').innerHTML=a+(b?'<br>'+b:'');if(still)settle();
+}
+$('E').style.background='linear-gradient(90deg,'+[...Array(14)].map((_,i)=>css(1.75+1.95*i/13)).join()+')';
+for(const id of ['V','E','I'])$(id).oninput=e=>{st[id]=+e.target.value;last=id;if(id==='V'&&Math.abs(st.V)<.05)st.V=0;if(id!=='V'){mark='';pins.forEach(p=>p.n='');}read();};
+function compare(name,cur1,pin){mark=name;last='';pins=[pin];Object.assign(st,cur1);read();}
+$('cmpI').onclick=()=>compare('세기가 센 빛',{E:2.75,I:.95},{E:2.75,I:.5,n:'세기가 약한 빛'});
+$('cmpE').onclick=()=>compare('진동수가 높은 빛',{E:3.6,I:.8},{E:2.75,I:.8,n:'진동수가 낮은 빛'});
+$('keep').onclick=()=>{pins=[...pins,{E:st.E,I:st.I,n:''}].slice(-3);mark='';pins.forEach(p=>p.n='');read();};
+$('reset').onclick=()=>{st={...INIT};pins=[];mark='';last='';read();};
+let drag=false;const setV=e=>{const b=gv.getBoundingClientRect();let v=clamp(((e.clientX-b.left)*540/b.width-270)/112,-2,2);if(Math.abs(v)<.05)v=0;st.V=v;last='V';read();};
+gv.addEventListener('pointerdown',e=>{drag=true;gv.setPointerCapture(e.pointerId);setV(e);});gv.addEventListener('pointermove',e=>{if(drag)setV(e);});for(const n of ['pointerup','pointercancel'])gv.addEventListener(n,()=>drag=false);
+read();settle();let prev=performance.now();
+(function loop(now){const dt=Math.max(0,Math.min(.05,(now-prev)/1000||0));prev=now;if(!still)step(dt);if(cv.clientWidth){apparatus();graph();}requestAnimationFrame(loop);})(prev);
+</script>
+</body>
+</html>
