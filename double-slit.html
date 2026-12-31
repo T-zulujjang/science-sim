@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="슬릿 간격 d, 스크린까지의 거리 L, 빛의 색을 바꾸며 이중 슬릿 간섭무늬와 빛의 세기, 경로차의 변화를 확인합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="빛의 간섭: 이중 슬릿">
+<meta property="og:description" content="슬릿 간격 d, 스크린까지의 거리 L, 빛의 색을 바꾸며 이중 슬릿 간섭무늬와 빛의 세기, 경로차의 변화를 확인합니다.">
+<meta property="og:url" content="https://t-zulujjang.github.io/science-sim/double-slit.html">
+<meta property="og:image" content="https://t-zulujjang.github.io/science-sim/img/double-slit.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빛의 간섭: 이중 슬릿</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}:root{
+  --bg:#EEF1F4; --fg:#1B222C; --muted:#5B6675; --line:#D3D9E0;
+  --paper:#FFFFFF; --accent:#C46F1E; --accent-fg:#FFFFFF; --chip:#E3E8EE;
+  --hl-line:rgba(196,111,30,.55);
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7ECF2; --muted:#9AA6B5; --line:#2A323D;
+  --paper:#FFFFFF; --accent:#E59441; --accent-fg:#1B1206; --chip:#1F262F;
+  --hl-line:rgba(229,148,65,.7); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;text-wrap:balance}
+.stage{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  aspect-ratio:16/9;max-height:72vh;width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font:inherit;font-size:13px;font-weight:700;border:1px solid #D3D9E0;background:rgba(255,255,255,.92);color:#1B222C;border-radius:999px;padding:6px 12px;cursor:pointer}
+.tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5B6675;background:rgba(255,255,255,.88);border-radius:8px;padding:4px 8px}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#5B6675;font-weight:700}
+.explain{display:flex;gap:14px;align-items:flex-start;min-height:64px}
+.dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--accent);color:var(--accent-fg)}
+.dot.idle{background:var(--chip);color:var(--muted)}
+.txt{min-width:0}
+.txt .where{font-size:13px;color:var(--muted);font-weight:500}
+.txt .what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5}
+.txt b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:focus-visible,.views button:focus-visible,input:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.slider input{width:160px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted)}
+.back{display:inline-block;margin-right:8px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0;color:inherit;text-decoration:none}
+.back:hover{text-decoration:underline}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.controls label{white-space:nowrap}
+.pane{display:flex;flex-direction:column;gap:14px}
+#crt{display:block;width:100%;aspect-ratio:1000/560;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:pan-y}
+#crt:active{cursor:grabbing}
+.what{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.5;min-height:3em}
+.what b{color:var(--accent)}
+.meter{position:absolute;left:12px;top:12px;width:min(230px,46%);background:rgba(255,255,255,.92);border:1px solid #D3D9E0;border-radius:10px;padding:8px 12px;color:#1B222C;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:5px;background:#E3E8EE;margin-top:6px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--p,0%);background:#16A34A;transition:width .15s}
+.slider output{min-width:3.2em;color:var(--fg);font-size:16px}
+@media (max-width:600px){.stage{aspect-ratio:1/1}.tip{display:none}.meter{top:auto;bottom:10px;width:210px}}
+#cv{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:pan-y}
+.light::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:50%;background:var(--c);margin-right:.45em;vertical-align:-.05em}
+.light[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.light[aria-pressed=true]::before{background:#fff}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px 26px}
+.sliders label{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.sliders input{flex:1;min-width:0;accent-color:var(--accent)}
+.sliders output{min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.sliders i{font-family:Georgia,serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><a class="back" href="index.html">← 목록으로</a>영의 이중 슬릿 실험</div>
+      <h1>빛의 간섭: 이중 슬릿</h1>
+    </div>
+    <div class="controls" role="group" aria-label="빛의 색 고르기">
+      <button class="btn light" type="button" data-c="red" style="--c:#E5322D">빨강 650 nm</button>
+      <button class="btn light" type="button" data-c="green" style="--c:#15923F">초록 530 nm</button>
+      <button class="btn light" type="button" data-c="blue" style="--c:#2A5BE0">파랑 450 nm</button>
+      <button class="btn" id="reset" type="button">↺ 처음으로</button>
+    </div>
+  </header>
+  <canvas id="cv" role="img" aria-label="이중 슬릿을 지난 빛이 스크린에 만드는 간섭무늬와 빛의 세기 그래프"></canvas>
+  <div class="what" id="what" aria-live="polite"></div>
+  <div class="sliders">
+    <label for="d">슬릿 간격 <i>d</i><input id="d" type="range" min="0.1" max="0.4" step="0.01"><output id="dO" for="d"></output></label>
+    <label for="L">스크린까지 거리 <i>L</i><input id="L" type="range" min="0.5" max="1.5" step="0.05"><output id="LO" for="L"></output></label>
+    <label for="x">점 P의 위치 <i>x</i><input id="x" type="range" min="-11.5" max="11.5" step="0.05"><output id="xO" for="x"></output></label>
+  </div>
+  <div class="hint">점 P는 그림에서 직접 끌어도 됩니다. 각 θ는 잘 보이도록 실제보다 크게 그렸습니다. 빛의 세기는 가장 밝은 곳을 기준으로 한 상대적인 값이고, 슬릿 하나의 폭에 따른 회절은 무시합니다.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const FONT="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", SER="Georgia,'Times New Roman',serif";
+const LIGHT={                                     // lam: 파장(μm), on: 어두운 배경의 빛, ink: 흰 배경의 선
+  red:{name:'빨간빛',lam:.65,on:[250,70,64],ink:'#E5322D'},
+  green:{name:'초록빛',lam:.53,on:[60,222,96],ink:'#15923F'},
+  blue:{name:'파란빛',lam:.45,on:[72,122,255],ink:'#2A5BE0'}};
+let LAM=.65, COL='#E5322D', ON=LIGHT.red.on;        // 현재 고른 빛
+const YC=240, HS=180, PX=15, SX=370, LP=280;      // 중심 높이, 스크린 반높이, px/mm, 슬릿 x, px/m
+const INK='#1F2937', ORG='#EA580C', still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF={d:.2,L:1,x:4.875,c:'red'}, st={...DEF};
+let msg='', time=0, narrow=false, W=1000, H=500;
+
+// ---------- 물리: Δ = d·x/L, 세기 = cos²(πΔ/λ) ----------
+const gap=()=>LAM*st.L/st.d;                      // 이웃한 밝은 무늬 간격 (mm)
+const delta=x=>st.d*x/st.L;                       // 경로차 (μm)
+const inten=x=>Math.cos(Math.PI*delta(x)/LAM)**2;
+
+function txt(s,x,y,size,color,o={}){ctx.font=(o.it?'italic ':'')+(o.w||700)+' '+size+'px '+(o.it?SER:FONT);ctx.textAlign=o.al||'center';ctx.textBaseline='middle';
+  if(o.bg){ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle=o.bg;ctx.strokeText(s,x,y);}ctx.fillStyle=color;ctx.fillText(s,x,y);}
+function seg(x1,y1,x2,y2,color,w=2,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
+function dim(x1,y1,x2,y2,color=INK,w=1.8){
+  const a=Math.atan2(y2-y1,x2-x1),l=Math.hypot(x2-x1,y2-y1),h=Math.min(9,l/2.5);seg(x1,y1,x2,y2,color,w);ctx.fillStyle=color;
+  for(const [x,y,b] of [[x1,y1,a],[x2,y2,a+Math.PI]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+h*Math.cos(b-.42),y+h*Math.sin(b-.42));ctx.lineTo(x+h*Math.cos(b+.42),y+h*Math.sin(b+.42));ctx.fill();}
+}
+const shade=i=>`rgb(${ON.map(c=>Math.round(6+(c-6)*i))})`;
+const wv=document.createElement('canvas'), wx=wv.getContext('2d');
+
+// 슬릿과 스크린 사이로 퍼지는 빛
+function field(w){
+  const q=2,nw=Math.max(2,Math.round(w/q)),nh=HS*2/q;if(wv.width!==nw||wv.height!==nh){wv.width=nw;wv.height=nh;}
+  const im=wx.createImageData(nw,nh),D=im.data,G=gap()*PX;
+  for(let i=0;i<nw;i++){
+    const x=(i+.5)*q,g=G*x/w,c=Math.min(1,Math.max(0,(g-4)/5)),edge=Math.min(1,x/14);
+    for(let j=0;j<nh;j++){
+      const y=(j+.5)*q-HS,r=Math.hypot(x,y),b=c*Math.cos(Math.PI*y/g)**2+(1-c)*.5;
+      const v=b*(.62+.38*Math.cos(r*.273/LAM-time*7))*edge*(.55+.45*x/r),k=(j*nw+i)*4;
+      D[k]=14+(ON[0]-14)*v;D[k+1]=16+(ON[1]-16)*v;D[k+2]=26+(ON[2]-26)*v;D[k+3]=255;
+    }
+  }
+  wx.putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(wv,SX,YC-HS,w,HS*2);
+}
+function drawMain(){
+  const w=LP*st.L,S=SX+w,yP=YC-st.x*PX,D=st.d*200,G=gap()*PX,I=inten(st.x);
+  field(w);
+  // 들어오는 빛
+  for(let k=-3;k<=3;k++){const y=YC+k*24,o=(time*26)%12;ctx.fillStyle=COL;const g=ctx.createLinearGradient(SX-52,0,SX-14,0);g.addColorStop(0,COL+'00');g.addColorStop(1,COL);
+    ctx.fillStyle=g;ctx.fillRect(SX-52,y-3.5,32,7);ctx.fillStyle=COL;ctx.beginPath();ctx.moveTo(SX-22,y-8);ctx.lineTo(SX-9,y);ctx.lineTo(SX-22,y+8);ctx.fill();}
+  // 이중 슬릿
+  ctx.fillStyle='#4B5563';const s=5;ctx.fillRect(SX-4,YC-HS,8,HS-D/2-s);ctx.fillRect(SX-4,YC-D/2+s,8,D-2*s);ctx.fillRect(SX-4,YC+D/2+s,8,HS-D/2-s);
+  // 중심선, 광선, θ
+  seg(SX,YC,S,YC,'rgba(255,255,255,.75)',1.6,[5,5]);
+  seg(SX,YC,S,yP,'#FFE08A',3);
+  const a=Math.atan2(yP-YC,w);
+  if(Math.abs(a)>.09){ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(SX,YC,62,Math.min(0,a),Math.max(0,a));ctx.stroke();txt('θ',SX+80*Math.cos(a/2),YC+80*Math.sin(a/2),24,'#fff',{it:1,bg:'rgba(14,16,26,.8)'});}
+  // 스크린과 빛의 세기
+  ctx.fillStyle='#55B6D6';ctx.fillRect(S-3,YC-HS-8,6,HS*2+16);
+  ctx.beginPath();for(let y=-HS;y<=HS;y++){const X=S+6+70*inten(-y/PX);y===-HS?ctx.moveTo(X,YC+y):ctx.lineTo(X,YC+y);}
+  ctx.strokeStyle=COL;ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.stroke();
+  ctx.lineTo(S+4,YC+HS);ctx.lineTo(S+4,YC-HS);ctx.closePath();ctx.fillStyle=COL+'1F';ctx.fill();
+  // 간섭무늬
+  const bx=904,bw=62;for(let y=-HS;y<HS;y++){ctx.fillStyle=shade(inten(-(y+.5)/PX));ctx.fillRect(bx,YC+y,bw,1.6);}
+  // P와 x
+  seg(S,yP,bx,yP,'#6B7280',1.6);seg(S,YC,bx,YC,'#6B7280',1.6,[5,5]);
+  if(Math.abs(yP-YC)>14){dim(888,YC,888,yP);if(Math.abs(yP-YC)>34)txt('x',888,(YC+yP)/2,24,INK,{it:1,bg:'#fff'});}
+  seg(bx,yP,bx+bw,yP,'#FFE08A',2,[4,3]);
+  ctx.beginPath();ctx.arc(S,yP,11,0,7);ctx.fillStyle=shade(I);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#FFE08A';ctx.stroke();ctx.lineWidth=1.2;ctx.strokeStyle=INK;ctx.beginPath();ctx.arc(S,yP,12.8,0,7);ctx.stroke();
+  txt('P',S-24,yP+(yP<YC?-17:17),25,'#fff',{it:1,bg:'#0E101A'});
+  // 무늬 간격
+  dim(978,YC,978,YC+G,ORG,2.6);seg(bx+bw,YC,986,YC,ORG,1.6);seg(bx+bw,YC+G,986,YC+G,ORG,1.6);
+  txt('무늬 간격 '+gap().toFixed(2)+' mm',992,YC-HS-26,22,ORG,{al:'right',w:900});
+  // L과 이름표
+  const by=YC+HS+24;dim(SX,by,S,by);txt('L',(SX+S)/2,by,25,INK,{it:1,bg:'#fff'});
+  txt('이중 슬릿',SX,by+30,20,INK);txt('스크린',S,by+30,20,INK);txt('간섭무늬',bx+bw/2,by-2,20,INK);
+txt('빛의 세기',S+50,by-2,20,COL);
+}
+function drawZoom(cx,cy){
+  const R=138,bx=cx-52,D=st.d*375,a=Math.atan2(st.x*PX,LP*st.L),c=Math.cos(a),n=-Math.sin(a),y1=cy-D/2,y2=cy+D/2;
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.clip();
+  ctx.fillStyle='#4B5563';const s=6;ctx.fillRect(bx-5,cy-R,10,R-D/2-s);ctx.fillRect(bx-5,y1+s,10,D-2*s);ctx.fillRect(bx-5,y2+s,10,R);
+  seg(bx,cy,bx+300,cy,'#6B7280',1.6,[4,4]);seg(bx,cy,bx+300*c,cy+300*n,'#6B7280',1.6,[4,4]);
+  for(const y of [y1,y2])seg(bx,y,bx+400*c,y+400*n,COL,3);
+  // 경로차: 먼 쪽 슬릿의 광선에 내린 수선
+  const far=a>=0?y2:y1,near=a>=0?y1:y2,l=D*Math.abs(Math.sin(a)),fx=bx+l*c,fy=far+l*n;
+  if(l>1.5){seg(bx,near,fx,fy,INK,1.8,[5,4]);seg(bx,far,fx,fy,ORG,8);}
+  if(Math.abs(a)>.12){ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(bx,cy,54,Math.min(0,-a),Math.max(0,-a));ctx.stroke();txt('θ',bx+70*Math.cos(a/2),cy-70*Math.sin(a/2),22,INK,{it:1,bg:'#fff'});}
+  if(l>1.5)txt('Δ',bx+l*c/2+20,(far+fy)/2+(a>=0?20:-20),25,ORG,{it:1,bg:'#fff'});
+  dim(bx-22,y1,bx-22,y2);txt('d',bx-22,cy,25,INK,{it:1,bg:'#fff'});
+  txt('S₁',bx-32,y1-17,20,INK,{bg:'#fff'});txt('S₂',bx-32,y2+17,20,INK,{bg:'#fff'});
+  ctx.restore();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle='#6FA3DC';ctx.lineWidth=3;ctx.stroke();
+}
+const off=()=>narrow?-306:0;
+function draw(){
+  const cw=cv.clientWidth;if(!cw)return;narrow=cw<600;W=narrow?694:1000;H=narrow?800:500;cv.style.aspectRatio=W+'/'+H;
+  const k=Math.round(cw*Math.min(2,devicePixelRatio||1)),h=Math.round(k*H/W);if(cv.width!==k||cv.height!==h){cv.width=k;cv.height=h;}
+  const z=k/W;ctx.setTransform(z,0,0,z,0,0);ctx.clearRect(0,0,W,H);
+  if(!narrow){const r=st.d*100+14,g=ctx.createLinearGradient(200,0,SX,0);g.addColorStop(0,'rgba(120,190,235,.12)');g.addColorStop(1,'rgba(120,190,235,.6)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(190,YC-134);ctx.lineTo(SX,YC-r);ctx.lineTo(SX,YC+r);ctx.lineTo(190,YC+134);ctx.fill();}
+  ctx.save();ctx.translate(off(),0);drawMain();ctx.restore();
+  if(narrow){drawZoom(190,646);const y=600;txt('슬릿 부분 확대',500,y,26,INK);txt('주황색 Δ가',500,y+44,24,ORG);txt('두 빛의 경로차',500,y+78,24,ORG);}
+  else{drawZoom(152,YC);txt('슬릿 부분 확대',152,YC+HS-14,20,'#5B6675');}
+}
+function read(){
+  for(const k of ['d','L','x'])$(k).value=st[k];
+  $('dO').textContent=st.d.toFixed(2)+' mm';$('LO').textContent=st.L.toFixed(2)+' m';$('xO').textContent=(Math.abs(st.x)<.005?0:st.x).toFixed(2)+' mm';
+  const m=Math.abs(delta(st.x))/LAM,h=Math.round(m*2),on=Math.abs(m*2-h)<.06;
+  const p=on?(h%2?`반파장의 홀수 배 → <b>상쇄 간섭</b>, 어두운 무늬`:(h?`파장의 정수배 → <b>보강 간섭</b>, 밝은 무늬`:`경로차가 없다 → <b>보강 간섭</b>, 가장 가운데의 밝은 무늬`)):`밝은 무늬와 어두운 무늬의 <b>중간</b> (세기 ${Math.round(inten(st.x)*100)}%)`;
+  $('what').innerHTML=(msg||'두 슬릿을 지난 빛의 <b>경로차</b> 때문에 밝고 어두운 <b>간섭무늬</b>가 반복된다.')+`<br>점 P의 경로차 Δ ≈ d·x/L = ${(m*LAM).toFixed(2)} μm = ${(on?h/2:m).toFixed(on?1:2)}λ : ${p}`;
+}
+function snap(x){const g=gap()/2,n=Math.round(x/g)*g;return Math.abs(n)<=11.5&&Math.abs(n-x)<Math.min(.3,g*.2)?n:x;}
+function setP(x){st.x=snap(Math.max(-11.5,Math.min(11.5,x)));read();}
+$('d').oninput=e=>{const v=+e.target.value;if(v!==st.d)msg=v>st.d?'슬릿 간격 d가 <b>커지면</b> 무늬 간격이 <b>좁아진다</b>.':'슬릿 간격 d가 <b>작아지면</b> 무늬 간격이 <b>넓어진다</b>.';st.d=v;read();};
+$('L').oninput=e=>{const v=+e.target.value;if(v!==st.L)msg=v>st.L?'스크린이 <b>멀어지면</b>(L 증가) 무늬 간격이 <b>넓어진다</b>.':'스크린이 <b>가까워지면</b>(L 감소) 무늬 간격이 <b>좁아진다</b>.';st.L=v;read();};
+$('x').oninput=e=>setP(+e.target.value);
+$('reset').onclick=()=>{Object.assign(st,DEF);paint();msg='';read();};
+function paint(){const l=LIGHT[st.c];LAM=l.lam;COL=l.ink;ON=l.on;document.querySelectorAll('.light').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===st.c));}
+document.querySelectorAll('.light').forEach(b=>b.onclick=()=>{
+  const old=LAM;st.c=b.dataset.c;paint();if(LAM!==old)msg=`${LIGHT[st.c].name}은 파장이 더 ${LAM>old?'<b>길어서</b> 무늬 간격이 <b>넓어진다</b>':'<b>짧아서</b> 무늬 간격이 <b>좁아진다</b>'}.`;read();});
+let drag=false;const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width-off(),(e.clientY-b.top)*H/b.height];};
+const near=(x,y)=>Math.hypot(x-SX-LP*st.L,y-YC+st.x*PX)<34;
+cv.addEventListener('touchstart',e=>{if(near(...pos(e.touches[0])))e.preventDefault();},{passive:false});
+cv.addEventListener('pointerdown',e=>{if(near(...pos(e))){drag=true;cv.setPointerCapture(e.pointerId);}});
+cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(drag)setP((YC-y)/PX);else cv.style.cursor=near(x,y)?'ns-resize':'';});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=false;});
+paint();read();let last=performance.now();
+(function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=now;if(!still)time+=dt;draw();requestAnimationFrame(loop);})(last);
+</script>
+</body>
+</html>
