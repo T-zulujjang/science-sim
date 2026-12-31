@@ -113,6 +113,9 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   h1{font-size:22px}
   .lab{min-width:0;width:100%}
 }
+.slider .end{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.dtbl .bar-cell{width:42%;text-align:left}
+.mini-bar{margin:0!important}
 </style>
 </head>
 <body>
@@ -148,7 +151,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     </section>
 
     <aside class="side-card" aria-label="시간 간격별 수평·연직 이동 거리 비교">
-      <h2><span id="tblTitle">시간 간격별 이동 거리 비교</span><small id="tblDt">Δt = 0.5 s</small></h2>
+      <h2><span id="tblTitle">시간 간격별 이동 거리 비교</span></h2>
 
       <div class="cmp-summary" id="cmpSummary">
         <div class="cmp-pill hx">
@@ -158,7 +161,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
         </div>
         <div class="cmp-pill vy">
           <div class="t">연직 방향 (y)</div>
-          <div class="v" id="sumVy">1 : 3 : 5 : 7 … 증가</div>
+          <div class="v" id="sumVy">구간 간격 점점 증가</div>
           <div class="s">중력 작용 → 자유 낙하와 동일</div>
         </div>
       </div>
@@ -180,13 +183,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     </aside>
   </div>
 
-  <div class="stats" aria-label="실시간 물리량">
-    <div class="stat"><span>경과 시간 / 총 낙하 시간</span><b id="stTime">0.00 s / 3.00 s</b></div>
-    <div class="stat hx"><span>수평 속력 (vₓ)</span><b id="stVx">15.0 m/s (일정)</b></div>
-    <div class="stat vy"><span>연직 속력 (vᵧ = gt)</span><b id="stVy">0.0 m/s</b></div>
-    <div class="stat"><span>수평 도달 거리 (R)</span><b id="stRange">45.0 m</b></div>
-  </div>
-
   <p class="msg" id="msg"></p>
 
   <section class="panel" aria-label="실험 조건 조절">
@@ -194,46 +190,42 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       <span class="lab">시간 탐색 t</span>
       <div class="slider">
         <input id="slTime" type="range" min="0" max="1000" step="1" value="1000">
-        <output id="outTime" for="slTime">3.00 s</output>
       </div>
-      <span class="lab" style="min-width:64px">재생 배속</span>
-      <button type="button" data-speed="0.25">0.25×</button>
-      <button type="button" class="on" data-speed="0.5">0.5×</button>
-      <button type="button" data-speed="1">1×</button>
+      <span class="lab" style="min-width:64px">재생 빠르기</span>
+      <button type="button" data-speed="0.25">느리게</button>
+      <button type="button" class="on" data-speed="0.5">보통</button>
+      <button type="button" data-speed="1">빠르게</button>
     </div>
 
     <div class="row" id="singleControls">
       <span class="lab">수평 속력 v₀</span>
       <div class="slider">
-        <input id="slV0" type="range" min="0" max="28" step="1" value="14">
-        <output id="outV0" for="slV0">14 m/s</output>
+        <span class="end">느리게</span><input id="slV0" type="range" min="0" max="28" step="1" value="14">
+        <span class="end">빠르게</span>
       </div>
       <span class="lab" style="min-width:68px">발사 높이 h</span>
       <div class="slider">
-        <input id="slH" type="range" min="15" max="80" step="5" value="45">
-        <output id="outH" for="slH">45 m</output>
+        <span class="end">낮게</span><input id="slH" type="range" min="15" max="80" step="5" value="45">
+        <span class="end">높게</span>
       </div>
     </div>
 
     <div class="row" id="multiControls" hidden>
       <span class="lab">발사 높이 h</span>
       <div class="slider">
-        <input id="slH2" type="range" min="15" max="80" step="5" value="45">
-        <output id="outH2" for="slH2">45 m</output>
+        <span class="end">낮게</span><input id="slH2" type="range" min="15" max="80" step="5" value="45">
+        <span class="end">높게</span>
       </div>
-      <span style="font-size:13px;color:var(--sub);font-weight:600">동시 발사: 자유 낙하(0) · 공 A(8 m/s) · 공 B(16 m/s) · 공 C(24 m/s)</span>
     </div>
 
     <div class="row">
       <span class="lab">점 시간 간격</span>
-      <button type="button" data-dt="0.25">0.25 s</button>
-      <button type="button" data-dt="0.4">0.4 s</button>
-      <button type="button" class="on" data-dt="0.5">0.5 s</button>
-      <button type="button" data-dt="0.6">0.6 s</button>
-      <span class="lab" style="min-width:74px;margin-left:8px">중력 가속도</span>
-      <button type="button" class="on" data-g="9.8">지구 9.8 m/s²</button>
-      <button type="button" data-g="10">간편 10 m/s²</button>
-      <button type="button" data-g="1.6">달 1.6 m/s²</button>
+      <button type="button" data-dt="0.25">좁게</button>
+      <button type="button" class="on" data-dt="0.5">보통</button>
+      <button type="button" data-dt="0.75">넓게</button>
+      <span class="lab" style="min-width:74px;margin-left:8px">장소</span>
+      <button type="button" class="on" data-g="9.8">지구</button>
+      <button type="button" data-g="1.6">달 (중력이 작다)</button>
     </div>
 
     <div class="row" id="optRow">
@@ -243,7 +235,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       <label class="ck"><input id="ckVel" type="checkbox" checked> 속도 분해 화살표 (vₓ, vᵧ)</label>
       <label class="ck"><input id="ckVtot" type="checkbox"> 운동 방향(합성 속도 v)</label>
       <label class="ck"><input id="ckGrav" type="checkbox"> 중력 화살표</label>
-      <label class="ck"><input id="ckDim" type="checkbox" checked> 간격 수치(Δx, Δy) 표시</label>
     </div>
   </section>
 
@@ -282,8 +273,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     showFree: true,
     showVel: true,
     showVtot: false,
-    showGrav: false,
-    showDim: true
+    showGrav: false
   };
 
   var W = 820, H = 520;
@@ -451,16 +441,8 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
     ctx.font = '700 12px "Noto Sans KR",sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('h=' + state.h + 'm', 34, (L.top + L.bottom) / 2);
+    ctx.fillText('h', 40, (L.top + L.bottom) / 2);
     ctx.restore();
-
-    // X축 거리 눈금
-    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-    ctx.font = '700 11px "Noto Sans KR",sans-serif';
-    ctx.textAlign = 'center';
-    for (var tx = 0; tx <= L.xMax; tx += xStep){
-      ctx.fillText(tx + 'm', L.px(tx), L.bottom + 15);
-    }
 
     var times = getStrobeTimes(state.t);
 
@@ -551,30 +533,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
         // 투영 점
         drawBall(px, projY, 6.5, '#3b82f6', '#1d4ed8', 0.9);
         drawBall(projX, py, 6.5, '#ef4444', '#b91c1c', 0.9);
-
-        // 구간 간격 수치 (Δx, Δy)
-        if (state.showDim && idx > 0){
-          var prevT = times[idx - 1];
-          var prevX = L.px(state.v0 * prevT);
-          var prevY = L.py(0.5 * state.g * prevT * prevT);
-          var dxM = state.v0 * state.dt;
-          var dyM = 0.5 * state.g * (ti * ti - prevT * prevT);
-
-          ctx.save();
-          ctx.font = '700 10px "Noto Sans KR",sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          if (px - prevX >= 28 && dxM > 0){
-            ctx.fillStyle = dark ? '#93c5fd' : '#1d4ed8';
-            ctx.fillText(dxM.toFixed(1) + 'm', (prevX + px) / 2, projY - 24);
-          }
-          if (py - prevY >= 16){
-            ctx.fillStyle = dark ? '#fca5a5' : '#b91c1c';
-            ctx.textAlign = 'right';
-            ctx.fillText(dyM.toFixed(1) + 'm', projX - 21, (prevY + py) / 2);
-          }
-          ctx.restore();
-        }
       }
 
       // 자유 낙하 잔상 공 (x = 0)
@@ -626,8 +584,8 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
     var vy = state.g * state.t;
     if (state.t < T - 1e-3){
       if (state.showVel){
-        if (vx > 0.2) drawArrow(cpx, cpy, vx * vScale, 0, '#2563eb', 'vₓ=' + vx.toFixed(0));
-        if (vy > 0.5 && cpy + vy * vScale < L.bottom + 14) drawArrow(cpx, cpy, 0, vy * vScale, '#dc2626', 'vᵧ=' + vy.toFixed(1));
+        if (vx > 0.2) drawArrow(cpx, cpy, vx * vScale, 0, '#2563eb', 'vₓ');
+        if (vy > 0.5 && cpy + vy * vScale < L.bottom + 14) drawArrow(cpx, cpy, 0, vy * vScale, '#dc2626', 'vᵧ');
       }
       if (state.showVtot && (vx > 0.2 || vy > 0.5)){
         drawArrow(cpx, cpy, vx * vScale, Math.min(L.bottom - cpy + 10, vy * vScale), dark ? '#f8fafc' : '#0f172a', 'v');
@@ -670,15 +628,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       ctx.beginPath(); ctx.moveTo(L.left, py); ctx.lineTo(maxPx, py); ctx.stroke();
       ctx.restore();
 
-      // 왼쪽 시간 표기
-      if (ti > 0){
-        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
-        ctx.font = '700 10.5px "Noto Sans KR",sans-serif';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(ti.toFixed(2).replace(/\.?0+$/, '') + 's', L.left - 8, py);
-      }
-
       MULTI_BALLS.forEach(function(b){
         drawBall(L.px(b.v0 * ti), py, 7, b.col, b.stroke, 0.88);
       });
@@ -694,82 +643,53 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
         ctx.fillStyle = b.stroke;
         ctx.font = '800 11.5px "Noto Sans KR",sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(b.name.split(' ')[0] + ' ' + b.name.split(' ')[1] + ' (' + (b.v0 * T).toFixed(1) + 'm)', cpx, L.bottom + 34);
+        ctx.fillText(b.name.split(' ')[0] + ' ' + b.name.split(' ')[1], cpx, L.bottom + 34);
       }
     });
+  }
+
+  function bar(cls, v, max){
+    if (!v) return '<td class="bar-cell"></td>';
+    return '<td class="bar-cell"><div class="mini-bar ' + cls + '" style="width:' + (v / max * 100).toFixed(1) + '%"></div></td>';
   }
 
   function updateTableAndStats(){
     var T = totalTime();
     var times = getStrobeTimes(state.t);
-
-    $('outTime').textContent = state.t.toFixed(2) + ' s';
-    $('outV0').textContent = state.v0 + ' m/s';
-    $('outH').textContent = state.h + ' m';
-    $('outH2').textContent = state.h + ' m';
-    $('tblDt').textContent = 'Δt = ' + state.dt + ' s';
+    var rows = '';
     $('slTime').value = Math.round((state.t / T) * 1000);
 
-    $('stTime').textContent = state.t.toFixed(2) + ' s / ' + T.toFixed(2) + ' s';
-
     if (state.mode === 'single'){
-      var vx = state.v0;
-      var vy = state.g * state.t;
-      var R = state.v0 * T;
-      $('stVx').textContent = vx.toFixed(1) + ' m/s (일정)';
-      $('stVy').textContent = vy.toFixed(1) + ' m/s';
-      $('stRange').textContent = R.toFixed(1) + ' m';
+      var still = state.v0 === 0;
+      var dx = state.v0 * state.dt;
+      // 수평·연직 막대는 같은 축척으로 그려 서로 비교할 수 있다
+      var n = Math.floor((T + 1e-6) / state.dt);
+      var max = Math.max(dx, 0.5 * state.g * state.dt * state.dt * (2 * n - 1));
 
-      var dxInterval = state.v0 * state.dt;
-      $('sumHx').textContent = dxInterval > 0 ? ('매 ' + state.dt + 's마다 ' + dxInterval.toFixed(1) + ' m 일정') : '0 m (자유 낙하)';
-      var dy1 = 0.5 * state.g * state.dt * state.dt;
-      $('sumVy').textContent = dy1.toFixed(1) + ' → ' + (dy1 * 3).toFixed(1) + ' → ' + (dy1 * 5).toFixed(1) + ' m …';
-
-      $('tblTitle').textContent = '시간 간격별 수평 vs 연직 비교';
-      $('tblHead').innerHTML = '<tr><th>시간 t</th><th>수평 Δx</th><th class="bar-cell">수평 막대</th><th>연직 Δy</th><th class="bar-cell">연직 막대</th></tr>';
-
-      var maxDx = Math.max(1, dxInterval);
-      var maxDy = Math.max(1, 0.5 * state.g * (T * T - Math.pow(Math.max(0, T - state.dt), 2)));
-      var rows = '';
-      for (var i = 0; i < times.length; i++){
-        var ti = times[i];
-        var dx = i === 0 ? 0 : dxInterval;
-        var dy = i === 0 ? 0 : 0.5 * state.g * (ti * ti - times[i - 1] * times[i - 1]);
-        var wHx = i === 0 ? 0 : Math.min(100, Math.round((dx / maxDx) * 100));
-        var wVy = i === 0 ? 0 : Math.min(100, Math.round((dy / maxDy) * 100));
-        var cls = i === times.length - 1 ? 'active' : '';
-        rows += '<tr class="' + cls + '"><td>' + ti.toFixed(2).replace(/\.?0+$/, '') + ' s</td>'
-              + '<td>' + (i === 0 ? '-' : dx.toFixed(2) + ' m') + '</td>'
-              + '<td class="bar-cell">' + (i === 0 ? '' : '<div class="mini-bar hx" style="width:' + wHx + '%"></div>') + '</td>'
-              + '<td>' + (i === 0 ? '-' : dy.toFixed(2) + ' m') + '</td>'
-              + '<td class="bar-cell">' + (i === 0 ? '' : '<div class="mini-bar vy" style="width:' + wVy + '%"></div>') + '</td></tr>';
+      $('sumHx').textContent = still ? '움직이지 않음' : '구간 간격 일정';
+      $('sumVy').textContent = '구간 간격 점점 증가';
+      $('tblTitle').textContent = '같은 시간 동안 이동한 거리';
+      $('tblHead').innerHTML = '<tr><th>구간</th><th class="bar-cell">수평 방향</th><th class="bar-cell">연직 방향</th></tr>';
+      for (var i = 1; i < times.length; i++){
+        var dy = 0.5 * state.g * (times[i] * times[i] - times[i - 1] * times[i - 1]);
+        rows += '<tr class="' + (i === times.length - 1 ? 'active' : '') + '"><td>' + i + '</td>' + bar('hx', dx, max) + bar('vy', dy, max) + '</tr>';
       }
-      $('tblBody').innerHTML = rows;
-
-      $('msg').innerHTML = '높이 <b>' + state.h + ' m</b>에서 수평 속력 <b>' + state.v0 + ' m/s</b>로 던지면 총 <b>' + T.toFixed(2) + ' s</b> 뒤 지면에 닿습니다. '
-        + '매 <b>' + state.dt + ' s</b>마다 수평 간격은 <b>' + dxInterval.toFixed(1) + ' m로 항상 같고</b>, 연직 낙하 간격은 <b>1 : 3 : 5 : 7 …</b> 비율로 점점 넓어집니다.';
+      $('msg').innerHTML = still
+        ? '수평 속력이 없으면 물체는 <b>자유 낙하</b> 합니다.'
+        : '같은 시간 동안 이동한 거리가 수평 방향은 <b>항상 같고</b>, 연직 방향은 <b>점점 커집니다</b>. 연직 방향의 높이는 자유 낙하 하는 공과 언제나 같습니다.';
     } else {
-      var vyM = state.g * state.t;
-      $('stVx').textContent = '0 / 8 / 16 / 24 m/s';
-      $('stVy').textContent = vyM.toFixed(1) + ' m/s (모두 동일)';
-      $('stRange').textContent = (8 * T).toFixed(1) + ' / ' + (16 * T).toFixed(1) + ' / ' + (24 * T).toFixed(1) + ' m';
-
-      $('sumHx').textContent = '속력 비 = 거리 비 (1 : 2 : 3)';
-      $('sumVy').textContent = '낙하 시간 모두 ' + T.toFixed(2) + ' s 동일';
-
-      $('tblTitle').textContent = '수평 속력별 비교 결과';
-      $('tblHead').innerHTML = '<tr><th>물체</th><th>수평 v₀</th><th>낙하 시간</th><th>수평 거리</th></tr>';
-      var r2 = '';
+      $('sumHx').textContent = '빠를수록 멀리 이동';
+      $('sumVy').textContent = '모두 동시에 도달';
+      $('tblTitle').textContent = '지금까지 이동한 거리';
+      $('tblHead').innerHTML = '<tr><th>물체</th><th class="bar-cell">수평 방향</th><th class="bar-cell">연직 방향</th></tr>';
+      var maxR = 24 * T;
       MULTI_BALLS.forEach(function(b){
-        r2 += '<tr><td style="text-align:left"><i class="lg-dot" style="background:' + b.col + ';margin-right:6px"></i>' + b.name + '</td>'
-            + '<td>' + b.v0 + ' m/s</td>'
-            + '<td><b>' + T.toFixed(2) + ' s</b></td>'
-            + '<td>' + (b.v0 * T).toFixed(1) + ' m</td></tr>';
+        rows += '<tr><td style="text-align:left"><i class="lg-dot" style="background:' + b.col + ';margin-right:6px"></i>' + b.name + '</td>'
+              + bar('hx', b.v0 * state.t, maxR) + bar('vy', 0.5 * state.g * state.t * state.t, maxR) + '</tr>';
       });
-      $('tblBody').innerHTML = r2;
-
-      $('msg').innerHTML = '같은 높이(<b>' + state.h + ' m</b>)에서 수평 속력을 다르게 던져도 연직 방향은 모두 자유 낙하와 같으므로 <b>네 물체가 동시에(' + T.toFixed(2) + ' s) 지면에 도달</b>합니다. 수평 이동 거리는 수평 속력에 비례해 <b>공 A : B : C = 1 : 2 : 3</b>이 됩니다.';
+      $('msg').innerHTML = '같은 높이에서 던지면 수평 속력이 달라도 <b>네 물체가 동시에 지면에 도달</b>합니다. 수평 속력이 <b>빠를수록 더 멀리</b> 이동합니다.';
     }
+    $('tblBody').innerHTML = rows;
   }
 
   function render(){
@@ -849,7 +769,7 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
       $('optRow').hidden = !isSingle;
       $('legend').innerHTML = isSingle
         ? '<span><i class="lg-dot" style="background:#22c55e"></i>수평 투사 물체</span><span><i class="lg-dot" style="background:#2563eb"></i>수평 투영 (등속)</span><span><i class="lg-dot" style="background:#ef4444"></i>연직 투영 / 자유 낙하</span><span><i class="lg-line" style="background:#2563eb"></i>수평 속도 vₓ</span><span><i class="lg-line" style="background:#ef4444"></i>연직 속도 vᵧ</span>'
-        : '<span><i class="lg-dot" style="background:#94a3b8"></i>자유 낙하 (0 m/s)</span><span><i class="lg-dot" style="background:#22c55e"></i>공 A (8 m/s)</span><span><i class="lg-dot" style="background:#eab308"></i>공 B (16 m/s)</span><span><i class="lg-dot" style="background:#3b82f6"></i>공 C (24 m/s)</span>';
+        : '<span><i class="lg-dot" style="background:#94a3b8"></i>자유 낙하</span><span><i class="lg-dot" style="background:#22c55e"></i>공 A (느림)</span><span><i class="lg-dot" style="background:#eab308"></i>공 B (중간)</span><span><i class="lg-dot" style="background:#3b82f6"></i>공 C (빠름)</span>';
       state.playing = false;
       state.t = totalTime();
       syncPlayBtn();
@@ -887,7 +807,6 @@ label.ck input{width:17px;height:17px;accent-color:var(--accent)}
   $('ckVel').addEventListener('change', function(){ state.showVel = this.checked; render(); });
   $('ckVtot').addEventListener('change', function(){ state.showVtot = this.checked; render(); });
   $('ckGrav').addEventListener('change', function(){ state.showGrav = this.checked; render(); });
-  $('ckDim').addEventListener('change', function(){ state.showDim = this.checked; render(); });
   window.addEventListener('resize', render);
 
   var lastTs = performance.now();
